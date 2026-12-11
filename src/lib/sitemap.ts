@@ -1,0 +1,51 @@
+import type { MetadataRoute } from "next";
+
+/** Public, indexable pages. Travel Help articles and country pages are added from the database. */
+export const STATIC_PATHS = [
+  "/",
+  "/explore",
+  "/how-it-works",
+  "/help",
+  "/about",
+  "/contact",
+  "/safety",
+  "/legal/terms",
+  "/legal/privacy",
+  "/legal/cookies",
+  "/legal/prohibited-content",
+];
+
+export function buildSitemap(
+  siteUrl: string,
+  listings: { slug: string; updatedAt: Date }[],
+  help: { articles: { slug: string; updatedAt: Date }[]; countries: { code: string }[] } = {
+    articles: [],
+    countries: [],
+  },
+): MetadataRoute.Sitemap {
+  return [
+    ...STATIC_PATHS.map((path) => ({
+      url: new URL(path, siteUrl).toString(),
+      changeFrequency:
+        path === "/" || path === "/explore" ? ("daily" as const) : ("monthly" as const),
+      priority: path === "/" ? 1 : 0.6,
+    })),
+    ...listings.map((l) => ({
+      url: new URL(`/listings/${l.slug}`, siteUrl).toString(),
+      lastModified: l.updatedAt,
+      changeFrequency: "daily" as const,
+      priority: 0.7,
+    })),
+    ...help.articles.map((a) => ({
+      url: new URL(`/help/${a.slug}`, siteUrl).toString(),
+      lastModified: a.updatedAt,
+      changeFrequency: "monthly" as const,
+      priority: 0.5,
+    })),
+    ...help.countries.map((c) => ({
+      url: new URL(`/help/countries/${c.code.toLowerCase()}`, siteUrl).toString(),
+      changeFrequency: "monthly" as const,
+      priority: 0.5,
+    })),
+  ];
+}

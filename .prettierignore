@@ -1,0 +1,9 @@
+.next
+node_modules
+drizzle
+.data
+package-lock.json
+src/components/ui
+.next-e2e
+playwright-report
+test-results

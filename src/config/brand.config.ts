@@ -1,0 +1,68 @@
+/**
+ * Central brand configuration (spec §11.3).
+ *
+ * The site name matches the planned domain (passengerparcel). Change the name,
+ * tagline, colours and navigation here and the whole site updates. Colours are injected as CSS
+ * variables in the root layout and consumed by the design tokens in
+ * `src/app/globals.css`.
+ */
+export const brand = {
+  name: "PassengerParcel",
+  tagline: "Discover more possibilities in every journey.",
+  description:
+    "Search travellers' published listings by route, date and price, and contact them through the methods they choose.",
+  /** Shown in the footer. Replace once the operating company is confirmed. */
+  legalEntity: "PassengerParcel",
+  supportEmail: "support@example.com",
+  colors: {
+    /** Dark navy: primary brand colour, headings, hero backgrounds. */
+    navy: "#0b1f3a",
+    /** Deeper navy for gradients and footer. */
+    navyDeep: "#071428",
+    /** Restrained sky blue: accents, focus rings, highlights. */
+    sky: "#38a3e0",
+    /** Pale sky for subtle backgrounds. */
+    skyMist: "#eef6fc",
+  },
+} as const;
+
+export type NavItem = { label: string; href: string };
+
+/** Primary navigation (spec §10). */
+export const mainNav: readonly NavItem[] = [
+  { label: "Explore Listings", href: "/explore" },
+  { label: "How It Works", href: "/how-it-works" },
+  { label: "Travel Help", href: "/help" },
+  { label: "About", href: "/about" },
+];
+
+/** Footer link groups, including the legal pages from spec §10.1. */
+export const footerNav: readonly { title: string; items: readonly NavItem[] }[] = [
+  {
+    title: "Platform",
+    items: [
+      { label: "Explore Listings", href: "/explore" },
+      { label: "How It Works", href: "/how-it-works" },
+      { label: "About", href: "/about" },
+      { label: "Contact & Support", href: "/contact" },
+    ],
+  },
+  {
+    title: "Travel Help",
+    items: [
+      { label: "Help Centre", href: "/help" },
+      { label: "Emergency numbers", href: "/help#countries" },
+      { label: "Safety guidelines", href: "/safety" },
+      { label: "Report a listing", href: "/contact#report" },
+    ],
+  },
+  {
+    title: "Legal",
+    items: [
+      { label: "Terms of Service", href: "/legal/terms" },
+      { label: "Privacy Policy", href: "/legal/privacy" },
+      { label: "Cookie Policy", href: "/legal/cookies" },
+      { label: "Prohibited Content", href: "/legal/prohibited-content" },
+    ],
+  },
+];
