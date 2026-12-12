@@ -27,6 +27,7 @@ import { photos } from "@/config/media";
 import { searcherSteps, travellerSteps } from "@/content/how-it-works";
 import { buttonVariants } from "@/components/ui/button";
 import { HeroSearch } from "@/components/search/hero-search";
+import { MemberLink } from "@/components/auth/member-link";
 import { Section, SectionHeading } from "@/components/marketing/section";
 import { cn } from "@/lib/utils";
 
@@ -86,12 +87,13 @@ function Hero() {
         </div>
         <p className="mt-4 text-sm text-white/60">
           Travelling soon?{" "}
-          <Link
+          <MemberLink
             href="/register"
+            memberHref="/dashboard/listings/new"
             className="font-medium text-white underline-offset-4 hover:underline"
           >
             Publish your journey
-          </Link>
+          </MemberLink>
         </p>
       </div>
     </section>
@@ -311,15 +313,17 @@ function AlertsPromo() {
               </ul>
             </div>
           </div>
-          <Link
+          <MemberLink
             href="/register"
+            memberHref="/dashboard/alerts"
+            memberChildren="Manage your alerts"
             className={cn(
               buttonVariants({ size: "lg" }),
               "mt-8 h-11 w-full bg-sky px-5 text-navy-deep hover:bg-sky/85 sm:w-auto",
             )}
           >
             Create a free account
-          </Link>
+          </MemberLink>
         </div>
       </div>
     </Section>
