@@ -127,6 +127,14 @@ export function ListingForm({
     setValues((v) => ({ ...v, [key]: value }));
     clearError(key);
   };
+  // Date order, checked as you pick (the server checks it again on save).
+  // Same messages as the listing schema in lib/validation/listing.ts.
+  const deadlineAfterDeparture = Boolean(
+    values.departureDate && values.enquiryDeadline && values.enquiryDeadline > values.departureDate,
+  );
+  const arrivalBeforeDeparture = Boolean(
+    values.departureDate && values.arrivalDate && values.arrivalDate < values.departureDate,
+  );
   const setContact = (method: ContactMethod, patch: Partial<FormValues["contacts"]["email"]>) => {
     setValues((v) => ({
       ...v,
@@ -147,6 +155,10 @@ export function ListingForm({
     e.preventDefault();
     setFormError(undefined);
     setErrors({});
+    if (deadlineAfterDeparture || arrivalBeforeDeparture) {
+      setFormError("Please fix the highlighted fields.");
+      return;
+    }
     const payload = {
       ...values,
       originCityId: originCity?.id ?? 0,
@@ -272,14 +284,24 @@ export function ListingForm({
             type="date"
             value={values.arrivalDate}
             onChange={(e) => set("arrivalDate", e.target.value)}
-            error={errors.arrivalDate}
+            min={values.departureDate || undefined}
+            error={
+              errors.arrivalDate ??
+              (arrivalBeforeDeparture ? "Arrival can’t be before departure" : undefined)
+            }
           />
           <FormField
             label="Last day for enquiries"
             type="date"
             value={values.enquiryDeadline}
             onChange={(e) => set("enquiryDeadline", e.target.value)}
-            error={errors.enquiryDeadline}
+            max={values.departureDate || undefined}
+            error={
+              errors.enquiryDeadline ??
+              (deadlineAfterDeparture
+                ? "The last day for enquiries can’t be after your departure date. Nobody can hand you anything once you’ve flown."
+                : undefined)
+            }
             hint="On or before your departure date."
             required
           />

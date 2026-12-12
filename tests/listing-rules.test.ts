@@ -49,6 +49,24 @@ const errorsFor = (input: unknown) => {
 };
 
 describe("listing validation", () => {
+  it("needs the last day for enquiries on or before departure", () => {
+    // Departs 1 Feb: enquiries can't close on 3 Feb, after the flight has left.
+    expect(errorsFor(validInput({ enquiryDeadline: "2027-02-03" }))).toHaveProperty(
+      "enquiryDeadline",
+    );
+    expect(errorsFor(validInput({ enquiryDeadline: "2027-02-02" }))).toHaveProperty(
+      "enquiryDeadline",
+    );
+    // The same day as departure, or earlier, is fine.
+    expect(errorsFor(validInput({ enquiryDeadline: "2027-02-01" }))).toEqual({});
+    expect(errorsFor(validInput({ enquiryDeadline: "2027-01-20" }))).toEqual({});
+  });
+
+  it("needs arrival on or after departure", () => {
+    expect(errorsFor(validInput({ arrivalDate: "2027-01-31" }))).toHaveProperty("arrivalDate");
+    expect(errorsFor(validInput({ arrivalDate: "2027-02-02" }))).toEqual({});
+  });
+
   it("accepts a valid listing", () => {
     expect(errorsFor(validInput())).toEqual({});
   });
