@@ -35,4 +35,43 @@ export const photos = {
     credit: "Big Dodzy",
     creditUrl: "https://unsplash.com/photos/a-person-walking-in-a-large-building-m5PcPzOIfTw",
   },
+  cabinWindows: {
+    src: unsplash("photo-1771694583915-78f9b39fd6d1"),
+    alt: "Evening sun through the windows of an aircraft cabin",
+    credit: "Fabio Sasso",
+    creditUrl:
+      "https://unsplash.com/photos/sunlight-streams-through-airplane-windows-overlooking-clouds-q6wJ3pFWN3Y",
+  },
+  travellerAtDusk: {
+    src: unsplash("photo-1574202141112-c3a90e1a3ce2"),
+    alt: "A traveller pulling a suitcase past an aircraft at sunset",
+    credit: "Tim Mossholder",
+    creditUrl: "https://unsplash.com/photos/man-walking-with-his-black-luggage-bag-rUc0PQMM2No",
+  },
+  windowSkyline: {
+    src: unsplash("photo-1782061816869-4764c6fe88e1"),
+    alt: "A woman by a window looking out at a city skyline at dusk",
+    credit: "Konrad Nowacki",
+    creditUrl:
+      "https://unsplash.com/photos/a-woman-looks-out-a-window-at-a-city-skyline-7lj9ysmvCws",
+  },
+  terminalWalk: {
+    src: unsplash("photo-1532968899863-5b52ef155913"),
+    alt: "Travellers with suitcases crossing a sunlit airport terminal",
+    credit: "Briana Tozour",
+    creditUrl:
+      "https://unsplash.com/photos/people-walking-through-sunlit-airport-terminal-rUXh5USKfUQ",
+  },
+  cityFromAbove: {
+    src: unsplash("photo-1480843669328-3f7e37d196ae"),
+    alt: "The lights of a city at night seen from the air",
+    credit: "Dennis Kummer",
+    creditUrl: "https://unsplash.com/photos/aerial-photography-of-city-52gEprMkp7M",
+  },
+  duskWing: {
+    src: unsplash("photo-1739839100790-05b972aac338"),
+    alt: "An aircraft wing above the clouds at sunset",
+    credit: "Dominic Kurniawan Suryaputra",
+    creditUrl: "https://unsplash.com/photos/the-wing-of-an-airplane-as-the-sun-sets-u16BDgEhQRs",
+  },
 } satisfies Record<string, Photo>;

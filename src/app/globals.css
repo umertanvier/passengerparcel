@@ -178,3 +178,81 @@
     stroke-dashoffset: 0;
   }
 }
+
+/*
+ * About page. The opening plays once; everything else follows the scroll
+ * position in CSS, with no script. Nothing is ever hidden: where scroll
+ * timelines or motion aren't available, each element is simply in place.
+ * (Ancestors use overflow: clip, because overflow: hidden would become the
+ * scroller that view() measures against.)
+ */
+@media (prefers-reduced-motion: no-preference) {
+  .about-hero-photo {
+    animation: about-settle 2.4s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+  .about-hero-title {
+    animation: about-lift 1.2s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+  @supports (animation-timeline: view()) {
+    .about-drift {
+      animation: about-drift 1ms linear both;
+      animation-timeline: view();
+    }
+    .about-rise {
+      animation: about-rise 1ms ease-out both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 45%;
+    }
+    .about-open {
+      animation: about-open 1ms ease-out both;
+      animation-timeline: view();
+      animation-range: entry 10% cover 50%;
+    }
+    .about-route {
+      animation: route-draw 1ms linear both;
+      animation-timeline: view();
+      animation-range: entry 60% cover 50%;
+    }
+    .about-strike {
+      animation: about-strike 1ms ease-in-out both;
+      animation-timeline: view();
+      animation-range: cover 22% cover 42%;
+    }
+  }
+}
+@keyframes about-settle {
+  from {
+    transform: scale(1.1);
+  }
+}
+@keyframes about-lift {
+  from {
+    transform: translateY(0.35em);
+  }
+}
+@keyframes about-drift {
+  from {
+    transform: scale(1.16) translateY(-5%);
+  }
+  to {
+    transform: scale(1.16) translateY(5%);
+  }
+}
+@keyframes about-rise {
+  from {
+    transform: translateY(7rem) rotate(-5deg);
+  }
+}
+@keyframes about-open {
+  from {
+    clip-path: inset(10% 18%);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+@keyframes about-strike {
+  from {
+    transform: scaleX(0);
+  }
+}
