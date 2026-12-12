@@ -6,6 +6,7 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
+  --animate-route-draw: route-draw 1.8s cubic-bezier(0.22, 1, 0.36, 1) 0.2s both;
   --animate-star-pop: star-pop 420ms cubic-bezier(0.34, 1.56, 0.64, 1);
   --animate-star-burst: star-burst 520ms ease-out forwards;
   --color-background: var(--background);
@@ -158,5 +159,22 @@
   100% {
     opacity: 0;
     transform: scale(1.9);
+  }
+}
+
+/* Long documents with a contents list: in-page links glide instead of jumping. */
+@media (prefers-reduced-motion: no-preference) {
+  html:has([data-smooth-anchors]) {
+    scroll-behavior: smooth;
+  }
+}
+
+/* Terms of Service hero: the flight route is drawn once when the page opens. */
+@keyframes route-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
   }
 }
