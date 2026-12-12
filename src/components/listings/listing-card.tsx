@@ -17,7 +17,7 @@ export function ListingCard({
   now: Date;
 }) {
   return (
-    <article className="group relative flex h-full flex-col rounded-2xl border bg-white p-5 shadow-xs transition-shadow focus-within:ring-3 focus-within:ring-sky/30 hover:shadow-md">
+    <article className="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-sky/25 bg-linear-to-br from-sky-mist via-white to-sky/15 p-5 pt-6 shadow-sm transition before:absolute before:inset-x-0 before:top-0 before:h-1.5 before:bg-linear-to-r before:from-sky before:to-navy focus-within:ring-3 focus-within:ring-sky/30 hover:-translate-y-0.5 hover:border-sky/50 hover:shadow-lg motion-reduce:transition-none motion-reduce:hover:translate-y-0">
       <div className="flex items-start justify-between gap-3">
         <h3 className="font-display min-w-0 text-lg leading-snug font-semibold text-navy">
           <Link
@@ -41,14 +41,14 @@ export function ListingCard({
       <dl className="mt-4 mb-5 grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
         <div className="col-span-2 flex items-center gap-2">
           <dt>
-            <CalendarIcon className="size-4 text-muted-foreground" aria-hidden="true" />
+            <CalendarIcon className="size-4 text-sky-ink" aria-hidden="true" />
             <span className="sr-only">Departs</span>
           </dt>
           <dd className="font-medium text-navy">{formatDate(l.departureDate)}</dd>
         </div>
         <div className="flex items-center gap-2">
           <dt>
-            <ScaleIcon className="size-4 text-muted-foreground" aria-hidden="true" />
+            <ScaleIcon className="size-4 text-sky-ink" aria-hidden="true" />
             <span className="sr-only">Space available</span>
           </dt>
           <dd>{formatKg(l.capacityKg)}</dd>
@@ -56,7 +56,7 @@ export function ListingCard({
         {l.airlineName && (
           <div className="flex min-w-0 items-center gap-2">
             <dt>
-              <PlaneIcon className="size-4 text-muted-foreground" aria-hidden="true" />
+              <PlaneIcon className="size-4 text-sky-ink" aria-hidden="true" />
               <span className="sr-only">Airline</span>
             </dt>
             <dd className="truncate">{l.airlineName}</dd>
@@ -64,7 +64,7 @@ export function ListingCard({
         )}
       </dl>
 
-      <div className="mt-auto flex items-end justify-between gap-3 border-t pt-4">
+      <div className="mt-auto flex items-end justify-between gap-3 rounded-xl border border-sky/15 bg-white/90 px-4 py-3 shadow-xs">
         <div>
           <p className="text-xl font-bold text-navy">
             {formatMoney(l.pricePerKgMinor, l.currencyCode, l.minorUnits)}
