@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useState, useTransition } from "react";
-import { FlagIcon } from "lucide-react";
+import { CircleCheckIcon, FlagIcon, ShieldIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { reportListingAction, type ReportResult } from "@/app/listings/[slug]/actions";
 
@@ -30,34 +30,64 @@ export function ReportListing({ listingId, signedIn }: { listingId: string; sign
     const onHash = () => {
       if (window.location.hash === "#report") setOpen(true);
     };
+    // Clicking the link again when the address already ends in #report doesn't
+    // fire hashchange, so listen for the click as well.
+    const onClick = (e: MouseEvent) => {
+      if ((e.target as Element | null)?.closest?.('a[href="#report"]')) setOpen(true);
+    };
+    onHash();
     window.addEventListener("hashchange", onHash);
-    return () => window.removeEventListener("hashchange", onHash);
+    document.addEventListener("click", onClick);
+    return () => {
+      window.removeEventListener("hashchange", onHash);
+      document.removeEventListener("click", onClick);
+    };
   }, []);
 
   if (result?.ok) {
     return (
-      <p
+      <div
         id="report"
         role="status"
-        className="scroll-mt-24 rounded-2xl border bg-white p-4 text-sm text-navy"
+        className="flex scroll-mt-24 gap-4 rounded-3xl border border-emerald-200 bg-emerald-50/70 p-5 text-sm leading-6 text-emerald-950 sm:p-6"
       >
-        Thanks for telling us. Our team will review it.
-        {result.autoHeld && " The listing is hidden while we check."} If someone is in danger,
-        contact the local police.
-      </p>
+        <CircleCheckIcon className="mt-0.5 size-5 shrink-0 text-emerald-600" aria-hidden="true" />
+        <p>
+          Thanks for telling us. Our team will review it.
+          {result.autoHeld && " The listing is hidden while we check."} If someone is in danger,
+          contact the local police.
+        </p>
+      </div>
     );
   }
 
   if (!open) {
     return (
-      <button
+      <section
         id="report"
-        type="button"
-        onClick={() => setOpen(true)}
-        className="inline-flex items-center gap-1.5 text-sm text-muted-foreground underline-offset-4 hover:text-navy hover:underline"
+        aria-labelledby={`${id}-prompt`}
+        className="flex scroll-mt-24 flex-col gap-4 rounded-3xl border bg-linear-to-br from-muted/60 to-white p-5 sm:flex-row sm:items-center sm:p-6"
       >
-        <FlagIcon className="size-4" aria-hidden="true" /> Report this listing
-      </button>
+        <span className="inline-flex size-11 shrink-0 items-center justify-center rounded-2xl bg-white text-navy shadow-xs ring-1 ring-border">
+          <ShieldIcon className="size-5" aria-hidden="true" />
+        </span>
+        <div className="min-w-0 flex-1">
+          <h2 id={`${id}-prompt`} className="font-semibold text-navy">
+            Something not right?
+          </h2>
+          <p className="mt-0.5 text-sm leading-6 text-muted-foreground">
+            Tell our team about scams, banned items or misleading details. Reports are confidential.
+          </p>
+        </div>
+        <Button
+          type="button"
+          variant="outline"
+          onClick={() => setOpen(true)}
+          className="shrink-0 rounded-full transition-colors hover:border-red-200 hover:bg-red-50 hover:text-red-700"
+        >
+          <FlagIcon className="size-4" aria-hidden="true" /> Report this listing
+        </Button>
+      </section>
     );
   }
 
@@ -65,7 +95,7 @@ export function ReportListing({ listingId, signedIn }: { listingId: string; sign
     <form
       id="report"
       aria-labelledby={`${id}-title`}
-      className="scroll-mt-24 space-y-4 rounded-2xl border bg-white p-5"
+      className="scroll-mt-24 space-y-5 rounded-3xl border bg-white p-5 shadow-sm sm:p-7"
       // Submitted by hand so a validation error doesn't clear what was typed.
       onSubmit={(e) => {
         e.preventDefault();
@@ -83,17 +113,41 @@ export function ReportListing({ listingId, signedIn }: { listingId: string; sign
         });
       }}
     >
-      <h2 id={`${id}-title`} className="font-semibold text-navy">
-        Report this listing
-      </h2>
-      <fieldset className="space-y-1.5">
-        <legend className="text-sm font-medium text-navy">What’s the problem with?</legend>
-        <label className="flex items-center gap-2 text-sm">
-          <input type="radio" name="about" value="listing" defaultChecked /> This listing
-        </label>
-        <label className="flex items-center gap-2 text-sm">
-          <input type="radio" name="about" value="user" /> The person who posted it
-        </label>
+      <div className="flex items-center gap-3">
+        <span className="inline-flex size-10 items-center justify-center rounded-xl bg-red-50 text-red-600">
+          <FlagIcon className="size-4" aria-hidden="true" />
+        </span>
+        <div>
+          <h2 id={`${id}-title`} className="font-semibold text-navy">
+            Report this listing
+          </h2>
+          <p className="text-xs text-muted-foreground">
+            The person you’re reporting isn’t told who reported them.
+          </p>
+        </div>
+      </div>
+      <fieldset className="space-y-2">
+        <legend className="mb-2 text-sm font-medium text-navy">What’s the problem with?</legend>
+        <div className="grid gap-2 sm:grid-cols-2">
+          {[
+            ["listing", "This listing"],
+            ["user", "The person who posted it"],
+          ].map(([value, label]) => (
+            <label
+              key={value}
+              className="flex cursor-pointer items-center gap-3 rounded-xl border bg-white px-4 py-3 text-sm transition-colors hover:border-sky/40 has-checked:border-sky has-checked:bg-sky-mist has-checked:font-medium has-checked:text-navy"
+            >
+              <input
+                type="radio"
+                name="about"
+                value={value}
+                defaultChecked={value === "listing"}
+                className="accent-navy"
+              />
+              {label}
+            </label>
+          ))}
+        </div>
       </fieldset>
       <div className="space-y-1">
         <label htmlFor={`${id}-reason`} className="text-sm font-medium text-navy">
@@ -160,19 +214,22 @@ export function ReportListing({ listingId, signedIn }: { listingId: string; sign
           )}
         </div>
       )}
-      <p className="text-xs text-muted-foreground">
-        The person you’re reporting isn’t told who reported them.
-      </p>
       {errors?.formError && (
         <p role="alert" className="text-sm text-destructive">
           {errors.formError}
         </p>
       )}
-      <div className="flex gap-2">
-        <Button type="submit" disabled={pending}>
+      <div className="flex flex-wrap gap-2 border-t pt-5">
+        <Button type="submit" disabled={pending} className="rounded-full px-5">
           {pending ? "Sending…" : "Send report"}
         </Button>
-        <Button type="button" variant="ghost" onClick={() => setOpen(false)} disabled={pending}>
+        <Button
+          type="button"
+          variant="ghost"
+          onClick={() => setOpen(false)}
+          disabled={pending}
+          className="rounded-full"
+        >
           Cancel
         </Button>
       </div>
