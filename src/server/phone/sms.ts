@@ -1,8 +1,11 @@
 import { createHash, randomInt, timingSafeEqual } from "node:crypto";
 
-/** Sends and checks SMS codes. Twilio Verify in production; an in-memory stand-in in development. */
+/**
+ * Sends and checks SMS codes. Twilio Verify in production; an in-memory
+ * stand-in in development; "disabled" in production without Twilio settings.
+ */
 export type SmsVerifier = {
-  kind: "twilio" | "development";
+  kind: "twilio" | "development" | "disabled";
   /** Sends a code to an E.164 number. */
   start(phone: string): Promise<{ ok: true } | { ok: false; reason: "invalid_number" | "failed" }>;
   check(phone: string, code: string): Promise<"approved" | "wrong" | "expired">;
@@ -48,6 +51,23 @@ export function twilioVerifier(opts: {
       }
       const data = (await res.json()) as { status?: string };
       return data.status === "approved" ? "approved" : "wrong";
+    },
+  };
+}
+
+/**
+ * Production without Twilio settings: phone verification is switched off.
+ * Never sends anything and never approves a code. The phone service checks
+ * `kind` first and explains to the member that it isn't available.
+ */
+export function disabledVerifier(): SmsVerifier {
+  return {
+    kind: "disabled",
+    async start() {
+      return { ok: false, reason: "failed" };
+    },
+    async check() {
+      return "expired";
     },
   };
 }

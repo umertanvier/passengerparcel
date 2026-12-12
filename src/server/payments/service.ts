@@ -600,7 +600,7 @@ const EXPIRABLE: ListingStatus[] = ["published", "paused", "pending_moderation"]
 
 /**
  * Marks listings whose departure date has ended as expired, and cancels
- * checkouts nobody finished. Run hourly (see /api/cron/expire). Search and
+ * checkouts nobody finished. Run daily (see /api/cron/expire). Search and
  * listing pages already hide ended listings by date, so a late run never
  * shows stale listings; this keeps statuses and history accurate.
  */

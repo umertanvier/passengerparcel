@@ -10,6 +10,7 @@ import { getDb } from "@/db";
 import { EDITABLE_STATUSES, FULLY_EDITABLE_STATUSES } from "@/lib/listing-rules";
 import { requireUser } from "@/server/auth";
 import { listVerifiedPhones } from "@/server/phone/service";
+import { isPhoneVerificationAvailable } from "@/server/phone";
 import { getListingDeps } from "@/server/listings";
 import {
   getEnabledCountries,
@@ -97,6 +98,7 @@ async function EditListing({ params }: { params: Promise<{ id: string }> }) {
           coreLocked={!FULLY_EDITABLE_STATUSES.includes(listing.status)}
           feeConfig={feeConfig}
           verifiedPhones={phones.map((p) => p.e164)}
+          phoneVerificationAvailable={isPhoneVerificationAvailable()}
         />
       ) : (
         <FormAlert tone="info">This listing has ended and can no longer be edited.</FormAlert>

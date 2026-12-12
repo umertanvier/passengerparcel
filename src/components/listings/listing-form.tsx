@@ -67,6 +67,7 @@ export function ListingForm({
   coreLocked = false,
   feeConfig = null,
   verifiedPhones = [],
+  phoneVerificationAvailable = true,
   freeUntilLabel = null,
 }: {
   mode: "create" | "edit";
@@ -81,6 +82,8 @@ export function ListingForm({
   feeConfig?: FeeConfig | null;
   /** Numbers (E.164) this member has already verified by SMS code. */
   verifiedPhones?: string[];
+  /** False when new numbers can't be verified (production without Twilio). */
+  phoneVerificationAvailable?: boolean;
   /** Free launch period end, e.g. "21 December 2026". Null once fees apply. */
   freeUntilLabel?: string | null;
 }) {
@@ -414,16 +417,18 @@ export function ListingForm({
                       error={errors[`contacts.${method}.value`]}
                       hint={CONTACT_HINTS[method]}
                     />
-                    {method !== "email" && normalisePhone(entry.value ?? "") && (
-                      <PhoneVerify
-                        phone={entry.value ?? ""}
-                        verified={verified.has(normalisePhone(entry.value ?? "")!)}
-                        onVerified={(e164) => {
-                          setVerified((v) => new Set(v).add(e164));
-                          clearError("contacts.whatsapp.value", "contacts.phone.value");
-                        }}
-                      />
-                    )}
+                    {method !== "email" &&
+                      (normalisePhone(entry.value ?? "") || !phoneVerificationAvailable) && (
+                        <PhoneVerify
+                          phone={entry.value ?? ""}
+                          available={phoneVerificationAvailable}
+                          verified={verified.has(normalisePhone(entry.value ?? "") ?? "")}
+                          onVerified={(e164) => {
+                            setVerified((v) => new Set(v).add(e164));
+                            clearError("contacts.whatsapp.value", "contacts.phone.value");
+                          }}
+                        />
+                      )}
                     <Checkbox
                       checked={entry.consent}
                       onChange={(checked) => setContact(method, { consent: checked })}

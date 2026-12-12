@@ -23,6 +23,7 @@ import {
   isPhoneVerified,
   listVerifiedPhones,
   PHONE_LIMITS,
+  PHONE_VERIFICATION_UNAVAILABLE,
   removeVerifiedPhone,
   startPhoneVerification,
   type PhoneDeps,
@@ -30,6 +31,7 @@ import {
 import {
   developmentVerifier,
   devTexts,
+  disabledVerifier,
   twilioVerifier,
   type SmsVerifier,
 } from "@/server/phone/sms";
@@ -231,6 +233,51 @@ describe("phone verification", () => {
     expect(await removeVerifiedPhone(deps, "bob", p.id)).toBe(false);
     expect(await removeVerifiedPhone(deps, "alice", p.id)).toBe(true);
     expect(await isPhoneVerified(deps, "alice", "+447911123456")).toBe(false);
+  });
+});
+
+describe("phone verification switched off (production without Twilio)", () => {
+  beforeEach(async () => {
+    await conn.db.delete(phoneOtp);
+    await conn.db.delete(verifiedPhone);
+  });
+
+  it("refuses to send or check codes, and records nothing", async () => {
+    const deps: PhoneDeps = { db: conn.db, cipher, hashKey, sms: disabledVerifier() };
+    const sent = await startPhoneVerification(deps, "alice", "+447911123456", NOW);
+    expect(sent).toEqual({ ok: false, error: PHONE_VERIFICATION_UNAVAILABLE });
+    const confirmed = await confirmPhoneVerification(
+      deps,
+      "alice",
+      "+447911123456",
+      "123456",
+      later(5),
+    );
+    expect(confirmed).toEqual({ ok: false, error: PHONE_VERIFICATION_UNAVAILABLE });
+    expect(await conn.db.select().from(phoneOtp)).toHaveLength(0);
+    expect(await isPhoneVerified(deps, "alice", "+447911123456")).toBe(false);
+  });
+
+  it("keeps numbers verified earlier: listed, recognised and removable", async () => {
+    const on: PhoneDeps = { db: conn.db, cipher, hashKey, sms: fakeSms() };
+    await startPhoneVerification(on, "alice", "+447911123456", NOW);
+    await confirmPhoneVerification(on, "alice", "+447911123456", "123456", later(5));
+
+    const off: PhoneDeps = { ...on, sms: disabledVerifier() };
+    expect(await startPhoneVerification(off, "alice", "+44 7911 123456", later(60))).toEqual({
+      ok: true,
+      phone: "+447911123456",
+      alreadyVerified: true,
+    });
+    const [p] = await listVerifiedPhones(off, "alice");
+    expect(p.display).toBe("+44 7911 123456");
+    expect(await removeVerifiedPhone(off, "alice", p.id)).toBe(true);
+  });
+
+  it("the disabled verifier never approves a code", async () => {
+    const v = disabledVerifier();
+    expect(await v.start("+447911123456")).toEqual({ ok: false, reason: "failed" });
+    expect(await v.check("+447911123456", "123456")).toBe("expired");
   });
 });
 

@@ -447,7 +447,7 @@ export async function getRevenueReport(db: Database, opts: { days: number; now?:
 // Retention
 // ---------------------------------------------------------------------------
 
-/** Deletes analytics rows past their retention period. Run by the hourly job. */
+/** Deletes analytics rows past their retention period. Run by the daily expiry job. */
 export async function pruneAnalytics(db: Database, now = new Date()) {
   const searchCutoff = new Date(now.getTime() - SEARCH_EVENT_RETENTION_DAYS * DAY);
   const revealCutoff = new Date(now.getTime() - CONTACT_REVEAL_RETENTION_DAYS * DAY);

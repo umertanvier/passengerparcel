@@ -87,8 +87,11 @@ const schema = z
     ),
 
     /**
-     * Twilio Verify, for phone number verification by SMS code. If empty
-     * outside production, codes appear in the /dev/mailbox instead.
+     * Twilio Verify, for phone number verification by SMS code. All three or
+     * none. If empty outside production, codes appear in the /dev/mailbox
+     * instead. If empty in production, phone verification is switched off:
+     * nobody can add a new WhatsApp or phone number to a listing (numbers
+     * verified earlier keep working). Email and in-app messages still work.
      */
     TWILIO_ACCOUNT_SID: optionalString,
     TWILIO_AUTH_TOKEN: optionalString,
@@ -161,7 +164,6 @@ const schema = z
     require("TURNSTILE_SECRET_KEY", "TURNSTILE_SECRET_KEY is required when APP_ENV=production");
     require("NEXT_PUBLIC_TURNSTILE_SITE_KEY", "NEXT_PUBLIC_TURNSTILE_SITE_KEY is required when APP_ENV=production");
     require("CRON_SECRET", "CRON_SECRET is required when APP_ENV=production");
-    require("TWILIO_VERIFY_SERVICE_SID", "Twilio Verify is required when APP_ENV=production (phone numbers on listings must be verified)");
     if (
       env.CONTACT_ENCRYPTION_KEY &&
       Buffer.from(env.CONTACT_ENCRYPTION_KEY, "base64").length !== 32

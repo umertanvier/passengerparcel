@@ -60,8 +60,8 @@ start with an empty database.
 | `npm run db:migrate`                      | Apply migrations (Neon via `DATABASE_URL_UNPOOLED` if set, otherwise PGlite). Scripts read `.env.local` like the app |
 | `npm run db:seed`                         | Load countries, currencies and cities (safe to re-run; `npm run dev` runs it)                                        |
 | `npm run fees -- show`                    | Show the fee rules (`set-percent`, `set-currency`, `remove-currency` change them)                                    |
-| `npm run jobs:alerts`                     | Run the alerts job once (production runs it every 10 minutes)                                                        |
-| `npm run jobs:expire`                     | Run the expiry job once (production runs it hourly; also prunes old analytics)                                       |
+| `npm run jobs:alerts`                     | Run the alerts job once (production runs it daily at 05:05 UTC)                                                      |
+| `npm run jobs:expire`                     | Run the expiry job once (production runs it daily at 05:00 UTC; also prunes old analytics)                           |
 | `npm run seed:demo`                       | Add labelled sample listings (dev/demo only; `-- --remove` deletes them)                                             |
 | `npm run db:reset`                        | Rebuild the local database if it won't open. Keeps the old copy                                                      |
 | `npm run routes -- <command>`             | Enable/disable countries and routes for listings (see below)                                                         |
@@ -72,25 +72,25 @@ start with an empty database.
 
 See [`.env.example`](.env.example). They are validated at startup in [`src/env.ts`](src/env.ts).
 
-| Variable                                                                                 | Purpose                                                                                                                                     |
-| ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| `APP_ENV`                                                                                | `development`, `demo` or `production`. `production` requires `DATABASE_URL` and blocks demo data                                            |
-| `NEXT_PUBLIC_SITE_URL`                                                                   | Public base URL for canonical links, sitemap and emails                                                                                     |
-| `DATABASE_URL`                                                                           | Postgres connection string, Neon **pooled**. Written by `neon checkout` (the `dev` branch locally). Leave empty to use PGlite               |
-| `DATABASE_URL_UNPOOLED`                                                                  | Neon **direct** connection, used only by `npm run db:migrate`. Written by `neon checkout`                                                   |
-| `PGLITE_DATA_DIR`                                                                        | Local PGlite folder                                                                                                                         |
-| `BETTER_AUTH_SECRET`                                                                     | Signs sessions and tokens (32+ chars). Required in production                                                                               |
-| `RESEND_API_KEY`                                                                         | Email delivery. Empty in development: emails go to `/dev/mailbox`                                                                           |
-| `CONTACT_ENCRYPTION_KEY`                                                                 | 32-byte base64 key that encrypts listing contact details. Required in production; back it up                                                |
-| `EMAIL_FROM`                                                                             | Sender address (domain verified in Resend)                                                                                                  |
-| `NEXT_PUBLIC_TURNSTILE_SITE_KEY` / `TURNSTILE_SECRET_KEY`                                | Cloudflare Turnstile bot protection. Required in production                                                                                 |
-| `TWILIO_ACCOUNT_SID` / `TWILIO_AUTH_TOKEN` / `TWILIO_VERIFY_SERVICE_SID`                 | Twilio Verify for phone codes. All three or none. Required in production. Empty in development: codes go to `/dev/mailbox`                  |
-| `PAYPAL_CLIENT_ID` / `PAYPAL_CLIENT_SECRET` / `PAYPAL_ENVIRONMENT` / `PAYPAL_WEBHOOK_ID` | Listing-fee payments through PayPal, see [docs/PAYPAL.md](docs/PAYPAL.md). Empty outside production: a labelled local test checkout is used |
-| `FREE_LISTINGS_UNTIL`                                                                    | Free launch period: until this date (e.g. `2027-01-11`, end of day UTC) listings publish free with no payment step. Empty: fees apply       |
-| `CRON_SECRET`                                                                            | Protects the scheduled jobs (`/api/cron/*`). Required in production                                                                         |
-| `SENTRY_DSN`                                                                             | Optional. Server errors are always logged as JSON; set this to also send them to Sentry                                                     |
-| `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET`                                              | Optional. Turns on "Continue with Google". See [docs/SOCIAL-SIGN-IN.md](docs/SOCIAL-SIGN-IN.md)                                             |
-| `FACEBOOK_CLIENT_ID` / `FACEBOOK_CLIENT_SECRET`                                          | Optional. Turns on "Continue with Facebook". See [docs/SOCIAL-SIGN-IN.md](docs/SOCIAL-SIGN-IN.md)                                           |
+| Variable                                                                                 | Purpose                                                                                                                                                                                        |
+| ---------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `APP_ENV`                                                                                | `development`, `demo` or `production`. `production` requires `DATABASE_URL` and blocks demo data                                                                                               |
+| `NEXT_PUBLIC_SITE_URL`                                                                   | Public base URL for canonical links, sitemap and emails                                                                                                                                        |
+| `DATABASE_URL`                                                                           | Postgres connection string, Neon **pooled**. Written by `neon checkout` (the `dev` branch locally). Leave empty to use PGlite                                                                  |
+| `DATABASE_URL_UNPOOLED`                                                                  | Neon **direct** connection, used only by `npm run db:migrate`. Written by `neon checkout`                                                                                                      |
+| `PGLITE_DATA_DIR`                                                                        | Local PGlite folder                                                                                                                                                                            |
+| `BETTER_AUTH_SECRET`                                                                     | Signs sessions and tokens (32+ chars). Required in production                                                                                                                                  |
+| `RESEND_API_KEY`                                                                         | Email delivery. Empty in development: emails go to `/dev/mailbox`                                                                                                                              |
+| `CONTACT_ENCRYPTION_KEY`                                                                 | 32-byte base64 key that encrypts listing contact details. Required in production; back it up                                                                                                   |
+| `EMAIL_FROM`                                                                             | Sender address (domain verified in Resend)                                                                                                                                                     |
+| `NEXT_PUBLIC_TURNSTILE_SITE_KEY` / `TURNSTILE_SECRET_KEY`                                | Cloudflare Turnstile bot protection. Required in production                                                                                                                                    |
+| `TWILIO_ACCOUNT_SID` / `TWILIO_AUTH_TOKEN` / `TWILIO_VERIFY_SERVICE_SID`                 | Twilio Verify for phone codes. All three or none. Empty in production: phone verification is off (no new WhatsApp/phone numbers on listings). Empty in development: codes go to `/dev/mailbox` |
+| `PAYPAL_CLIENT_ID` / `PAYPAL_CLIENT_SECRET` / `PAYPAL_ENVIRONMENT` / `PAYPAL_WEBHOOK_ID` | Listing-fee payments through PayPal, see [docs/PAYPAL.md](docs/PAYPAL.md). Empty outside production: a labelled local test checkout is used                                                    |
+| `FREE_LISTINGS_UNTIL`                                                                    | Free launch period: until this date (e.g. `2027-01-11`, end of day UTC) listings publish free with no payment step. Empty: fees apply                                                          |
+| `CRON_SECRET`                                                                            | Protects the scheduled jobs (`/api/cron/*`). Required in production                                                                                                                            |
+| `SENTRY_DSN`                                                                             | Optional. Server errors are always logged as JSON; set this to also send them to Sentry                                                                                                        |
+| `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET`                                              | Optional. Turns on "Continue with Google". See [docs/SOCIAL-SIGN-IN.md](docs/SOCIAL-SIGN-IN.md)                                                                                                |
+| `FACEBOOK_CLIENT_ID` / `FACEBOOK_CLIENT_SECRET`                                          | Optional. Turns on "Continue with Facebook". See [docs/SOCIAL-SIGN-IN.md](docs/SOCIAL-SIGN-IN.md)                                                                                              |
 
 ## Accounts & email in development
 
@@ -162,7 +162,7 @@ See [`.env.example`](.env.example). They are validated at startup in [`src/env.t
   with a sandbox buyer account (fake money). `PAYPAL_ENVIRONMENT=live` is refused unless
   `APP_ENV=production`. A Stripe implementation is kept in `src/server/payments/stripe.ts` if you
   ever want to switch back.
-- **Expiry:** `/api/cron/expire` runs hourly on Vercel (`vercel.json`; needs `CRON_SECRET`). It
+- **Expiry:** `/api/cron/expire` runs daily on Vercel (`vercel.json`; needs `CRON_SECRET`). It
   expires listings after their departure date and cancels unfinished checkouts. Expired listings
   can be posted again with new dates (a new trip pays a new fee, decision 3b).
 - Payment records are kept if a listing or account is deleted (the links are cleared).
@@ -182,7 +182,7 @@ See [`.env.example`](.env.example). They are validated at startup in [`src/env.t
 - **No duplicates:** each listing is alerted once per saved search (enforced by a unique database
   index). Listings that end before the email goes out are skipped.
 - When a payment publishes a listing, matching and instant emails run straight away. The alerts
-  job (`/api/cron/alerts`, every 10 minutes) catches up on anything missed, retries failed sends,
+  job (`/api/cron/alerts`, daily) catches up on anything missed, retries failed sends,
   and sends daily digests (at most one per search every 23 hours).
 - Every email has **unsubscribe links**: stop one search, or all alerts. Mail apps also get a
   one-click `List-Unsubscribe` header. The links are signed, so they can't be forged, and the
@@ -227,7 +227,7 @@ See [`.env.example`](.env.example). They are validated at startup in [`src/env.t
   shows most-searched routes, routes with demand but few live listings, searches with no results,
   travel months, price filters and click-through. Free-text search terms only appear once 2+
   different visitors searched them.
-- **Retention:** the hourly job deletes search records after 400 days and contact-reveal records
+- **Retention:** the daily expiry job deletes search records after 400 days and contact-reveal records
   after 90 days.
 
 ## Phone verification and website messaging
@@ -338,8 +338,8 @@ src/
     api/cities/        GET /api/cities?country=GB&q=lon: city autocomplete (listing form)
     api/places/        GET /api/places?q=lag: city/country suggestions (search boxes)
     api/payments/paypal/webhook/  PayPal webhook
-    api/cron/expire/   Hourly expiry job
-    api/cron/alerts/   Alerts job (every 10 minutes)
+    api/cron/expire/   Daily expiry job
+    api/cron/alerts/   Alerts job (daily)
     api/alerts/unsubscribe/  One-click unsubscribe (mail apps)
     alerts/unsubscribe/  Unsubscribe page linked from alert emails
     dashboard/alerts/  Saved searches and alerts

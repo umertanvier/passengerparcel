@@ -4,7 +4,7 @@ import { getAlertDeps } from "@/server/alerts";
 import { runAlertsJob } from "@/server/alerts/service";
 
 /**
- * Every 10 minutes (vercel.json): match listings not yet matched, send
+ * Daily (vercel.json): match listings not yet matched, send
  * instant alerts that haven't gone out, and daily digests that are due.
  */
 export async function GET(request: Request) {

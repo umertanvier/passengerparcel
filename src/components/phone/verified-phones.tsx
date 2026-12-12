@@ -3,14 +3,21 @@
 import { useState, useTransition } from "react";
 import { BadgeCheckIcon, LoaderIcon, PlusIcon, Trash2Icon } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { PhoneVerify } from "@/components/phone/phone-verify";
+import { PhoneVerificationUnavailable, PhoneVerify } from "@/components/phone/phone-verify";
 import { removePhoneAction } from "@/app/dashboard/phone-actions";
 import { useRouter } from "next/navigation";
 
 type Phone = { id: string; display: string; verifiedAt: string };
 
 /** Lists the member's verified numbers, with add and remove. */
-export function VerifiedPhones({ phones }: { phones: Phone[] }) {
+export function VerifiedPhones({
+  phones,
+  canVerify = true,
+}: {
+  phones: Phone[];
+  /** False when new numbers can't be verified (production without Twilio). */
+  canVerify?: boolean;
+}) {
   const router = useRouter();
   const [adding, setAdding] = useState(false);
   const [value, setValue] = useState("");
@@ -56,7 +63,9 @@ export function VerifiedPhones({ phones }: { phones: Phone[] }) {
           ))}
         </ul>
       )}
-      {adding ? (
+      {!canVerify ? (
+        <PhoneVerificationUnavailable />
+      ) : adding ? (
         <div className="space-y-3 rounded-xl border p-4">
           <label className="grid gap-1.5 text-sm font-medium text-navy">
             Mobile number with country code

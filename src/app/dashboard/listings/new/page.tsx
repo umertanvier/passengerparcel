@@ -8,6 +8,7 @@ import { ListingForm } from "@/components/listings/listing-form";
 import { getDb } from "@/db";
 import { requireUser } from "@/server/auth";
 import { listVerifiedPhones } from "@/server/phone/service";
+import { isPhoneVerificationAvailable } from "@/server/phone";
 import { getListingDeps } from "@/server/listings";
 import {
   getEnabledCountries,
@@ -100,6 +101,7 @@ async function NewListing({
           freeUntilLabel={freeUntil && formatFreeUntil(freeUntil)}
           feeConfig={feeConfig}
           verifiedPhones={phones.map((p) => p.e164)}
+          phoneVerificationAvailable={isPhoneVerificationAvailable()}
           initial={initial}
           initialCities={
             source

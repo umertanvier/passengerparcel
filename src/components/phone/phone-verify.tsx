@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { BadgeCheckIcon, LoaderIcon, MessageSquareTextIcon } from "lucide-react";
+import { BadgeCheckIcon, InfoIcon, LoaderIcon, MessageSquareTextIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { confirmPhoneCodeAction, sendPhoneCodeAction } from "@/app/dashboard/phone-actions";
 
@@ -13,11 +13,14 @@ export function PhoneVerify({
   phone,
   verified,
   onVerified,
+  available = true,
 }: {
   /** The number as typed. */
   phone: string;
   verified: boolean;
   onVerified: (e164: string) => void;
+  /** False when phone verification is switched off (production without Twilio). */
+  available?: boolean;
 }) {
   const [sentTo, setSentTo] = useState<string | null>(null);
   const [code, setCode] = useState("");
@@ -32,6 +35,8 @@ export function PhoneVerify({
       </p>
     );
   }
+
+  if (!available) return <PhoneVerificationUnavailable />;
 
   const codeSentForThis = sentTo !== null && sentTo === phone;
 
@@ -123,5 +128,18 @@ export function PhoneVerify({
         {!error && info && codeSentForThis && <p className="text-sm text-amber-950">{info}</p>}
       </div>
     </div>
+  );
+}
+
+/** Shown instead of the verify controls while phone verification is switched off. */
+export function PhoneVerificationUnavailable() {
+  return (
+    <p className="flex gap-2 rounded-xl border bg-muted/40 p-3.5 text-sm text-muted-foreground">
+      <InfoIcon className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+      <span>
+        Phone verification isn’t available yet, so new WhatsApp and phone numbers can’t be added to
+        listings for now. Use email or in-app messages instead.
+      </span>
+    </p>
   );
 }

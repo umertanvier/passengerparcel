@@ -15,6 +15,7 @@ import { cn } from "@/lib/utils";
 import { requireUser } from "@/server/auth";
 import { getListingDeps } from "@/server/listings";
 import { listVerifiedPhones } from "@/server/phone/service";
+import { isPhoneVerificationAvailable } from "@/server/phone";
 
 export default function DashboardPage({ searchParams }: PageProps<"/dashboard">) {
   return (
@@ -31,6 +32,7 @@ async function Overview({ searchParams }: Pick<PageProps<"/dashboard">, "searchP
     listVerifiedPhones(getListingDeps(), user.id),
   ]);
   const phoneVerified = phones.length > 0;
+  const showPhoneStep = phoneVerified || isPhoneVerificationAvailable();
 
   return (
     <div className="space-y-8">
@@ -59,20 +61,22 @@ async function Overview({ searchParams }: Pick<PageProps<"/dashboard">, "searchP
             label="Email address confirmed"
             action={user.emailVerified ? undefined : <ResendConfirmation email={user.email} />}
           />
-          <ChecklistItem
-            done={phoneVerified}
-            label="Phone number verified (optional, adds trust to your listings)"
-            action={
-              phoneVerified ? undefined : (
-                <Link
-                  href="/dashboard/profile#phones"
-                  className={cn(buttonVariants({ variant: "outline", size: "sm" }), "rounded-lg")}
-                >
-                  Verify by text
-                </Link>
-              )
-            }
-          />
+          {showPhoneStep && (
+            <ChecklistItem
+              done={phoneVerified}
+              label="Phone number verified (optional, adds trust to your listings)"
+              action={
+                phoneVerified ? undefined : (
+                  <Link
+                    href="/dashboard/profile#phones"
+                    className={cn(buttonVariants({ variant: "outline", size: "sm" }), "rounded-lg")}
+                  >
+                    Verify by text
+                  </Link>
+                )
+              }
+            />
+          )}
         </ul>
       </section>
 

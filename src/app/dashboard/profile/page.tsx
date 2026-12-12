@@ -6,6 +6,7 @@ import { VerifiedPhones } from "@/components/phone/verified-phones";
 import { requireUser } from "@/server/auth";
 import { getListingDeps } from "@/server/listings";
 import { listVerifiedPhones } from "@/server/phone/service";
+import { isPhoneVerificationAvailable } from "@/server/phone";
 
 export const metadata: Metadata = { title: "Profile" };
 
@@ -46,6 +47,7 @@ async function Profile() {
           </p>
         </div>
         <VerifiedPhones
+          canVerify={isPhoneVerificationAvailable()}
           phones={phones.map((p) => ({
             id: p.id,
             display: p.display,

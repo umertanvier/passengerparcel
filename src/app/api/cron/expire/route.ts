@@ -5,7 +5,7 @@ import { pruneAnalytics } from "@/server/admin/analytics";
 import { runExpiryJob } from "@/server/payments/service";
 
 /**
- * Hourly job (vercel.json): expire listings after their departure date,
+ * Daily job (vercel.json): expire listings after their departure date,
  * cancel unfinished checkouts and delete analytics past their retention period.
  */
 export async function GET(request: Request) {

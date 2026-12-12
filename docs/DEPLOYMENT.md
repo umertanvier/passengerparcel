@@ -65,23 +65,24 @@ node -e "console.log(require('crypto').randomBytes(24).toString('hex'))"      # 
    against their own Neon branch.
 3. Environment variables (Production), all from `.env.example`:
 
-   | Variable                                                                                   | Notes                                                 |
-   | ------------------------------------------------------------------------------------------ | ----------------------------------------------------- |
-   | `APP_ENV`                                                                                  | `production`                                          |
-   | `NEXT_PUBLIC_SITE_URL`                                                                     | `https://yourdomain.com` (no trailing slash)          |
-   | `DATABASE_URL`                                                                             | Neon pooled URL                                       |
-   | `BETTER_AUTH_SECRET`, `CONTACT_ENCRYPTION_KEY`, `CRON_SECRET`                              | generated above                                       |
-   | `RESEND_API_KEY`, `EMAIL_FROM`                                                             | sender domain verified in Resend (SPF, DKIM, DMARC)   |
-   | `NEXT_PUBLIC_TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY`                                   | widget limited to your domain                         |
-   | `PAYPAL_CLIENT_ID`, `PAYPAL_CLIENT_SECRET`, `PAYPAL_WEBHOOK_ID`, `PAYPAL_ENVIRONMENT=live` | live app keys, see PayPal below                       |
-   | `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_VERIFY_SERVICE_SID`                     | Verify service with SMS channel and fraud guard on    |
-   | `SENTRY_DSN` (optional)                                                                    | server errors are always logged; this also alerts you |
-   | `GOOGLE_CLIENT_*`, `FACEBOOK_CLIENT_*` (optional)                                          | one-click sign-in, see `docs/SOCIAL-SIGN-IN.md`       |
+   | Variable                                                                                   | Notes                                                                        |
+   | ------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------- |
+   | `APP_ENV`                                                                                  | `production`                                                                 |
+   | `NEXT_PUBLIC_SITE_URL`                                                                     | `https://yourdomain.com` (no trailing slash)                                 |
+   | `DATABASE_URL`                                                                             | Neon pooled URL                                                              |
+   | `BETTER_AUTH_SECRET`, `CONTACT_ENCRYPTION_KEY`, `CRON_SECRET`                              | generated above                                                              |
+   | `RESEND_API_KEY`, `EMAIL_FROM`                                                             | sender domain verified in Resend (SPF, DKIM, DMARC)                          |
+   | `NEXT_PUBLIC_TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY`                                   | widget limited to your domain                                                |
+   | `PAYPAL_CLIENT_ID`, `PAYPAL_CLIENT_SECRET`, `PAYPAL_WEBHOOK_ID`, `PAYPAL_ENVIRONMENT=live` | live app keys, see PayPal below                                              |
+   | `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_VERIFY_SERVICE_SID` (optional)          | Verify service with SMS and fraud guard on. Empty: phone verification is off |
+   | `SENTRY_DSN` (optional)                                                                    | server errors are always logged; this also alerts you                        |
+   | `GOOGLE_CLIENT_*`, `FACEBOOK_CLIENT_*` (optional)                                          | one-click sign-in, see `docs/SOCIAL-SIGN-IN.md`                              |
 
 4. Add your domain. HTTPS is automatic; the app sends HSTS once
    `NEXT_PUBLIC_SITE_URL` starts with `https://`.
-5. Cron jobs come from `vercel.json` (expiry hourly at :05, alerts every
-   10 minutes). Vercel sends `Authorization: Bearer $CRON_SECRET`
+5. Cron jobs come from `vercel.json`: expiry daily at 05:00 UTC, alerts daily
+   at 05:05 UTC (the Vercel Hobby plan allows daily jobs only). On Pro, hourly
+   expiry (`5 * * * *`) and alerts every 10 minutes (`*/10 * * * *`) are better. Vercel sends `Authorization: Bearer $CRON_SECRET`
    automatically when `CRON_SECRET` is set.
 
 ### PayPal

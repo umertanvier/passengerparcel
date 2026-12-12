@@ -27,6 +27,10 @@ export const PHONE_LIMITS = {
 export type PhoneResult =
   { ok: true; phone: string; alreadyVerified?: boolean } | { ok: false; error: string };
 
+/** Shown when phone verification is switched off (production without Twilio). */
+export const PHONE_VERIFICATION_UNAVAILABLE =
+  "Phone verification isn’t available yet, so WhatsApp and phone numbers can’t be added for now. Use email or in-app messages instead.";
+
 export function hashPhone(hashKey: Buffer, e164: string) {
   return createHmac("sha256", hashKey).update(e164).digest("base64url");
 }
@@ -72,6 +76,7 @@ export async function startPhoneVerification(
   const phone = normalisePhone(rawPhone);
   if (!phone) return { ok: false, error: INVALID };
   if (await isPhoneVerified(deps, userId, phone)) return { ok: true, phone, alreadyVerified: true };
+  if (deps.sms.kind === "disabled") return { ok: false, error: PHONE_VERIFICATION_UNAVAILABLE };
 
   const { db } = deps;
   const phoneHash = hashPhone(deps.hashKey, phone);
@@ -133,6 +138,7 @@ export async function confirmPhoneVerification(
   rawCode: string,
   now = new Date(),
 ): Promise<PhoneResult> {
+  if (deps.sms.kind === "disabled") return { ok: false, error: PHONE_VERIFICATION_UNAVAILABLE };
   const phone = normalisePhone(rawPhone);
   if (!phone) return { ok: false, error: INVALID };
   const code = rawCode.replace(/\s/g, "");
