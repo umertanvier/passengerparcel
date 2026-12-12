@@ -4,11 +4,12 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   LayoutDashboardIcon,
-  LuggageIcon,
   LogOutIcon,
+  LuggageIcon,
   MessagesSquareIcon,
   ShieldCheckIcon,
   ShieldIcon,
+  StarIcon,
   UserRoundIcon,
 } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
@@ -93,6 +94,9 @@ export function UserNav() {
         </DropdownMenuItem>
         <DropdownMenuItem render={<Link href="/dashboard/messages" />}>
           <MessagesSquareIcon /> Messages
+        </DropdownMenuItem>
+        <DropdownMenuItem render={<Link href="/dashboard/saved" />}>
+          <StarIcon /> Saved listings
         </DropdownMenuItem>
         <DropdownMenuItem render={<Link href="/dashboard/profile" />}>
           <UserRoundIcon /> Profile

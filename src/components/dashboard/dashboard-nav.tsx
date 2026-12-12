@@ -9,6 +9,7 @@ import {
   MessagesSquareIcon,
   ReceiptIcon,
   ShieldIcon,
+  StarIcon,
   UserRoundIcon,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -17,6 +18,7 @@ const items = [
   { href: "/dashboard", label: "Overview", icon: LayoutDashboardIcon },
   { href: "/dashboard/listings", label: "My listings", icon: LuggageIcon },
   { href: "/dashboard/messages", label: "Messages", icon: MessagesSquareIcon },
+  { href: "/dashboard/saved", label: "Saved", icon: StarIcon },
   { href: "/dashboard/alerts", label: "Alerts", icon: BellIcon },
   { href: "/dashboard/payments", label: "Payments", icon: ReceiptIcon },
   { href: "/dashboard/profile", label: "Profile", icon: UserRoundIcon },

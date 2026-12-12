@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ArrowRightIcon, CalendarIcon, PlaneIcon, ScaleIcon } from "lucide-react";
 import { ContactMethodIcons } from "@/components/listings/contact-method-icons";
+import { SaveListingButton, type SaveState } from "@/components/listings/save-listing-button";
 import { SampleBadge } from "@/components/listings/sample-badge";
 import { formatDate, formatKg, publicName, timeAgo } from "@/lib/format";
 import { formatMoney } from "@/lib/listing-rules";
@@ -11,10 +12,13 @@ export function ListingCard({
   listing: l,
   href,
   now,
+  save,
 }: {
   listing: Card;
   href?: string;
   now: Date;
+  /** The star button; left out on the viewer's own listings. */
+  save?: SaveState;
 }) {
   return (
     <article className="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-sky/25 bg-linear-to-br from-sky-mist via-white to-sky/15 p-5 pt-6 shadow-sm transition before:absolute before:inset-x-0 before:top-0 before:h-1.5 before:bg-linear-to-r before:from-sky before:to-navy focus-within:ring-3 focus-within:ring-sky/30 hover:-translate-y-0.5 hover:border-sky/50 hover:shadow-lg motion-reduce:transition-none motion-reduce:hover:translate-y-0">
@@ -32,7 +36,12 @@ export function ListingCard({
             </span>
           </Link>
         </h3>
-        {l.isDemo && <SampleBadge />}
+        {(l.isDemo || save) && (
+          <div className="-mt-1 -mr-1 flex shrink-0 items-center gap-2">
+            {l.isDemo && <SampleBadge />}
+            {save && <SaveListingButton listingId={l.id} state={save} />}
+          </div>
+        )}
       </div>
       <p className="text-sm text-muted-foreground">
         {l.originCountry} to {l.destinationCountry}

@@ -15,7 +15,7 @@ import {
   type SQL,
 } from "drizzle-orm";
 import type { Database } from "@/db/create-db";
-import { city, country, currency, listing, listingContact, user } from "@/db/schema";
+import { city, country, currency, listing, listingContact, savedListing, user } from "@/db/schema";
 import { toMinorUnits, type ContactMethod, type ListingStatus } from "@/lib/listing-rules";
 import { priceFilterActive, type SearchFilters } from "@/lib/search-params";
 
@@ -132,6 +132,7 @@ const cardColumns = {
   publishedAt: listing.publishedAt,
   expiresAt: listing.expiresAt,
   isDemo: listing.isDemo,
+  publisherId: listing.publisherId,
   publisherName: user.name,
 };
 
@@ -337,6 +338,38 @@ export async function getRecentListings(
     .orderBy(desc(listing.publishedAt), asc(listing.id))
     .limit(limit);
   return withContactMethods(db, rows);
+}
+
+export type SavedListingCard = ListingCard & {
+  /** Still live and taking enquiries. Ended or paused ones stay saved but are shown as such. */
+  available: boolean;
+};
+
+/**
+ * A member's saved listings, newest save first. Listings that have since been
+ * removed, are under review or belong to a suspended member are left out;
+ * paused and departed ones are kept and marked unavailable.
+ */
+export async function getSavedListings(
+  db: Database,
+  userId: string,
+  { now = new Date(), includeDemo }: { now?: Date; includeDemo: boolean },
+): Promise<SavedListingCard[]> {
+  const conditions = [inArray(listing.status, VISIBLE_STATUSES), publisherNotSuspended(now)];
+  if (!includeDemo) conditions.push(eq(listing.isDemo, false));
+  const rows = await baseQuery(db)
+    .innerJoin(
+      savedListing,
+      and(eq(savedListing.listingId, listing.id), eq(savedListing.userId, userId)),
+    )
+    .where(and(...conditions))
+    .orderBy(desc(savedListing.createdAt), asc(listing.id))
+    .limit(200);
+  const cards = await withContactMethods(db, rows);
+  return cards.map((c) => ({
+    ...c,
+    available: c.status === "published" && c.expiresAt > now,
+  }));
 }
 
 /** All live listings for the sitemap. */

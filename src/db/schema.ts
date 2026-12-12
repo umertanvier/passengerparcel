@@ -792,3 +792,22 @@ export const userBlock = pgTable(
     index("user_block_blocked_idx").on(t.blockedId),
   ],
 );
+
+/** Listings a member has starred to come back to later. */
+export const savedListing = pgTable(
+  "saved_listing",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    listingId: uuid("listing_id")
+      .notNull()
+      .references(() => listing.id, { onDelete: "cascade" }),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.userId, t.listingId] }),
+    index("saved_listing_user_idx").on(t.userId, t.createdAt),
+    index("saved_listing_listing_idx").on(t.listingId),
+  ],
+);

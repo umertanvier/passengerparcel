@@ -21,6 +21,7 @@ import { brand } from "@/config/brand.config";
 import { env } from "@/env";
 import { getDb } from "@/db";
 import { ListingCard } from "@/components/listings/listing-card";
+import { getSaveStates } from "@/server/listings/save-state";
 import { getRecentListings } from "@/server/listings/search";
 import { photos } from "@/config/media";
 import { searcherSteps, travellerSteps } from "@/content/how-it-works";
@@ -99,7 +100,7 @@ function Hero() {
 
 function RecentListings() {
   return (
-    <Section>
+    <Section id="recent">
       <div className="flex flex-col justify-between gap-6 sm:flex-row sm:items-end">
         <SectionHeading
           eyebrow="Recently published"
@@ -135,6 +136,7 @@ async function RecentListingCards() {
     includeDemo: env.APP_ENV !== "production",
   });
   const now = new Date();
+  const saveState = await getSaveStates(listings, "/#recent");
 
   if (listings.length === 0) {
     return (
@@ -161,7 +163,7 @@ async function RecentListingCards() {
     <ul className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
       {listings.map((l) => (
         <li key={l.id}>
-          <ListingCard listing={l} now={now} />
+          <ListingCard listing={l} now={now} save={saveState(l.id)} />
         </li>
       ))}
     </ul>

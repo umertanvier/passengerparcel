@@ -7,6 +7,7 @@ import { Suspense, type ReactNode } from "react";
 import { BellRingIcon, ChevronLeftIcon, ChevronRightIcon, SearchXIcon } from "lucide-react";
 import { RememberSearch } from "@/components/listings/back-to-results";
 import { ListingCard } from "@/components/listings/listing-card";
+import { getSaveStates } from "@/server/listings/save-state";
 import { ExploreFilters } from "@/components/search/explore-filters";
 import { SortSelect } from "@/components/search/sort-select";
 import { SaveSearch } from "@/components/alerts/save-search";
@@ -91,6 +92,7 @@ async function Results({ searchParams }: Pick<PageProps<"/explore">, "searchPara
   const db = getDb();
   const result = await searchListings(db, filters, { includeDemo });
   const now = new Date();
+  const saveState = await getSaveStates(result.listings, searchHref(filters));
 
   // Log the first page of each search for demand analytics (no personal data).
   let searchId: string | null = null;
@@ -157,6 +159,7 @@ async function Results({ searchParams }: Pick<PageProps<"/explore">, "searchPara
                   listing={l}
                   now={now}
                   href={searchId ? `/listings/${l.slug}?s=${searchId}` : undefined}
+                  save={saveState(l.id)}
                 />
               </li>
             ))}

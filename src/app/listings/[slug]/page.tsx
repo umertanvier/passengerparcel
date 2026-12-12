@@ -26,6 +26,8 @@ import { MessageTraveller, type MessageBoxState } from "@/components/messages/me
 import { messagingStateForListing } from "@/server/messaging/service";
 import { SampleBadge } from "@/components/listings/sample-badge";
 import { ReportListing } from "@/components/listings/report-listing";
+import { SaveListingButton, type SaveState } from "@/components/listings/save-listing-button";
+import { savedListingIds } from "@/server/listings/saved";
 import { ShareButton } from "@/components/listings/share-button";
 import { brand } from "@/config/brand.config";
 import { cn } from "@/lib/utils";
@@ -115,6 +117,19 @@ async function Listing({
   const live = listing.visibility === "live";
   const canReport =
     !listing.isDemo && listing.visibility !== "owner_preview" && viewer?.id !== listing.publisherId;
+  // The star: members can save live listings (and unsave any they saved before).
+  let saveState: SaveState | undefined;
+  if (!viewer) {
+    if (live) {
+      saveState = {
+        signedIn: false,
+        signInHref: `/sign-in?next=${encodeURIComponent(`/listings/${listing.slug}`)}`,
+      };
+    }
+  } else if (viewer.id !== listing.publisherId) {
+    const saved = (await savedListingIds(getDb(), viewer.id, [listing.id])).has(listing.id);
+    if (live || saved) saveState = { signedIn: true, saved };
+  }
   const revealMethods = listing.contactMethods.filter((m) => m !== "messaging");
   const offersMessaging = listing.contactMethods.includes("messaging");
   let messageState: MessageBoxState | null = null;
@@ -162,7 +177,12 @@ async function Listing({
               <p className="text-xs font-semibold tracking-[0.18em] text-sky uppercase">
                 Luggage space available
               </p>
-              {listing.isDemo && <SampleBadge />}
+              <div className="flex items-center gap-2">
+                {listing.isDemo && <SampleBadge />}
+                {saveState && (
+                  <SaveListingButton listingId={listing.id} state={saveState} variant="hero" />
+                )}
+              </div>
             </div>
 
             <h1 className={cn(ROUTE_GRID, "mt-6 items-center")}>
