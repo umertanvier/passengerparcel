@@ -115,7 +115,7 @@ export const isoDaysAhead = (days: number) =>
   new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10);
 
 /** Picks a city in the listing form's autocomplete. */
-async function chooseCity(page: Page, label: string, name: string) {
+export async function chooseCity(page: Page, label: string, name: string) {
   const input = page.getByLabel(label, { exact: true });
   await input.click();
   await input.fill(name);
@@ -134,18 +134,35 @@ export type ListingFormOptions = {
   description?: string;
 };
 
-/** Fills the "new listing" form. Leaves the final checkbox and submit to the caller. */
+/** Moves the listing form on to its next step. */
+export async function continueStep(page: Page) {
+  await page.getByRole("button", { name: "Continue" }).click();
+}
+
+/** Opens a step of the listing form from the step list, e.g. "Trip details". */
+export async function openStep(page: Page, title: string) {
+  await page.getByRole("button", { name: new RegExp(`^(\\d+ )?${title} \\(step`) }).click();
+}
+
+/**
+ * Fills the "new listing" form, step by step, and stops on the Review step.
+ * Leaves the final checkbox and submit to the caller.
+ */
 export async function fillListingForm(page: Page, o: ListingFormOptions) {
   await page.getByLabel("Departure country").selectOption({ label: o.from[0] });
   await chooseCity(page, "Departure city", o.from[1]);
   await page.getByLabel("Destination country").selectOption({ label: o.to[0] });
   await chooseCity(page, "Destination city", o.to[1]);
+  await continueStep(page);
   await page.getByLabel("Departure date").fill(o.departure);
   await page.getByLabel("Last day for enquiries").fill(o.deadline);
+  await continueStep(page);
   await page.getByLabel("Available space (kg)").fill(o.kg);
   await page.getByLabel("Price per kg").fill(o.price);
   await page.getByLabel("Currency").selectOption("USD");
+  await continueStep(page);
   if (o.description) await page.getByLabel("Description (optional)").fill(o.description);
+  await continueStep(page);
   if (o.email) {
     await page.getByRole("checkbox", { name: "Email", exact: true }).check();
     await page.getByRole("textbox", { name: "Email address" }).fill(o.email);
@@ -155,6 +172,7 @@ export async function fillListingForm(page: Page, o: ListingFormOptions) {
     await page.getByRole("checkbox", { name: /^Website messaging/ }).check();
     await page.getByRole("checkbox", { name: /receive messages about this listing/ }).check();
   }
+  await continueStep(page);
 }
 
 /** Creates a listing through the form and pays with the test checkout. Returns its public path. */

@@ -1,6 +1,9 @@
 import {
+  chooseCity,
+  continueStep,
   expect,
   fillListingForm,
+  openStep,
   isoDaysAhead,
   publishListing,
   runId,
@@ -18,31 +21,61 @@ const trip = {
 };
 
 // §17.2 valid route/date/capacity/price, §17.3 contact methods with consent.
+// Each step of the form is checked before moving on, and the server checks it all again.
 test("the listing form validates route, dates, capacity, price and contact consent", async ({
   page,
 }) => {
   await signIn(page, "publisher");
   await page.goto("/dashboard/listings/new");
-  await page.getByRole("checkbox", { name: /I confirm this is my own trip/ }).check();
-  await page.getByRole("button", { name: "Save listing" }).click();
-  await expect(page.getByText("Please fix the highlighted fields.")).toBeVisible();
-  await expect(page.getByText("Choose at least one way for people to contact you")).toBeVisible();
+  await expect(page.getByText("Step 1 of 6", { exact: true })).toBeVisible();
 
-  await fillListingForm(page, {
-    ...trip,
-    departure: isoDaysAhead(-3),
-    deadline: isoDaysAhead(-5),
-    kg: "0",
-    price: "abc",
-  });
-  // A contact method without its consent box isn't accepted.
-  await page.getByRole("checkbox", { name: "Email", exact: true }).check();
-  await page.getByRole("textbox", { name: "Email address" }).fill("pat@example.test");
-  await page.getByRole("button", { name: "Save listing" }).click();
+  // Route: nothing chosen.
+  await continueStep(page);
+  await expect(page.getByText("Please fix the highlighted fields.")).toBeVisible();
+  await expect(page.getByText("Choose a departure country")).toBeVisible();
+  await expect(page.getByText("Step 1 of 6", { exact: true })).toBeVisible();
+  await page.getByLabel("Departure country").selectOption({ label: trip.from[0] });
+  await chooseCity(page, "Departure city", trip.from[1]);
+  await page.getByLabel("Destination country").selectOption({ label: trip.to[0] });
+  await chooseCity(page, "Destination city", trip.to[1]);
+  await continueStep(page);
+
+  // Dates in the past.
+  await page.getByLabel("Departure date").fill(isoDaysAhead(-3));
+  await page.getByLabel("Last day for enquiries").fill(isoDaysAhead(-5));
+  await continueStep(page);
   await expect(page.getByText("Departure date can’t be in the past")).toBeVisible();
+  await page.getByLabel("Departure date").fill(trip.departure);
+  await page.getByLabel("Last day for enquiries").fill(trip.deadline);
+  await continueStep(page);
+
+  // Capacity and price.
+  await page.getByLabel("Available space (kg)").fill("0");
+  await page.getByLabel("Price per kg").fill("abc");
+  await continueStep(page);
   await expect(page.getByText(/Capacity must be at least/)).toBeVisible();
   await expect(page.getByText(/Enter a price like/)).toBeVisible();
+  await page.getByLabel("Available space (kg)").fill(trip.kg);
+  await page.getByLabel("Price per kg").fill(trip.price);
+  await continueStep(page);
+
+  // Trip details are optional.
+  await continueStep(page);
+
+  // Contact: at least one method, and a method needs its consent box.
+  await continueStep(page);
+  await expect(page.getByText("Choose at least one way for people to contact you")).toBeVisible();
+  await page.getByRole("checkbox", { name: "Email", exact: true }).check();
+  await page.getByRole("textbox", { name: "Email address" }).fill("pat@example.test");
+  await continueStep(page);
   await expect(page.getByText("Confirm you agree to show this contact method")).toBeVisible();
+  await page.getByRole("checkbox", { name: /show my email address/ }).check();
+  await continueStep(page);
+
+  // Review: the rules must be accepted.
+  await expect(page.getByText("Step 6 of 6", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Save listing" }).click();
+  await expect(page.getByText("Confirm that your listing follows the rules")).toBeVisible();
   await expect(page).toHaveURL(/\/new$/);
 });
 
@@ -55,8 +88,8 @@ test("fee is shown before paying; a declined payment doesn't publish; a paid one
   await signIn(page, "publisher");
   await page.goto("/dashboard/listings/new");
   await fillListingForm(page, { ...trip, email: "pat.trips@example.test", description: tag });
-  // Live fee preview in the form: 2% of 20 kg × $40 = $16.
-  await expect(page.getByText("$16.00").first()).toBeVisible();
+  // Live fee preview in the form (shown again on the Review step): 2% of 20 kg × $40 = $16.
+  await expect(page.getByText("$16.00").filter({ visible: true }).first()).toBeVisible();
   await page.getByRole("checkbox", { name: /I confirm this is my own trip/ }).check();
   await page.getByRole("button", { name: "Save listing" }).click();
   await page.waitForURL(/\/pay$/);
@@ -144,7 +177,10 @@ test("a publisher can pause, resume, edit and remove their listing", async ({ pa
   await expect(card.getByText("Live")).toBeVisible();
 
   await card.getByRole("link", { name: "Edit" }).click();
+  // When editing, every step can be opened straight away.
+  await openStep(page, "Trip details");
   await page.getByLabel("Airline (optional)").fill("Test Air");
+  await openStep(page, "Review");
   await page.getByRole("checkbox", { name: /I confirm this is my own trip/ }).check();
   await page.getByRole("button", { name: "Save changes" }).click();
   await page.waitForURL(/\/dashboard\/listings\?saved=1/);
