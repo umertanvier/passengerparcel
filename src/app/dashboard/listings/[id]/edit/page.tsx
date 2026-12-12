@@ -51,12 +51,14 @@ async function EditListing({ params }: { params: Promise<{ id: string }> }) {
     getActiveFeeConfig(db),
     listVerifiedPhones(getListingDeps(), user.id),
   ]);
-  // Offer currencies a fee can be paid in, plus the listing's own.
-  const currencies = feeConfig
-    ? allCurrencies.filter(
-        (c) => feeConfig.currencyRules[c.code] || c.code === listing.values.currencyCode,
-      )
-    : allCurrencies;
+  // While listings are free, any currency. Otherwise currencies a fee can be
+  // paid in, plus the listing's own.
+  const currencies =
+    feeConfig && !freeUntil
+      ? allCurrencies.filter(
+          (c) => feeConfig.currencyRules[c.code] || c.code === listing.values.currencyCode,
+        )
+      : allCurrencies;
   // Keep the listing's own countries selectable even if they were disabled since.
   for (const code of [listing.values.originCountry, listing.values.destinationCountry]) {
     if (!countries.some((c) => c.code === code)) {

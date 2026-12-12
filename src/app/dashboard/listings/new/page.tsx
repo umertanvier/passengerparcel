@@ -45,10 +45,12 @@ async function NewListing({
     getActiveFeeConfig(db),
     listVerifiedPhones(getListingDeps(), user.id),
   ]);
-  // Only offer currencies a listing fee can be paid in.
-  const currencies = feeConfig
-    ? allCurrencies.filter((c) => feeConfig.currencyRules[c.code])
-    : allCurrencies;
+  // While listings are free, any currency can be used (there's no fee to
+  // pay). Otherwise only offer currencies a listing fee can be paid in.
+  const currencies =
+    feeConfig && !freeUntil
+      ? allCurrencies.filter((c) => feeConfig.currencyRules[c.code])
+      : allCurrencies;
 
   // "Post again": start from a past listing, with new dates (PLAN.md decision 3b).
   const copyId = typeof query.copy === "string" && UUID.test(query.copy) ? query.copy : null;

@@ -6,7 +6,7 @@ import { io } from "next/cache";
 import { ArrowRightIcon } from "lucide-react";
 import { PageSkeleton } from "@/components/dashboard/page-skeleton";
 import { FormAlert } from "@/components/forms/form-field";
-import { FeeBreakdown } from "@/components/payments/fee-breakdown";
+import { FeeBreakdown, FreeFeeBreakdown } from "@/components/payments/fee-breakdown";
 import { PayButton } from "@/components/payments/pay-button";
 import { getDb } from "@/db";
 import { formatFreeUntil } from "@/lib/launch-offer";
@@ -69,18 +69,19 @@ async function Pay({
 
         <section className="rounded-2xl border bg-white p-5 sm:p-6">
           <ListingSummary preview={preview} />
+          <FreeFeeBreakdown
+            className="mt-5 border-t pt-5"
+            capacityKg={preview.capacityKg}
+            pricePerKgMinor={preview.pricePerKgMinor}
+            currencyCode={preview.currencyCode}
+            minorUnits={preview.minorUnits}
+            usualFeeMinor={quote?.feeMinor}
+          />
           <div className="mt-5 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-emerald-950">
-            <p className="font-semibold">Free during our launch</p>
+            <p className="font-semibold">Listings are free during our launch</p>
             <p className="mt-1 text-sm">
               Publishing is free until {formatFreeUntil(freeUntil)}. You won’t be asked for any
-              payment details.
-              {quote && (
-                <>
-                  {" "}
-                  After that the usual fee for a listing like this is{" "}
-                  {formatMoney(quote.feeMinor, quote.currencyCode, preview.minorUnits)}.
-                </>
-              )}
+              payment details. Click “Publish free” below and your listing goes live.
             </p>
           </div>
         </section>

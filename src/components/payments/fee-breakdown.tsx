@@ -1,4 +1,4 @@
-import { formatPercent, type FeeQuote } from "@/lib/fees";
+import { formatPercent, listingValueMinor, type FeeQuote } from "@/lib/fees";
 import { formatMoney } from "@/lib/listing-rules";
 import { cn } from "@/lib/utils";
 
@@ -42,6 +42,50 @@ export function FeeBreakdown({
       <div className="flex items-baseline justify-between gap-4 border-t pt-2 text-base">
         <dt className="font-semibold text-navy">{totalLabel}</dt>
         <dd className="font-display font-bold text-navy">{money(quote.feeMinor)}</dd>
+      </div>
+    </dl>
+  );
+}
+
+/**
+ * The breakdown during the free launch period: the listing value, a listing
+ * fee of zero and a total of zero. Works for any currency, including ones a
+ * fee can't be paid in yet.
+ */
+export function FreeFeeBreakdown({
+  capacityKg,
+  pricePerKgMinor,
+  currencyCode,
+  minorUnits,
+  usualFeeMinor,
+  className,
+}: {
+  capacityKg: number;
+  pricePerKgMinor: number;
+  currencyCode: string;
+  minorUnits: number;
+  /** The fee that would normally apply, if this currency has a fee rule. */
+  usualFeeMinor?: number | null;
+  className?: string;
+}) {
+  const money = (minor: number) => formatMoney(minor, currencyCode, minorUnits);
+  return (
+    <dl className={cn("space-y-2 text-sm", className)}>
+      <Row
+        label={`Listing value (${capacityKg} kg × ${money(pricePerKgMinor)})`}
+        value={money(listingValueMinor(capacityKg, pricePerKgMinor))}
+      />
+      <Row
+        label={
+          usualFeeMinor
+            ? `Listing fee (usually ${money(usualFeeMinor)}, free during our launch)`
+            : "Listing fee (free during our launch)"
+        }
+        value={money(0)}
+      />
+      <div className="flex items-baseline justify-between gap-4 border-t pt-2 text-base">
+        <dt className="font-semibold text-navy">You pay</dt>
+        <dd className="font-display font-bold text-emerald-700">{money(0)}</dd>
       </div>
     </dl>
   );
