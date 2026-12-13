@@ -51,7 +51,7 @@ export const footerNav: readonly { title: string; items: readonly NavItem[] }[] 
     title: "Travel Help",
     items: [
       { label: "Help Centre", href: "/help" },
-      { label: "Emergency numbers", href: "/help#countries" },
+      { label: "Official travel advice", href: "/help#countries" },
       { label: "Safety guidelines", href: "/safety" },
       { label: "Report a listing", href: "/contact#report" },
     ],

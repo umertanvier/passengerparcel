@@ -259,7 +259,8 @@ See [`.env.example`](.env.example). They are validated at startup in [`src/env.t
 
 ## Travel Help Centre
 
-- **Public pages:** `/help` (country picker and guides), `/help/countries/<code>` (emergency
+- **Public pages:** `/help` (searchable travel guidance, a checklist, guides and official
+  links; the text lives in `src/content/travel-help.ts`), `/help/countries/<code>` (emergency
   numbers and official links for one country) and `/help/<article>`. Free, no account needed.
   Listing pages show a "Travelling to …" panel with the destination's main emergency number
   (once reviewed) and links to its help page.

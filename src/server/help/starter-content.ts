@@ -184,7 +184,7 @@ export const STARTER_ARTICLES: StarterArticle[] = [
     body: `> PassengerParcel does not dispatch emergency services or provide real-time emergency response. If someone is in danger, call the local emergency number straight away.
 
 ## First steps
-- Call the local emergency number for the country you're in. Numbers differ between countries: check our [country pages](/help#countries) or an official government source before you travel.
+- Call the local emergency number for the country you're in. Numbers differ between countries: look yours up on [official travel advice](/help#countries) before you travel.
 - Say where you are as precisely as you can: address, landmark, terminal or gate.
 - Stay on the line and follow the operator's instructions.
 
@@ -301,7 +301,7 @@ Visa, passport validity and health entry rules depend on your nationality and ch
 - If you're unsure, declare it. Penalties for failing to declare can be severe.
 
 ## Travel advice
-Your government's travel advice covers safety, local laws, health and how to get help. Our [country pages](/help#countries) link to the official sources we've reviewed.`,
+Your government's travel advice covers safety, local laws, health and how to get help. Our [official sources](/help#countries) link to several governments' advice.`,
   },
   {
     slug: "travel-insurance",

@@ -74,4 +74,24 @@ export const photos = {
     credit: "Dominic Kurniawan Suryaputra",
     creditUrl: "https://unsplash.com/photos/the-wing-of-an-airplane-as-the-sun-sets-u16BDgEhQRs",
   },
+  suitcaseAtWindow: {
+    src: unsplash("photo-1663030083159-5a58ca80c4ef"),
+    alt: "A suitcase by an airport window overlooking the runway",
+    credit: "Dev Schwartz",
+    creditUrl: "https://unsplash.com/photos/a-suitcase-sits-on-a-window-sill-yeYGZZBl65U",
+  },
+  packing: {
+    src: unsplash("photo-1648737967037-96967e9151b5"),
+    alt: "Hands folding clothes into an open suitcase, seen from above",
+    credit: "Surface",
+    creditUrl:
+      "https://unsplash.com/photos/an-overhead-view-of-a-person-packing-a-suitcase-C-o9HNzQ_rA",
+  },
+  baggageClaim: {
+    src: unsplash("photo-1629308993023-bb7ca078abdc"),
+    alt: "Suitcases going round on an airport baggage belt",
+    credit: "Rach Teo",
+    creditUrl:
+      "https://unsplash.com/photos/people-walking-inside-building-during-daytime-yHh9QWWlsR8",
+  },
 } satisfies Record<string, Photo>;

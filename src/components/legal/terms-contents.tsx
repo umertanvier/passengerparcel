@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { ArrowUpIcon, ChevronDownIcon } from "lucide-react";
+import { useActiveSection } from "@/lib/use-active-section";
 import { cn } from "@/lib/utils";
 
 export type TermsSectionLink = { id: string; title: string };
@@ -179,36 +180,4 @@ function FoldingContents({
       </nav>
     </details>
   );
-}
-
-/** Index of the last section that has passed the reading line; -1 above the first. */
-function useActiveSection(sections: readonly TermsSectionLink[]) {
-  const [active, setActive] = useState(-1);
-
-  useEffect(() => {
-    const els = sections.map((s) => document.getElementById(s.id));
-    let frame = 0;
-    const update = () => {
-      frame = 0;
-      const line = Math.min(window.innerHeight * 0.35, 260);
-      let index = -1;
-      els.forEach((el, i) => {
-        if (el && el.getBoundingClientRect().top <= line) index = i;
-      });
-      setActive(index);
-    };
-    const schedule = () => {
-      frame ||= requestAnimationFrame(update);
-    };
-    schedule();
-    window.addEventListener("scroll", schedule, { passive: true });
-    window.addEventListener("resize", schedule);
-    return () => {
-      cancelAnimationFrame(frame);
-      window.removeEventListener("scroll", schedule);
-      window.removeEventListener("resize", schedule);
-    };
-  }, [sections]);
-
-  return active;
 }

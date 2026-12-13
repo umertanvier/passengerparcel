@@ -180,7 +180,7 @@
 }
 
 /*
- * About page. The opening plays once; everything else follows the scroll
+ * About page (and one photo on Travel Help). The opening plays once; everything else follows the scroll
  * position in CSS, with no script. Nothing is ever hidden: where scroll
  * timelines or motion aren't available, each element is simply in place.
  * (Ancestors use overflow: clip, because overflow: hidden would become the

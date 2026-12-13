@@ -9,6 +9,54 @@ test("Travel Help is open to everyone without signing in", async ({ page }) => {
   await expect(page.getByText(/sign in to|pay to/i)).toHaveCount(0);
 });
 
+test("Travel Help search finds topics and guides, and opens them", async ({ page }) => {
+  await page.goto("/help");
+  const search = page.getByRole("searchbox", { name: "What do you need help with?" });
+  const results = page.getByRole("search").locator("xpath=..").getByRole("listitem");
+
+  // A topic that sits inside a folded tip opens when chosen.
+  await search.fill("esim");
+  await results.filter({ hasText: "Stay connected" }).getByRole("link").click();
+  await expect(page).toHaveURL(/#staying-connected$/);
+  await expect(page.getByText(/compare a local SIM or eSIM/)).toBeInViewport();
+
+  // Guides from the database are searched too; a small typo is fine.
+  await search.fill("insurence");
+  await results.filter({ hasText: "Travel insurance" }).getByRole("link").click();
+  await page.waitForURL(/\/help\/travel-insurance$/);
+
+  await page.goto("/help");
+  await search.fill("zzzzz");
+  await expect(page.getByText(/Nothing here matches/)).toBeVisible();
+  await page.getByRole("button", { name: "Lost luggage" }).click();
+  await expect(results.first()).toContainText(/bag/i);
+  await page.getByRole("button", { name: "Clear search" }).click();
+  await expect(page.getByRole("link", { name: "My bag is missing" })).toBeVisible();
+});
+
+test("the travel checklist remembers what was ticked", async ({ page }) => {
+  await page.goto("/help");
+  await page.getByText("Check in online and confirm the terminal").click();
+  await expect(page.getByText("19 left to do")).toBeVisible();
+  await page.reload();
+  await expect(
+    page.getByRole("checkbox", { name: "Check in online and confirm the terminal" }),
+  ).toBeChecked();
+  await page.getByRole("button", { name: "Start again" }).click();
+  await expect(page.getByText("20 things to tick off")).toBeVisible();
+});
+
+test("every in-page link on Travel Help leads somewhere", async ({ page }) => {
+  await page.goto("/help");
+  const missing = await page.evaluate(() =>
+    [...document.querySelectorAll<HTMLAnchorElement>('main a[href*="#"]')]
+      .filter((a) => a.pathname === location.pathname)
+      .map((a) => a.hash)
+      .filter((hash) => !document.getElementById(hash.slice(1))),
+  );
+  expect(missing).toEqual([]);
+});
+
 // §17.18 emergency numbers show their country, source and review date.
 test("emergency numbers show the country, source and review date", async ({ page }) => {
   // Starter numbers are drafts until a reviewer checks and publishes them.

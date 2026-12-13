@@ -125,6 +125,7 @@ export async function listPublishedArticles(db: Database) {
       slug: helpArticle.slug,
       title: helpArticle.title,
       summary: helpArticle.summary,
+      body: helpArticle.body,
       updatedAt: helpArticle.updatedAt,
     })
     .from(helpArticle)
