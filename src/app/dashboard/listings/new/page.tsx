@@ -7,8 +7,6 @@ import { FormAlert } from "@/components/forms/form-field";
 import { ListingForm } from "@/components/listings/listing-form";
 import { getDb } from "@/db";
 import { requireUser } from "@/server/auth";
-import { listVerifiedPhones } from "@/server/phone/service";
-import { isPhoneVerificationAvailable } from "@/server/phone";
 import { getListingDeps } from "@/server/listings";
 import {
   getEnabledCountries,
@@ -38,12 +36,11 @@ async function NewListing({
   const query = await searchParams;
   await io(); // the fee rules in force depend on the current time
   const db = getDb();
-  const [trial, countries, allCurrencies, feeConfig, phones] = await Promise.all([
+  const [trial, countries, allCurrencies, feeConfig] = await Promise.all([
     getActiveTrial(db),
     getEnabledCountries(db),
     getEnabledCurrencies(db),
     getActiveFeeConfig(db),
-    listVerifiedPhones(getListingDeps(), user.id),
   ]);
   // Once the trial ends, only offer currencies a listing fee can be paid in.
   const currencies =
@@ -108,8 +105,6 @@ async function NewListing({
             currencies={currencies}
             freeUntilLabel={trial && trial.endLabel}
             feeConfig={feeConfig}
-            verifiedPhones={phones.map((p) => p.e164)}
-            phoneVerificationAvailable={isPhoneVerificationAvailable()}
             initial={initial}
             initialCities={
               source

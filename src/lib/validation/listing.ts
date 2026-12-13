@@ -1,12 +1,6 @@
 import { z } from "zod";
 import { isValidPhoneNumber, parsePhoneNumberWithError } from "libphonenumber-js/min";
-import {
-  AVAILABLE_CONTACT_METHODS,
-  LISTING_LIMITS as L,
-  addDays,
-  earliestAllowedDate,
-  isIsoDate,
-} from "@/lib/listing-rules";
+import { LISTING_LIMITS as L, addDays, earliestAllowedDate, isIsoDate } from "@/lib/listing-rules";
 
 const optionalText = (max: number, label: string) =>
   z
@@ -75,11 +69,12 @@ export function listingSchema(now: Date) {
       description: optionalText(L.maxDescriptionLength, "Description"),
       routeNotes: optionalText(L.maxRouteNotesLength, "Route notes"),
       contacts: z.object({
-        whatsapp: contactEntry,
         email: contactEntry,
-        phone: contactEntry,
         messaging: contactEntry,
       }),
+      /** Optional. Only the owner sees it unless `showPhone` is on. */
+      phone: z.string().trim().max(40, "That number is too long").optional().default(""),
+      showPhone: z.boolean().optional().default(false),
       acceptTerms: z.literal(true, {
         error: "Confirm that your listing follows the rules",
       }),
@@ -104,25 +99,26 @@ export function listingSchema(now: Date) {
       if (v.enquiryDeadline < earliest)
         issue(["enquiryDeadline"], "The enquiry deadline can’t be in the past");
 
-      const enabled = AVAILABLE_CONTACT_METHODS.filter((m) => v.contacts[m].enabled);
-      if (enabled.length === 0) {
-        issue(["contacts"], "Choose at least one way for people to contact you");
+      const methods = (["email", "messaging"] as const).filter((m) => v.contacts[m].enabled);
+      if (methods.length === 0 && !(v.phone && v.showPhone)) {
+        issue(
+          ["contacts"],
+          v.phone
+            ? "Choose at least one way for people to contact you. A hidden phone number doesn’t count"
+            : "Choose at least one way for people to contact you",
+        );
       }
-      for (const method of enabled) {
+      for (const method of methods) {
         const entry = v.contacts[method];
         if (!entry.consent) {
           issue(["contacts", method, "consent"], "Confirm you agree to show this contact method");
         }
-        if (method === "messaging") continue; // no contact detail to check
-        if (method === "email") {
-          if (!z.email().safeParse(entry.value).success)
-            issue(["contacts", method, "value"], "Enter a valid email address");
-        } else if (!normalisePhone(entry.value)) {
-          issue(
-            ["contacts", method, "value"],
-            "Enter a valid number with country code, e.g. +44 7911 123456",
-          );
+        if (method === "email" && !z.email().safeParse(entry.value).success) {
+          issue(["contacts", method, "value"], "Enter a valid email address");
         }
+      }
+      if (v.phone && !normalisePhone(v.phone)) {
+        issue(["phone"], "Enter a valid number with country code, e.g. +44 7911 123456");
       }
     });
 }

@@ -54,7 +54,7 @@ export default function DisclaimerPage() {
                   {
                     icon: BadgeCheckIcon,
                     title: "Identity",
-                    body: "A verified email or phone number shows only that someone could use it. It does not prove who they are.",
+                    body: "A confirmed email address shows only that someone could use it. It does not prove who they are. We do not check phone numbers.",
                   },
                   {
                     icon: CompassIcon,

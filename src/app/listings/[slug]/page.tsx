@@ -5,7 +5,6 @@ import { notFound } from "next/navigation";
 import { io } from "next/cache";
 import { after } from "next/server";
 import {
-  BadgeCheckIcon,
   CalendarClockIcon,
   CheckIcon,
   ChevronRightIcon,
@@ -279,12 +278,6 @@ async function Listing({
                     )}
                     {listing.publishedAt && <> · posted {timeAgo(listing.publishedAt, now)}</>}
                   </p>
-                  {listing.phoneVerified && (
-                    <p className="mt-0.5 flex items-center gap-1 text-xs font-medium text-emerald-700">
-                      <BadgeCheckIcon className="size-3.5" aria-hidden="true" /> Phone number
-                      verified by text
-                    </p>
-                  )}
                 </div>
               </div>
 

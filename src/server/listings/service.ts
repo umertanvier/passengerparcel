@@ -20,13 +20,11 @@ import {
   currency,
   listing,
   listingContact,
-  verifiedPhone,
   listingEvent,
   routeRule,
   user,
 } from "@/db/schema";
 import {
-  AVAILABLE_CONTACT_METHODS,
   CONTACT_CONSENT_VERSION,
   EDITABLE_STATUSES,
   ENDED_STATUSES,
@@ -49,18 +47,11 @@ import {
   type ListingData,
   type ListingInput,
 } from "@/lib/validation/listing";
-import { hashPhone } from "@/server/phone/service";
 import type { Cipher } from "./crypto";
 
 export type ListingDeps = {
   db: Database;
   cipher: Cipher;
-  /**
-   * Key for looking up verified phone numbers. When set, WhatsApp and phone
-   * numbers must be verified by SMS before they can go on a listing (M9).
-   * The app always sets it; some older tests leave it out.
-   */
-  phoneHashKey?: Buffer;
 };
 
 export type ActionResult<T = undefined> =
@@ -149,7 +140,9 @@ type Prepared = {
   pricePerKgMinor: number;
   originCityName: string;
   destinationCityName: string;
-  contacts: { method: ContactMethod; value: string | null; verifiedAt: Date | null }[];
+  contacts: { method: ContactMethod; value: string | null }[];
+  /** A number the owner gave but chose not to display. */
+  privatePhone: string | null;
 };
 
 async function prepare(
@@ -209,38 +202,15 @@ async function prepare(
     });
   }
 
+  // `contacts` is what the listing shows. A phone number only joins it when the
+  // owner turned on "Display my phone number"; otherwise it's kept apart.
   const contacts: Prepared["contacts"] = [];
-  const unverified: Record<string, string> = {};
-  for (const method of AVAILABLE_CONTACT_METHODS) {
-    if (!data.contacts[method].enabled) continue;
-    const raw = data.contacts[method].value;
-    if (method === "messaging") {
-      contacts.push({ method, value: null, verifiedAt: null });
-    } else if (method === "email") {
-      contacts.push({ method, value: raw.toLowerCase(), verifiedAt: null });
-    } else {
-      const value = normalisePhone(raw)!;
-      let verifiedAt: Date | null = null;
-      if (deps.phoneHashKey) {
-        const [row] = await db
-          .select({ verifiedAt: verifiedPhone.verifiedAt })
-          .from(verifiedPhone)
-          .where(
-            and(
-              eq(verifiedPhone.userId, userId),
-              eq(verifiedPhone.phoneHash, hashPhone(deps.phoneHashKey, value)),
-            ),
-          );
-        if (!row)
-          unverified[`contacts.${method}.value`] = "Verify this number with a text code first";
-        verifiedAt = row?.verifiedAt ?? null;
-      }
-      contacts.push({ method, value, verifiedAt });
-    }
+  if (data.contacts.email.enabled) {
+    contacts.push({ method: "email", value: data.contacts.email.value.toLowerCase() });
   }
-  if (Object.keys(unverified).length) {
-    return fail("Verify your phone number before saving.", unverified);
-  }
+  if (data.contacts.messaging.enabled) contacts.push({ method: "messaging", value: null });
+  const phone = data.phone ? normalisePhone(data.phone) : null;
+  if (phone && data.showPhone) contacts.push({ method: "phone", value: phone });
 
   return {
     ok: true,
@@ -250,6 +220,7 @@ async function prepare(
       originCityName: origin.name,
       destinationCityName: destination.name,
       contacts,
+      privatePhone: phone && !data.showPhone ? phone : null,
     },
   };
 }
@@ -289,7 +260,8 @@ export async function createListing(
 
   const prepared = await prepare(deps, userId, raw, now);
   if (!prepared.ok) return prepared;
-  const { data, pricePerKgMinor, originCityName, destinationCityName, contacts } = prepared.value;
+  const { data, pricePerKgMinor, originCityName, destinationCityName, contacts, privatePhone } =
+    prepared.value;
 
   return db.transaction(async (tx) => {
     // One save at a time per person, so the checks below can't be raced.
@@ -353,6 +325,7 @@ export async function createListing(
         airlineName: data.airlineName ?? null,
         description: data.description ?? null,
         routeNotes: data.routeNotes ?? null,
+        privatePhoneEncrypted: privatePhone && cipher.encrypt(privatePhone),
         status: "pending_payment",
         termsAcceptedAt: now,
         termsVersion: LISTING_TERMS_VERSION,
@@ -365,7 +338,6 @@ export async function createListing(
         listingId: row.id,
         method: c.method,
         valueEncrypted: c.value === null ? null : cipher.encrypt(c.value),
-        verifiedAt: c.verifiedAt,
         consentedAt: now,
         consentVersion: CONTACT_CONSENT_VERSION,
       })),
@@ -410,7 +382,7 @@ export async function updateListing(
     fullyEditable ? undefined : existing.currencyCode,
   );
   if (!prepared.ok) return prepared;
-  const { data, pricePerKgMinor, contacts } = prepared.value;
+  const { data, pricePerKgMinor, contacts, privatePhone } = prepared.value;
 
   if (
     !fullyEditable &&
@@ -447,6 +419,7 @@ export async function updateListing(
         airlineName: data.airlineName ?? null,
         description: data.description ?? null,
         routeNotes: data.routeNotes ?? null,
+        privatePhoneEncrypted: privatePhone && cipher.encrypt(privatePhone),
         termsAcceptedAt: now,
         termsVersion: LISTING_TERMS_VERSION,
         expiresAt: computeExpiresAt(data.departureDate),
@@ -458,7 +431,6 @@ export async function updateListing(
         listingId,
         method: c.method,
         valueEncrypted: c.value === null ? null : cipher.encrypt(c.value),
-        verifiedAt: c.verifiedAt,
         consentedAt: consentedAt.get(c.method) ?? now,
         consentVersion: CONTACT_CONSENT_VERSION,
       })),
@@ -593,7 +565,7 @@ export async function getListingForEdit(deps: ListingDeps, userId: string, listi
     .from(listingContact)
     .where(eq(listingContact.listingId, listingId));
   const contacts = Object.fromEntries(
-    (["whatsapp", "email", "phone", "messaging"] as const).map((m) => {
+    (["email", "messaging"] as const).map((m) => {
       const found = contactRows.find((c) => c.method === m);
       return [
         m,
@@ -607,6 +579,8 @@ export async function getListingForEdit(deps: ListingDeps, userId: string, listi
   ) as ListingInput["contacts"];
 
   const l = row.listing;
+  const shownPhone = contactRows.find((c) => c.method === "phone")?.valueEncrypted;
+  const phone = shownPhone ?? l.privatePhoneEncrypted;
   const values: ListingInput = {
     originCountry: l.originCountry,
     originCityId: l.originCityId,
@@ -623,6 +597,8 @@ export async function getListingForEdit(deps: ListingDeps, userId: string, listi
     description: l.description ?? "",
     routeNotes: l.routeNotes ?? "",
     contacts,
+    phone: phone ? cipher.decrypt(phone) : "",
+    showPhone: Boolean(shownPhone),
     acceptTerms: false as unknown as true,
   };
   return {

@@ -64,8 +64,8 @@ export default function PrivacyPage() {
           body: (
             <TermsList>
               <li>
-                <strong>Account.</strong> Your name or display name, email address, password (as a
-                hash) and phone number if you verify one.
+                <strong>Account.</strong> Your name or display name, email address and password (as
+                a hash).
               </li>
               <li>
                 <strong>Google or Facebook sign-in.</strong> If you use it, they send us your name,
@@ -74,7 +74,8 @@ export default function PrivacyPage() {
               </li>
               <li>
                 <strong>Listings.</strong> Route, dates, space, price, airline, description and the
-                contact methods you choose.
+                contact methods you choose. A phone number is optional. If you add one, only you can
+                see it unless you choose to display it.
               </li>
               <li>
                 <strong>Messages.</strong> What you send and receive through website messaging.
@@ -165,9 +166,6 @@ export default function PrivacyPage() {
                   <strong>PayPal</strong> takes payments, under its own privacy policy.
                 </li>
                 <li>
-                  <strong>Twilio</strong> sends the code when you verify a phone number.
-                </li>
-                <li>
                   <strong>Cloudflare Turnstile</strong> checks that forms are sent by people.
                 </li>
                 <li>
@@ -211,7 +209,7 @@ export default function PrivacyPage() {
                     items: [
                       "Your profile and sign-in details",
                       "Your listings and their contact details",
-                      "Your saved listings, alerts and verified phone numbers",
+                      "Your saved listings and alerts",
                     ],
                   }}
                   no={{

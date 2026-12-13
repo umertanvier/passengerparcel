@@ -19,19 +19,13 @@ export const LISTING_LIMITS = {
 /** Bump when the listing rules/terms text the publisher confirms changes. */
 export const LISTING_TERMS_VERSION = "listing-terms-2026-12-13";
 /** Bump when the contact-display consent wording changes. */
-export const CONTACT_CONSENT_VERSION = "contact-consent-2026-12-v1";
+export const CONTACT_CONSENT_VERSION = "contact-consent-2026-12-v2";
 
-export const CONTACT_METHODS = ["whatsapp", "email", "phone", "messaging"] as const;
+/** Ways to be contacted, in the order they're shown. A phone number is optional. */
+export const CONTACT_METHODS = ["phone", "email", "messaging"] as const;
 export type ContactMethod = (typeof CONTACT_METHODS)[number];
 
-/** Methods a publisher can choose today (website messaging arrived in M9). */
-export const AVAILABLE_CONTACT_METHODS: readonly ContactMethod[] = CONTACT_METHODS;
-
-/** Methods whose number must be verified by SMS code first (PLAN.md decision 5). */
-export const PHONE_CONTACT_METHODS = ["whatsapp", "phone"] as const;
-
 export const CONTACT_METHOD_LABELS: Record<ContactMethod, string> = {
-  whatsapp: "WhatsApp",
   email: "Email",
   phone: "Phone call",
   messaging: "Website messaging",

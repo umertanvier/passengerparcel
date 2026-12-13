@@ -378,7 +378,7 @@ export const guidanceTopics = {
       "Meet in a busy public place and tell someone where you will be.",
       "Keep a written record of what you agree.",
       "Never pay by gift card or cryptocurrency, or share codes or copies of ID.",
-      "A verified email or phone number doesn’t prove who someone is.",
+      "A confirmed email address doesn’t prove who someone is.",
       "Pressure, secrecy or a sealed package are reasons to stop.",
     ],
     keywords: "safety scam fraud suspicious payment meet trust report danger",

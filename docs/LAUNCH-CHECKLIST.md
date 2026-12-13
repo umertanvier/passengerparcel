@@ -53,7 +53,7 @@ payment, privacy and security items needing professional review.
 
 - [ ] **Privacy Policy** (`/legal/privacy`) and **Cookie Policy**: to be
       reviewed. List every processor: Vercel, Neon, Resend, PayPal,
-      Twilio, Cloudflare, Sentry (if used).
+      Cloudflare, Sentry (if used).
 - [ ] Data-processing agreements signed with each of those processors, and
       international transfer safeguards (data leaves the UK/EU).
 - [ ] Register with the regulator if required (UK: ICO fee).
@@ -71,7 +71,7 @@ payment, privacy and security items needing professional review.
       manager by two people (DEPLOYMENT.md). `CONTACT_ENCRYPTION_KEY` backed
       up offline.
 - [ ] Two-factor authentication on every provider account: GitHub, Vercel,
-      Neon, PayPal, Resend, Twilio, Cloudflare, Sentry, domain registrar.
+      Neon, PayPal, Resend, Cloudflare, Sentry, domain registrar.
 - [ ] Admin accounts: only the people who need them; review roles quarterly
       (Admin → Users). Staff use strong unique passwords.
 - [ ] `npm audit` reviewed. Some advisories are in development tools only; fix

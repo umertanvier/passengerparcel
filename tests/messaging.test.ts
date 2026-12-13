@@ -10,31 +10,12 @@ import {
   listing,
   listingContact,
   message,
-  phoneOtp,
   report,
   user,
   userBlock,
-  verifiedPhone,
 } from "@/db/schema";
 import { createCipher, deriveDevKey } from "@/server/listings/crypto";
 import { createListing, type ListingDeps } from "@/server/listings/service";
-import {
-  confirmPhoneVerification,
-  isPhoneVerified,
-  listVerifiedPhones,
-  PHONE_LIMITS,
-  PHONE_VERIFICATION_UNAVAILABLE,
-  removeVerifiedPhone,
-  startPhoneVerification,
-  type PhoneDeps,
-} from "@/server/phone/service";
-import {
-  developmentVerifier,
-  devTexts,
-  disabledVerifier,
-  twilioVerifier,
-  type SmsVerifier,
-} from "@/server/phone/sms";
 import {
   blockInConversation,
   claimNewMessageEmail,
@@ -53,24 +34,7 @@ import {
 const NOW = new Date("2027-01-10T09:00:00Z");
 const later = (seconds: number) => new Date(NOW.getTime() + seconds * 1000);
 const cipher = createCipher(deriveDevKey("test"));
-const hashKey = Buffer.alloc(32, 7);
 let conn: DbConnection;
-
-/** A stand-in SMS provider: the right code is always 123456. */
-function fakeSms(): SmsVerifier & { sent: string[] } {
-  const sent: string[] = [];
-  return {
-    kind: "development",
-    sent,
-    async start(phone) {
-      sent.push(phone);
-      return { ok: true };
-    },
-    async check(_phone, code) {
-      return code === "123456" ? "approved" : "wrong";
-    },
-  };
-}
 
 async function addUser(id: string, extra: Partial<typeof user.$inferInsert> = {}) {
   await conn.db
@@ -90,9 +54,7 @@ function listingInput(contacts: Record<string, unknown>) {
     pricePerKg: "15",
     currencyCode: "USD",
     contacts: {
-      whatsapp: { enabled: false, value: "", consent: false },
       email: { enabled: false, value: "", consent: false },
-      phone: { enabled: false, value: "", consent: false },
       messaging: { enabled: false, value: "", consent: false },
       ...contacts,
     },
@@ -120,250 +82,11 @@ afterAll(async () => {
   await conn.close();
 });
 
-// ---------------------------------------------------------------------------
-// Phone verification
-// ---------------------------------------------------------------------------
-
-describe("phone verification", () => {
-  let deps: PhoneDeps & { sms: ReturnType<typeof fakeSms> };
-  beforeEach(async () => {
-    await conn.db.delete(phoneOtp);
-    await conn.db.delete(verifiedPhone);
-    deps = { db: conn.db, cipher, hashKey, sms: fakeSms() };
-  });
-
-  it("texts a code and verifies the number with the right code", async () => {
-    const sent = await startPhoneVerification(deps, "alice", "+44 7911 123456", NOW);
-    expect(sent).toEqual({ ok: true, phone: "+447911123456" });
-    expect(deps.sms.sent).toEqual(["+447911123456"]);
-
-    const wrong = await confirmPhoneVerification(
-      deps,
-      "alice",
-      "+447911123456",
-      "000000",
-      later(5),
-    );
-    expect(wrong.ok).toBe(false);
-    const right = await confirmPhoneVerification(
-      deps,
-      "alice",
-      "07911 123456".replace(/^0/, "+44"),
-      "123 456",
-      later(10),
-    );
-    expect(right).toEqual({ ok: true, phone: "+447911123456" });
-
-    expect(await isPhoneVerified(deps, "alice", "+44 7911 123456")).toBe(true);
-    expect(await isPhoneVerified(deps, "bob", "+44 7911 123456")).toBe(false);
-    const [row] = await conn.db.select().from(verifiedPhone);
-    expect(row.phoneEncrypted).not.toContain("7911"); // encrypted at rest
-    expect(row.phoneHash).not.toContain("7911");
-    const list = await listVerifiedPhones(deps, "alice");
-    expect(list.map((p) => p.display)).toEqual(["+44 7911 123456"]);
-  });
-
-  it("says so when the number is already verified, without texting", async () => {
-    await startPhoneVerification(deps, "alice", "+447911123456", NOW);
-    await confirmPhoneVerification(deps, "alice", "+447911123456", "123456", later(5));
-    const again = await startPhoneVerification(deps, "alice", "+447911123456", later(60));
-    expect(again).toMatchObject({ ok: true, alreadyVerified: true });
-    expect(deps.sms.sent).toHaveLength(1);
-  });
-
-  it("rejects invalid numbers before contacting the provider", async () => {
-    const res = await startPhoneVerification(deps, "alice", "12345", NOW);
-    expect(res.ok).toBe(false);
-    expect(deps.sms.sent).toHaveLength(0);
-  });
-
-  it("limits how often codes can be sent", async () => {
-    expect((await startPhoneVerification(deps, "alice", "+447911123456", NOW)).ok).toBe(true);
-    const tooSoon = await startPhoneVerification(deps, "alice", "+447911123456", later(10));
-    expect(tooSoon).toMatchObject({ ok: false, error: expect.stringMatching(/30 seconds/) });
-    for (let i = 1; i < PHONE_LIMITS.perUserPerHour; i++) {
-      expect((await startPhoneVerification(deps, "alice", "+447911123456", later(i * 40))).ok).toBe(
-        true,
-      );
-    }
-    const hourly = await startPhoneVerification(deps, "alice", "+447911123456", later(400));
-    expect(hourly).toMatchObject({ ok: false, error: expect.stringMatching(/a lot of codes/) });
-  });
-
-  it("limits codes to one number across accounts", async () => {
-    for (let i = 0; i < PHONE_LIMITS.perNumberPerDay; i++) {
-      const who = ["alice", "bob", "carol"][i % 3];
-      expect((await startPhoneVerification(deps, who, "+447911123456", later(i * 31))).ok).toBe(
-        true,
-      );
-    }
-    const res = await startPhoneVerification(deps, "carol", "+447911123456", later(3600));
-    expect(res.ok).toBe(false);
-  });
-
-  it("stops accepting codes after too many wrong tries, and when expired", async () => {
-    await startPhoneVerification(deps, "alice", "+447911123456", NOW);
-    for (let i = 0; i < PHONE_LIMITS.maxAttempts; i++) {
-      await confirmPhoneVerification(deps, "alice", "+447911123456", "999999", later(i + 1));
-    }
-    const locked = await confirmPhoneVerification(
-      deps,
-      "alice",
-      "+447911123456",
-      "123456",
-      later(20),
-    );
-    expect(locked).toMatchObject({ ok: false, error: expect.stringMatching(/Too many/) });
-
-    await startPhoneVerification(deps, "bob", "+447911123457", NOW);
-    const expired = await confirmPhoneVerification(
-      deps,
-      "bob",
-      "+447911123457",
-      "123456",
-      later(PHONE_LIMITS.codeTtlMinutes * 60 + 1),
-    );
-    expect(expired).toMatchObject({ ok: false, error: expect.stringMatching(/expired/) });
-  });
-
-  it("removes a verified number for its owner only", async () => {
-    await startPhoneVerification(deps, "alice", "+447911123456", NOW);
-    await confirmPhoneVerification(deps, "alice", "+447911123456", "123456", later(5));
-    const [p] = await listVerifiedPhones(deps, "alice");
-    expect(await removeVerifiedPhone(deps, "bob", p.id)).toBe(false);
-    expect(await removeVerifiedPhone(deps, "alice", p.id)).toBe(true);
-    expect(await isPhoneVerified(deps, "alice", "+447911123456")).toBe(false);
-  });
-});
-
-describe("phone verification switched off (production without Twilio)", () => {
-  beforeEach(async () => {
-    await conn.db.delete(phoneOtp);
-    await conn.db.delete(verifiedPhone);
-  });
-
-  it("refuses to send or check codes, and records nothing", async () => {
-    const deps: PhoneDeps = { db: conn.db, cipher, hashKey, sms: disabledVerifier() };
-    const sent = await startPhoneVerification(deps, "alice", "+447911123456", NOW);
-    expect(sent).toEqual({ ok: false, error: PHONE_VERIFICATION_UNAVAILABLE });
-    const confirmed = await confirmPhoneVerification(
-      deps,
-      "alice",
-      "+447911123456",
-      "123456",
-      later(5),
-    );
-    expect(confirmed).toEqual({ ok: false, error: PHONE_VERIFICATION_UNAVAILABLE });
-    expect(await conn.db.select().from(phoneOtp)).toHaveLength(0);
-    expect(await isPhoneVerified(deps, "alice", "+447911123456")).toBe(false);
-  });
-
-  it("keeps numbers verified earlier: listed, recognised and removable", async () => {
-    const on: PhoneDeps = { db: conn.db, cipher, hashKey, sms: fakeSms() };
-    await startPhoneVerification(on, "alice", "+447911123456", NOW);
-    await confirmPhoneVerification(on, "alice", "+447911123456", "123456", later(5));
-
-    const off: PhoneDeps = { ...on, sms: disabledVerifier() };
-    expect(await startPhoneVerification(off, "alice", "+44 7911 123456", later(60))).toEqual({
-      ok: true,
-      phone: "+447911123456",
-      alreadyVerified: true,
-    });
-    const [p] = await listVerifiedPhones(off, "alice");
-    expect(p.display).toBe("+44 7911 123456");
-    expect(await removeVerifiedPhone(off, "alice", p.id)).toBe(true);
-  });
-
-  it("the disabled verifier never approves a code", async () => {
-    const v = disabledVerifier();
-    expect(await v.start("+447911123456")).toEqual({ ok: false, reason: "failed" });
-    expect(await v.check("+447911123456", "123456")).toBe("expired");
-  });
-});
-
-describe("SMS providers", () => {
-  it("calls Twilio Verify with the right requests and maps its answers", async () => {
-    const calls: { url: string; body: string; auth: string }[] = [];
-    const answers = [
-      new Response(JSON.stringify({ status: "pending" }), { status: 201 }),
-      new Response(JSON.stringify({ status: "approved" }), { status: 200 }),
-      new Response(JSON.stringify({ status: "pending" }), { status: 200 }),
-      new Response("{}", { status: 404 }),
-      new Response(JSON.stringify({ code: 60200 }), { status: 400 }),
-    ];
-    const fetchImpl = (async (url: string, init: RequestInit) => {
-      calls.push({
-        url,
-        body: String(init.body),
-        auth: String((init.headers as Record<string, string>).Authorization),
-      });
-      return answers.shift()!;
-    }) as unknown as typeof fetch;
-    const t = twilioVerifier({ accountSid: "AC1", authToken: "tok", serviceSid: "VA1", fetchImpl });
-
-    expect(await t.start("+447911123456")).toEqual({ ok: true });
-    expect(calls[0].url).toBe("https://verify.twilio.com/v2/Services/VA1/Verifications");
-    expect(calls[0].body).toBe("To=%2B447911123456&Channel=sms");
-    expect(calls[0].auth).toBe(`Basic ${Buffer.from("AC1:tok").toString("base64")}`);
-    expect(await t.check("+447911123456", "123456")).toBe("approved");
-    expect(calls[1].url).toMatch(/\/VerificationCheck$/);
-    expect(await t.check("+447911123456", "000000")).toBe("wrong");
-    expect(await t.check("+447911123456", "123456")).toBe("expired");
-    expect(await t.start("+15005550001")).toEqual({ ok: false, reason: "invalid_number" });
-  });
-
-  it("shows development codes in the dev inbox and checks them", async () => {
-    const dev = developmentVerifier();
-    await dev.start("+447911000111");
-    const text = devTexts()[0];
-    expect(text.to).toBe("+447911000111");
-    const code = text.body.match(/\d{6}/)![0];
-    expect(await dev.check("+447911000111", code === "000000" ? "000001" : "000000")).toBe("wrong");
-    expect(await dev.check("+447911000111", code)).toBe("approved");
-    expect(await dev.check("+447911000111", code)).toBe("expired"); // single use
-  });
-});
-
-describe("listings need verified phone numbers", () => {
+describe("messaging on a listing", () => {
   let deps: ListingDeps;
   beforeEach(async () => {
     await conn.db.delete(listing);
-    await conn.db.delete(verifiedPhone);
-    await conn.db.delete(phoneOtp);
-    deps = { db: conn.db, cipher, phoneHashKey: hashKey };
-  });
-
-  it("refuses an unverified WhatsApp number, then accepts it once verified", async () => {
-    const input = listingInput({
-      whatsapp: { enabled: true, value: "+44 7911 123456", consent: true },
-      email: { enabled: true, value: "a@example.com", consent: true },
-    });
-    const refused = await createListing(deps, "alice", input, NOW);
-    expect(refused.ok).toBe(false);
-    if (!refused.ok) expect(refused.fieldErrors).toHaveProperty(["contacts.whatsapp.value"]);
-
-    const phone = { db: conn.db, cipher, hashKey, sms: fakeSms() };
-    await startPhoneVerification(phone, "alice", "+447911123456", NOW);
-    await confirmPhoneVerification(phone, "alice", "+447911123456", "123456", later(5));
-
-    const ok = await createListing(deps, "alice", input, later(10));
-    expect(ok).toEqual({ ok: true, data: expect.anything() });
-    const contacts = await conn.db.select().from(listingContact);
-    expect(contacts.find((c) => c.method === "whatsapp")?.verifiedAt).toBeInstanceOf(Date);
-    expect(contacts.find((c) => c.method === "email")?.verifiedAt).toBeNull();
-  });
-
-  it("doesn't accept someone else's verified number", async () => {
-    const phone = { db: conn.db, cipher, hashKey, sms: fakeSms() };
-    await startPhoneVerification(phone, "bob", "+447911123456", NOW);
-    await confirmPhoneVerification(phone, "bob", "+447911123456", "123456", later(5));
-    const res = await createListing(
-      deps,
-      "alice",
-      listingInput({ phone: { enabled: true, value: "+447911123456", consent: true } }),
-      later(10),
-    );
-    expect(res.ok).toBe(false);
+    deps = { db: conn.db, cipher };
   });
 
   it("allows website messaging on its own, with no stored contact detail", async () => {

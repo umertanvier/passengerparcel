@@ -20,7 +20,7 @@ The name matches the planned domain, passengerparcel. Change it in [`src/config/
 | M6 Saved searches & email alerts                                | ✅ Done |
 | M7 Trust, moderation & admin                                    | ✅ Done |
 | M8 Travel Help Centre                                           | ✅ Done |
-| M9 Phone verification & website messaging                       | ✅ Done |
+| M9 Website messaging                                            | ✅ Done |
 | M10 Hardening & launch readiness                                | ✅ Done |
 
 ## Requirements
@@ -72,31 +72,29 @@ start with an empty database.
 
 See [`.env.example`](.env.example). They are validated at startup in [`src/env.ts`](src/env.ts).
 
-| Variable                                                                                 | Purpose                                                                                                                                                                                        |
-| ---------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `APP_ENV`                                                                                | `development`, `demo` or `production`. `production` requires `DATABASE_URL` and blocks demo data                                                                                               |
-| `NEXT_PUBLIC_SITE_URL`                                                                   | Public base URL for canonical links, sitemap and emails                                                                                                                                        |
-| `DATABASE_URL`                                                                           | Postgres connection string, Neon **pooled**. Written by `neon checkout` (the `dev` branch locally). Leave empty to use PGlite                                                                  |
-| `DATABASE_URL_UNPOOLED`                                                                  | Neon **direct** connection, used only by `npm run db:migrate`. Written by `neon checkout`                                                                                                      |
-| `PGLITE_DATA_DIR`                                                                        | Local PGlite folder                                                                                                                                                                            |
-| `BETTER_AUTH_SECRET`                                                                     | Signs sessions and tokens (32+ chars). Required in production                                                                                                                                  |
-| `RESEND_API_KEY`                                                                         | Email delivery. Empty in development: emails go to `/dev/mailbox`                                                                                                                              |
-| `CONTACT_ENCRYPTION_KEY`                                                                 | 32-byte base64 key that encrypts listing contact details. Required in production; back it up                                                                                                   |
-| `EMAIL_FROM`                                                                             | Sender address (domain verified in Resend)                                                                                                                                                     |
-| `NEXT_PUBLIC_TURNSTILE_SITE_KEY` / `TURNSTILE_SECRET_KEY`                                | Cloudflare Turnstile bot protection. Required in production                                                                                                                                    |
-| `TWILIO_ACCOUNT_SID` / `TWILIO_AUTH_TOKEN` / `TWILIO_VERIFY_SERVICE_SID`                 | Twilio Verify for phone codes. All three or none. Empty in production: phone verification is off (no new WhatsApp/phone numbers on listings). Empty in development: codes go to `/dev/mailbox` |
-| `PAYPAL_CLIENT_ID` / `PAYPAL_CLIENT_SECRET` / `PAYPAL_ENVIRONMENT` / `PAYPAL_WEBHOOK_ID` | Listing-fee payments through PayPal, see [docs/PAYPAL.md](docs/PAYPAL.md). Empty outside production: a labelled local test checkout is used                                                    |
-| `CRON_SECRET`                                                                            | Protects the scheduled jobs (`/api/cron/*`). Required in production                                                                                                                            |
-| `SENTRY_DSN`                                                                             | Optional. Server errors are always logged as JSON; set this to also send them to Sentry                                                                                                        |
-| `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET`                                              | Optional. Turns on "Continue with Google". See [docs/SOCIAL-SIGN-IN.md](docs/SOCIAL-SIGN-IN.md)                                                                                                |
-| `FACEBOOK_CLIENT_ID` / `FACEBOOK_CLIENT_SECRET`                                          | Optional. Turns on "Continue with Facebook". See [docs/SOCIAL-SIGN-IN.md](docs/SOCIAL-SIGN-IN.md)                                                                                              |
+| Variable                                                                                 | Purpose                                                                                                                                     |
+| ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `APP_ENV`                                                                                | `development`, `demo` or `production`. `production` requires `DATABASE_URL` and blocks demo data                                            |
+| `NEXT_PUBLIC_SITE_URL`                                                                   | Public base URL for canonical links, sitemap and emails                                                                                     |
+| `DATABASE_URL`                                                                           | Postgres connection string, Neon **pooled**. Written by `neon checkout` (the `dev` branch locally). Leave empty to use PGlite               |
+| `DATABASE_URL_UNPOOLED`                                                                  | Neon **direct** connection, used only by `npm run db:migrate`. Written by `neon checkout`                                                   |
+| `PGLITE_DATA_DIR`                                                                        | Local PGlite folder                                                                                                                         |
+| `BETTER_AUTH_SECRET`                                                                     | Signs sessions and tokens (32+ chars). Required in production                                                                               |
+| `RESEND_API_KEY`                                                                         | Email delivery. Empty in development: emails go to `/dev/mailbox`                                                                           |
+| `CONTACT_ENCRYPTION_KEY`                                                                 | 32-byte base64 key that encrypts listing contact details. Required in production; back it up                                                |
+| `EMAIL_FROM`                                                                             | Sender address (domain verified in Resend)                                                                                                  |
+| `NEXT_PUBLIC_TURNSTILE_SITE_KEY` / `TURNSTILE_SECRET_KEY`                                | Cloudflare Turnstile bot protection. Required in production                                                                                 |
+| `PAYPAL_CLIENT_ID` / `PAYPAL_CLIENT_SECRET` / `PAYPAL_ENVIRONMENT` / `PAYPAL_WEBHOOK_ID` | Listing-fee payments through PayPal, see [docs/PAYPAL.md](docs/PAYPAL.md). Empty outside production: a labelled local test checkout is used |
+| `CRON_SECRET`                                                                            | Protects the scheduled jobs (`/api/cron/*`). Required in production                                                                         |
+| `SENTRY_DSN`                                                                             | Optional. Server errors are always logged as JSON; set this to also send them to Sentry                                                     |
+| `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET`                                              | Optional. Turns on "Continue with Google". See [docs/SOCIAL-SIGN-IN.md](docs/SOCIAL-SIGN-IN.md)                                             |
+| `FACEBOOK_CLIENT_ID` / `FACEBOOK_CLIENT_SECRET`                                          | Optional. Turns on "Continue with Facebook". See [docs/SOCIAL-SIGN-IN.md](docs/SOCIAL-SIGN-IN.md)                                           |
 
 ## Accounts & email in development
 
 - Register at `/register`. With no `RESEND_API_KEY` set, emails aren't sent. Open
   **http://localhost:3000/dev/mailbox** to read them and click the links. That page returns 404 in
-  production. Phone verification codes appear on the same page (under "Text messages") while
-  Twilio isn't configured.
+  production.
 - To make yourself an admin: stop the dev server, then
   `npm run user:set-role -- you@example.com admin`.
 - Bot protection (Turnstile) is off locally unless you set its keys. `.env.example` lists
@@ -233,19 +231,13 @@ See [`.env.example`](.env.example). They are validated at startup in [`src/env.t
 - **Retention:** the daily expiry job deletes search records after 400 days and contact-reveal records
   after 90 days.
 
-## Phone verification and website messaging
+## Phone numbers and website messaging
 
-- **Phone verification** (PLAN.md decision 5): a WhatsApp or phone-call number can only go on a
-  listing once its owner has proved it by SMS code, either inline in the listing form ("Text me a
-  code") or from **Dashboard → Profile → Verified phone numbers**. Optional for everyone else.
-  Listings show "Phone number verified by text"; the wording never claims it's an identity check
-  (spec §6.2). Numbers are stored encrypted, with a keyed hash for lookups.
-- **Limits:** codes last 10 minutes; 5 wrong tries per code; one code per 30 seconds; 5 per hour
-  and 10 per day per member; 5 per day per number across all accounts.
-- **Provider:** Twilio Verify over its REST API (Twilio generates, sends and checks the codes, so
-  we never store them). Expect roughly USD 0.05 to 0.30+ per verification depending on country
-  (PLAN.md costs). Without Twilio settings, development uses a stand-in that shows codes in
-  `/dev/mailbox`. Production refuses to start without them.
+- **Phone numbers** are collected in one place only: an optional field on the listing form. They're
+  never verified, and nothing on the site needs one. "Display my phone number on this listing" is
+  off by default. A displayed number is stored with the listing's public contact details
+  (`listing_contact`); a hidden one is stored apart (`listing.private_phone_encrypted`), so code that
+  reads public contacts can't return it. Both are encrypted.
 - **Website messaging** (PLAN.md decision 4): publishers can now tick "Website messaging" on a
   listing. Signed-in members with a confirmed email write from the listing page; nobody's email or
   number is shared. Conversations live in **Dashboard → Messages** (unread count in the menu).
@@ -367,7 +359,6 @@ src/
   server/alerts/       Saved searches, matching, alert emails, unsubscribe tokens
   server/moderation/   Reports, review queue, listing actions, suspensions, roles, risk rules, audit
   server/help/         Travel Help numbers, links, articles, outdated-info reports, starter content
-  server/phone/        Phone verification: Twilio Verify client, development stand-in, limits
   server/messaging/    Conversations, messages, unread counts, blocking, reports, staff review
   lib/help.ts, lib/help-markdown.ts  Travel Help rules and the article Markdown subset
   server/admin/        Admin analytics, settings, staff access guard

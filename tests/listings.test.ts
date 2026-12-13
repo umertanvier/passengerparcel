@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { eq } from "drizzle-orm";
+import { readFileSync } from "node:fs";
+import { eq, sql } from "drizzle-orm";
 import { createDb, type DbConnection } from "@/db/create-db";
 import {
   city,
@@ -11,7 +12,9 @@ import {
   routeRule,
   user,
 } from "@/db/schema";
+import { revealContacts } from "@/server/listings/contact";
 import { createCipher, deriveDevKey } from "@/server/listings/crypto";
+import { getListingBySlug } from "@/server/listings/search";
 import {
   changeListingStatus,
   createListing,
@@ -40,11 +43,11 @@ function input(overrides: Record<string, unknown> = {}) {
     pricePerKg: "15.50",
     currencyCode: "USD",
     contacts: {
-      whatsapp: { enabled: true, value: "+44 7911 123456", consent: true },
       email: { enabled: true, value: "Traveller@Example.com", consent: true },
-      phone: { enabled: false, value: "", consent: false },
       messaging: { enabled: false, value: "", consent: false },
     },
+    phone: "+44 7911 123456",
+    showPhone: true,
     acceptTerms: true,
     ...overrides,
   };
@@ -122,7 +125,7 @@ describe("createListing", () => {
   it("stores contact details encrypted, separately from the listing", async () => {
     await createListing(deps, "alice", input(), NOW);
     const contacts = await conn.db.select().from(listingContact);
-    expect(contacts.map((c) => c.method).sort()).toEqual(["email", "whatsapp"]);
+    expect(contacts.map((c) => c.method).sort()).toEqual(["email", "phone"]);
     for (const c of contacts) {
       expect(c.valueEncrypted).not.toContain("7911123456");
       expect(c.valueEncrypted).not.toContain("example.com");
@@ -209,6 +212,104 @@ describe("createListing", () => {
   });
 });
 
+describe("phone number on a listing", () => {
+  const NUMBER = "+447911123456";
+  const create = async (o: Record<string, unknown>) => {
+    const res = await createListing(deps, "alice", input(o), NOW);
+    if (!res.ok) throw new Error(JSON.stringify(res));
+    await conn.db
+      .update(listing)
+      .set({ status: "published", publishedAt: NOW })
+      .where(eq(listing.id, res.data.id));
+    return res.data.id;
+  };
+  /** Everything another person can get: search results, the listing page and the reveal. */
+  const publicView = async (id: string) => {
+    const [{ slug }] = await conn.db.select().from(listing).where(eq(listing.id, id));
+    const revealed = await revealContacts(
+      deps,
+      { listingId: id, viewerHash: "visitor", routeLabel: "London to Lagos" },
+      NOW,
+    );
+    const page = await getListingBySlug(conn.db, slug, {
+      now: NOW,
+      viewerId: "bob",
+      includeDemo: true,
+    });
+    expect(page).not.toBeNull();
+    return { revealed, page, all: JSON.stringify({ revealed, page }) };
+  };
+  const expectHidden = async (id: string) => {
+    const { page, all } = await publicView(id);
+    expect(page?.contactMethods).not.toContain("phone");
+    expect(all).not.toMatch(/7911|rivatePhone|private_phone/);
+    const [row] = await conn.db.select().from(listing).where(eq(listing.id, id));
+    if (row.privatePhoneEncrypted) expect(all).not.toContain(row.privatePhoneEncrypted);
+  };
+
+  it("isn't needed to create a listing", async () => {
+    const id = await create({ phone: "", showPhone: false });
+    await expectHidden(id);
+    const edit = await getListingForEdit(deps, "alice", id);
+    expect(edit?.values).toMatchObject({ phone: "", showPhone: false });
+  });
+
+  it("stays hidden from everyone else by default, encrypted, but visible to its owner", async () => {
+    const id = await create({ showPhone: undefined });
+    await expectHidden(id);
+    const [row] = await conn.db.select().from(listing).where(eq(listing.id, id));
+    expect(row.privatePhoneEncrypted).not.toContain("7911");
+    const edit = await getListingForEdit(deps, "alice", id);
+    expect(edit?.values).toMatchObject({ phone: NUMBER, showPhone: false });
+    expect(await getListingForEdit(deps, "bob", id)).toBeNull();
+  });
+
+  it("is shown when the owner turns display on, without any verification", async () => {
+    const id = await create({ showPhone: true });
+    const { revealed, page } = await publicView(id);
+    expect(page?.contactMethods).toEqual(["phone", "email"]);
+    expect(revealed).toMatchObject({
+      ok: true,
+      contacts: [{ method: "phone", href: `tel:${NUMBER}` }, { method: "email" }],
+    });
+  });
+
+  it("can be shown, hidden and removed later by editing a live listing", async () => {
+    const id = await create({ showPhone: false });
+    const edit = (o: Record<string, unknown>) => updateListing(deps, "alice", id, input(o), NOW);
+
+    expect((await edit({ showPhone: true })).ok).toBe(true);
+    expect((await publicView(id)).page?.contactMethods).toContain("phone");
+    const [shown] = await conn.db.select().from(listing).where(eq(listing.id, id));
+    expect(shown.privatePhoneEncrypted).toBeNull();
+
+    expect((await edit({ showPhone: false })).ok).toBe(true);
+    await expectHidden(id);
+
+    expect((await edit({ phone: "", showPhone: false })).ok).toBe(true);
+    const [row] = await conn.db.select().from(listing).where(eq(listing.id, id));
+    expect(row.privatePhoneEncrypted).toBeNull();
+    const contacts = await conn.db.select().from(listingContact);
+    expect(contacts.map((c) => c.method)).toEqual(["email"]);
+  });
+
+  it("keeps showing a WhatsApp number from an older listing, as the phone number", async () => {
+    const id = await create({ phone: "" });
+    await conn.db.insert(listingContact).values({
+      listingId: id,
+      method: "whatsapp",
+      valueEncrypted: deps.cipher.encrypt(NUMBER),
+      consentedAt: NOW,
+      consentVersion: "old",
+    });
+    const migration = readFileSync("drizzle/0012_listing_private_phone.sql", "utf8");
+    await conn.db.execute(sql.raw(migration.split("--> statement-breakpoint")[1]));
+    expect((await publicView(id)).page?.contactMethods).toEqual(["phone", "email"]);
+    const edit = await getListingForEdit(deps, "alice", id);
+    expect(edit?.values).toMatchObject({ phone: NUMBER, showPhone: true });
+  });
+});
+
 describe("ownership, editing and status", () => {
   async function created() {
     const res = await createListing(deps, "alice", input(), NOW);
@@ -237,7 +338,7 @@ describe("ownership, editing and status", () => {
   it("returns decrypted contact details to the owner for editing", async () => {
     const id = await created();
     const edit = await getListingForEdit(deps, "alice", id);
-    expect(edit?.values.contacts.whatsapp.value).toBe("+447911123456");
+    expect(edit?.values.phone).toBe("+447911123456");
     expect(edit?.values.pricePerKg).toBe("15.5");
   });
 

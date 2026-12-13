@@ -31,9 +31,7 @@ export function validInput(overrides: Record<string, unknown> = {}) {
     description: "",
     routeNotes: "",
     contacts: {
-      whatsapp: { enabled: true, value: "+44 7911 123456", consent: true },
-      email: { enabled: false, value: "", consent: false },
-      phone: { enabled: false, value: "", consent: false },
+      email: { enabled: true, value: "pat@example.com", consent: true },
       messaging: { enabled: false, value: "", consent: false },
     },
     acceptTerms: true,
@@ -111,9 +109,7 @@ describe("listing validation", () => {
 
   it("requires at least one contact method", () => {
     const contacts = {
-      whatsapp: { enabled: false, value: "", consent: false },
       email: { enabled: false, value: "", consent: false },
-      phone: { enabled: false, value: "", consent: false },
       messaging: { enabled: false, value: "", consent: false },
     };
     expect(errorsFor(validInput({ contacts }))).toHaveProperty("contacts");
@@ -121,17 +117,33 @@ describe("listing validation", () => {
 
   it("requires explicit consent for each selected contact method", () => {
     const input = validInput();
-    input.contacts.whatsapp.consent = false;
-    expect(errorsFor(input)).toHaveProperty("contacts.whatsapp.consent");
+    input.contacts.email.consent = false;
+    expect(errorsFor(input)).toHaveProperty("contacts.email.consent");
   });
 
-  it("validates phone numbers and emails", () => {
+  it("validates emails", () => {
     const input = validInput();
-    input.contacts.whatsapp.value = "12345";
-    input.contacts.email = { enabled: true, value: "not-an-email", consent: true };
-    const errors = errorsFor(input);
-    expect(errors).toHaveProperty("contacts.whatsapp.value");
-    expect(errors).toHaveProperty("contacts.email.value");
+    input.contacts.email.value = "not-an-email";
+    expect(errorsFor(input)).toHaveProperty(["contacts.email.value"]);
+  });
+
+  it("never requires a phone number, and hides one unless told to show it", () => {
+    const data = (o: Record<string, unknown>) => listingSchema(NOW).parse(validInput(o));
+    expect(data({})).toMatchObject({ phone: "", showPhone: false });
+    expect(data({ phone: "+44 7911 123456" })).toMatchObject({ showPhone: false });
+    // Switching display on without a number isn't an error.
+    expect(errorsFor(validInput({ phone: " ", showPhone: true }))).toEqual({});
+    expect(errorsFor(validInput({ phone: "12345" }))).toHaveProperty("phone");
+  });
+
+  it("counts a phone number as a way to be contacted only when it's displayed", () => {
+    const contacts = {
+      email: { enabled: false, value: "", consent: false },
+      messaging: { enabled: false, value: "", consent: false },
+    };
+    const phone = "+44 7911 123456";
+    expect(errorsFor(validInput({ contacts, phone, showPhone: true }))).toEqual({});
+    expect(errorsFor(validInput({ contacts, phone })).contacts).toMatch(/hidden phone number/);
   });
 
   it("allows website messaging with consent and no contact detail", () => {

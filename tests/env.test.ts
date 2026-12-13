@@ -34,9 +34,6 @@ describe("parseEnv", () => {
       NEXT_PUBLIC_TURNSTILE_SITE_KEY: "site",
       CONTACT_ENCRYPTION_KEY: Buffer.alloc(32, 1).toString("base64"),
       CRON_SECRET: "cron",
-      TWILIO_ACCOUNT_SID: "AC_test",
-      TWILIO_AUTH_TOKEN: "token",
-      TWILIO_VERIFY_SERVICE_SID: "VA_test",
     });
     expect(env.APP_ENV).toBe("production");
   });
@@ -53,35 +50,6 @@ describe("parseEnv", () => {
         CONTACT_ENCRYPTION_KEY: Buffer.alloc(32, 1).toString("base64"),
       }),
     ).toThrow(/CRON_SECRET/);
-  });
-
-  it("needs all three Twilio Verify settings or none", () => {
-    expect(() => parseEnv({ TWILIO_ACCOUNT_SID: "AC_test" })).toThrow(/TWILIO_VERIFY_SERVICE_SID/);
-    expect(() => parseEnv({ TWILIO_ACCOUNT_SID: "AC_test", TWILIO_AUTH_TOKEN: "token" })).toThrow(
-      /TWILIO_VERIFY_SERVICE_SID/,
-    );
-  });
-
-  it("starts in production without Twilio (phone verification is then off)", () => {
-    const env = parseEnv({
-      APP_ENV: "production",
-      DATABASE_URL: "postgres://x",
-      BETTER_AUTH_SECRET: "a".repeat(32),
-      RESEND_API_KEY: "re_test",
-      TURNSTILE_SECRET_KEY: "secret",
-      NEXT_PUBLIC_TURNSTILE_SITE_KEY: "site",
-      CONTACT_ENCRYPTION_KEY: Buffer.alloc(32, 1).toString("base64"),
-      CRON_SECRET: "cron",
-    });
-    expect(env.TWILIO_VERIFY_SERVICE_SID).toBeUndefined();
-    // Half-configured Twilio is still refused in production.
-    expect(() =>
-      parseEnv({
-        APP_ENV: "production",
-        DATABASE_URL: "postgres://x",
-        TWILIO_ACCOUNT_SID: "AC_test",
-      }),
-    ).toThrow(/TWILIO_VERIFY_SERVICE_SID/);
   });
 
   it("needs both PayPal keys or neither", () => {
@@ -107,9 +75,6 @@ describe("parseEnv", () => {
       NEXT_PUBLIC_TURNSTILE_SITE_KEY: "site",
       CONTACT_ENCRYPTION_KEY: Buffer.alloc(32, 1).toString("base64"),
       CRON_SECRET: "cron",
-      TWILIO_ACCOUNT_SID: "AC_test",
-      TWILIO_AUTH_TOKEN: "token",
-      TWILIO_VERIFY_SERVICE_SID: "VA_test",
       PAYPAL_CLIENT_ID: "id",
       PAYPAL_CLIENT_SECRET: "s",
     };

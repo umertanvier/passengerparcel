@@ -1,7 +1,7 @@
 import { and, countDistinct, eq, gt, ne } from "drizzle-orm";
 import { parsePhoneNumberWithError } from "libphonenumber-js/min";
 import { contactRevealEvent, listing, listingContact } from "@/db/schema";
-import type { ContactMethod } from "@/lib/listing-rules";
+import { CONTACT_METHODS, type ContactMethod } from "@/lib/listing-rules";
 import { publisherNotSuspended } from "./search";
 import type { ListingDeps } from "./service";
 
@@ -12,10 +12,8 @@ export type RevealedContact = {
   method: ContactMethod;
   /** What to show, e.g. "+92 300 1234567". */
   display: string;
-  /** Link that opens the app: wa.me, tel: or mailto:. */
+  /** Link that opens the app: tel: or mailto:. */
   href: string;
-  /** The publisher proved by SMS code that the number is theirs. */
-  verified: boolean;
 };
 
 export type RevealResult =
@@ -26,34 +24,27 @@ function toContact(
   method: ContactMethod,
   value: string,
   routeLabel: string,
-  verified: boolean,
 ): RevealedContact | null {
   if (method === "email") {
     const subject = encodeURIComponent(`Your PassengerParcel listing: ${routeLabel}`);
-    return { method, display: value, href: `mailto:${value}?subject=${subject}`, verified: false };
+    return { method, display: value, href: `mailto:${value}?subject=${subject}` };
   }
-  if (method === "whatsapp" || method === "phone") {
+  if (method === "phone") {
     let display = value;
     try {
       display = parsePhoneNumberWithError(value).formatInternational();
     } catch {
       // keep the stored E.164 value
     }
-    const digits = value.replace(/\D/g, "");
-    const text = encodeURIComponent(`Hi, I saw your PassengerParcel listing (${routeLabel}).`);
-    return {
-      method,
-      display,
-      href: method === "whatsapp" ? `https://wa.me/${digits}?text=${text}` : `tel:+${digits}`,
-      verified,
-    };
+    return { method, display, href: `tel:+${value.replace(/\D/g, "")}` };
   }
   return null; // website messaging has its own box on the listing page
 }
 
 /**
  * Returns the contact details a publisher chose to show, for a live listing
- * only. Each reveal is recorded (anonymously) and limited per visitor.
+ * only. A hidden phone number isn't among them: it's stored on the listing,
+ * not in listing_contact. Each reveal is recorded (anonymously) and limited per visitor.
  */
 export async function revealContacts(
   deps: ListingDeps,
@@ -124,20 +115,14 @@ export async function revealContacts(
     .select({
       method: listingContact.method,
       value: listingContact.valueEncrypted,
-      verifiedAt: listingContact.verifiedAt,
     })
     .from(listingContact)
     .where(eq(listingContact.listingId, args.listingId));
 
-  const order: ContactMethod[] = ["whatsapp", "phone", "email", "messaging"];
-  const contacts = rows
-    .sort((a, b) => order.indexOf(a.method) - order.indexOf(b.method))
-    .map((r) =>
-      r.value
-        ? toContact(r.method, cipher.decrypt(r.value), args.routeLabel, r.verifiedAt !== null)
-        : null,
-    )
-    .filter((c): c is RevealedContact => c !== null);
+  const contacts = CONTACT_METHODS.map((method) => {
+    const value = rows.find((r) => r.method === method)?.value;
+    return value ? toContact(method, cipher.decrypt(value), args.routeLabel) : null;
+  }).filter((c): c is RevealedContact => c !== null);
 
   return { ok: true, contacts };
 }

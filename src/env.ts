@@ -77,17 +77,6 @@ const schema = z
     PAYPAL_ENVIRONMENT: z.enum(["sandbox", "live"]).default("sandbox"),
     /** ID of the webhook created in the PayPal app for /api/payments/paypal/webhook. */
     PAYPAL_WEBHOOK_ID: optionalString,
-    /**
-     * Twilio Verify, for phone number verification by SMS code. All three or
-     * none. If empty outside production, codes appear in the /dev/mailbox
-     * instead. If empty in production, phone verification is switched off:
-     * nobody can add a new WhatsApp or phone number to a listing (numbers
-     * verified earlier keep working). Email and in-app messages still work.
-     */
-    TWILIO_ACCOUNT_SID: optionalString,
-    TWILIO_AUTH_TOKEN: optionalString,
-    TWILIO_VERIFY_SERVICE_SID: optionalString,
-
     /** Protects /api/cron/* (Vercel Cron sends it as a Bearer token). */
     CRON_SECRET: optionalString,
   })
@@ -117,15 +106,6 @@ const schema = z
           message: `Set both ${id} and ${secret} to turn on ${label} sign-in, or neither`,
         });
       }
-    }
-    const twilio = [env.TWILIO_ACCOUNT_SID, env.TWILIO_AUTH_TOKEN, env.TWILIO_VERIFY_SERVICE_SID];
-    if (twilio.some(Boolean) && !twilio.every(Boolean)) {
-      ctx.addIssue({
-        code: "custom",
-        path: ["TWILIO_VERIFY_SERVICE_SID"],
-        message:
-          "Set TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN and TWILIO_VERIFY_SERVICE_SID together, or none",
-      });
     }
     if (env.APP_ENV !== "production") return;
     if (env.PAYPAL_CLIENT_ID) {

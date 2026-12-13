@@ -10,12 +10,8 @@ import {
 import { FormAlert } from "@/components/forms/form-field";
 import { PageSkeleton } from "@/components/dashboard/page-skeleton";
 import { ResendConfirmation } from "@/components/dashboard/resend-confirmation";
-import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { requireUser } from "@/server/auth";
-import { getListingDeps } from "@/server/listings";
-import { listVerifiedPhones } from "@/server/phone/service";
-import { isPhoneVerificationAvailable } from "@/server/phone";
 
 export default function DashboardPage({ searchParams }: PageProps<"/dashboard">) {
   return (
@@ -27,12 +23,7 @@ export default function DashboardPage({ searchParams }: PageProps<"/dashboard">)
 
 async function Overview({ searchParams }: Pick<PageProps<"/dashboard">, "searchParams">) {
   const user = await requireUser("/dashboard");
-  const [{ welcome, error: linkError }, phones] = await Promise.all([
-    searchParams,
-    listVerifiedPhones(getListingDeps(), user.id),
-  ]);
-  const phoneVerified = phones.length > 0;
-  const showPhoneStep = phoneVerified || isPhoneVerificationAvailable();
+  const { welcome, error: linkError } = await searchParams;
 
   return (
     <div className="space-y-8">
@@ -62,22 +53,6 @@ async function Overview({ searchParams }: Pick<PageProps<"/dashboard">, "searchP
             label="Email address confirmed"
             action={user.emailVerified ? undefined : <ResendConfirmation email={user.email} />}
           />
-          {showPhoneStep && (
-            <ChecklistItem
-              done={phoneVerified}
-              label="Phone number verified (optional, adds trust to your listings)"
-              action={
-                phoneVerified ? undefined : (
-                  <Link
-                    href="/dashboard/profile#phones"
-                    className={cn(buttonVariants({ variant: "outline", size: "sm" }), "rounded-lg")}
-                  >
-                    Verify by text
-                  </Link>
-                )
-              }
-            />
-          )}
         </ul>
       </section>
 

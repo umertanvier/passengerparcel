@@ -85,6 +85,13 @@
       "when": 1797199406386,
       "tag": "0011_cad_fees",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1797203649680,
+      "tag": "0012_listing_private_phone",
+      "breakpoints": true
     }
   ]
 }

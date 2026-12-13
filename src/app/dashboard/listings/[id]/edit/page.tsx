@@ -9,8 +9,6 @@ import { ListingForm } from "@/components/listings/listing-form";
 import { getDb } from "@/db";
 import { EDITABLE_STATUSES, FULLY_EDITABLE_STATUSES } from "@/lib/listing-rules";
 import { requireUser } from "@/server/auth";
-import { listVerifiedPhones } from "@/server/phone/service";
-import { isPhoneVerificationAvailable } from "@/server/phone";
 import { getListingDeps } from "@/server/listings";
 import {
   getEnabledCountries,
@@ -44,12 +42,11 @@ async function EditListing({ params }: { params: Promise<{ id: string }> }) {
 
   const db = getDb();
   await io(); // the fee rules in force depend on the current time
-  const [trial, countries, allCurrencies, feeConfig, phones] = await Promise.all([
+  const [trial, countries, allCurrencies, feeConfig] = await Promise.all([
     getActiveTrial(db),
     getEnabledCountries(db),
     getEnabledCurrencies(db),
     getActiveFeeConfig(db),
-    listVerifiedPhones(getListingDeps(), user.id),
   ]);
   const coreLocked = !FULLY_EDITABLE_STATUSES.includes(listing.status);
   const own = listing.values.currencyCode;
@@ -118,8 +115,6 @@ async function EditListing({ params }: { params: Promise<{ id: string }> }) {
           }}
           coreLocked={coreLocked}
           feeConfig={feeConfig}
-          verifiedPhones={phones.map((p) => p.e164)}
-          phoneVerificationAvailable={isPhoneVerificationAvailable()}
         />
       ) : (
         <FormAlert tone="info">This listing has ended and can no longer be edited.</FormAlert>

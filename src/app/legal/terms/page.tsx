@@ -158,9 +158,8 @@ export default function TermsPage() {
             ]}
           />
           <PanelBand title="What verification means">
-            Email or phone verification shows only that someone could access that email address or
-            phone number when it was verified. It does not verify a person’s identity or their
-            journey.
+            Confirming an email address shows only that someone could access it at that time. It
+            does not verify a person’s identity or their journey.
           </PanelBand>
         </Panel>
         <p>You can delete your account from your account security page.</p>
@@ -296,7 +295,7 @@ export default function TermsPage() {
 
       <TermsSection
         {...section("contact-details")}
-        lead="You choose which contact methods are shown on your listing, and you must consent to each one."
+        lead="You choose which contact methods are shown on your listing, and nothing is shown unless you agree to it."
       >
         <Panel statement="Use another person’s contact details only for enquiries about their listing.">
           <PanelSplit

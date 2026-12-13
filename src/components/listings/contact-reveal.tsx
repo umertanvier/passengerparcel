@@ -11,7 +11,6 @@ import { CONTACT_METHOD_LABELS, type ContactMethod } from "@/lib/listing-rules";
 import type { RevealedContact } from "@/server/listings/contact";
 
 const ACTION_LABEL: Record<ContactMethod, string> = {
-  whatsapp: "Message on WhatsApp",
   phone: "Call",
   email: "Send an email",
   messaging: "Send a message",
@@ -68,11 +67,6 @@ export function ContactReveal({
                     </span>
                     <span className="block truncate text-sm text-muted-foreground">
                       {c.display}
-                      {c.verified && (
-                        <span className="ml-1.5 text-xs font-medium text-emerald-700">
-                          · verified by text
-                        </span>
-                      )}
                     </span>
                   </span>
                   {external && (

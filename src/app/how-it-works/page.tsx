@@ -25,7 +25,7 @@ const faqs = [
   },
   {
     q: "Are travellers verified?",
-    a: "Accounts confirm an email address, and may confirm a phone number. That doesn’t verify identity, flights or baggage allowance, and it doesn’t guarantee safety. Use your own judgement.",
+    a: "Accounts confirm an email address. That doesn’t verify identity, flights or baggage allowance, and it doesn’t guarantee safety. Use your own judgement.",
   },
   {
     q: "When does a listing disappear?",

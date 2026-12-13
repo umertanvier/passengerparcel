@@ -40,7 +40,7 @@ let n = 0;
 async function addListing(
   o: Partial<typeof listing.$inferInsert> & { contacts?: Record<string, string> } = {},
 ) {
-  const { contacts = { whatsapp: "+923001234567" }, ...overrides } = o;
+  const { contacts = { phone: "+923001234567" }, ...overrides } = o;
   n++;
   const departureDate = overrides.departureDate ?? "2027-02-01";
   const [row] = await conn.db
@@ -68,7 +68,7 @@ async function addListing(
   for (const [method, value] of Object.entries(contacts)) {
     await conn.db.insert(listingContact).values({
       listingId: row.id,
-      method: method as "whatsapp",
+      method: method as "phone",
       valueEncrypted: deps.cipher.encrypt(value),
       consentedAt: NOW,
       consentVersion: "test",
@@ -114,7 +114,7 @@ beforeAll(async () => {
   ids.khiLon = (
     await addListing({
       slug: "khi-lon",
-      contacts: { whatsapp: "+923001234567", email: "alice@example.com" },
+      contacts: { phone: "+923001234567", email: "alice@example.com" },
     })
   ).id;
   ids.lheMan = (
@@ -258,7 +258,7 @@ describe("searchListings", () => {
 
   it("lists selected contact methods but never their values", async () => {
     const r = await search({ from: "Karachi", to: "London" });
-    expect(r.listings[0].contactMethods).toEqual(["whatsapp", "email"]);
+    expect(r.listings[0].contactMethods).toEqual(["phone", "email"]);
     expect(JSON.stringify(r)).not.toContain("923001234567");
     expect(JSON.stringify(r)).not.toContain("alice@example.com");
   });
@@ -298,8 +298,8 @@ describe("contact reveal", () => {
     const r = await reveal(ids.khiLon);
     expect(r.ok).toBe(true);
     if (!r.ok) return;
-    expect(r.contacts.map((c) => c.method)).toEqual(["whatsapp", "email"]);
-    expect(r.contacts[0].href).toMatch(/^https:\/\/wa\.me\/923001234567\?text=/);
+    expect(r.contacts.map((c) => c.method)).toEqual(["phone", "email"]);
+    expect(r.contacts[0].href).toBe("tel:+923001234567");
     expect(r.contacts[0].display).toBe("+92 300 1234567");
     expect(r.contacts[1].href).toMatch(/^mailto:alice@example\.com\?subject=/);
   });

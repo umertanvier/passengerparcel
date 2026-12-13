@@ -112,9 +112,7 @@ async function main() {
         currencyCode: "USD",
         description: "End-to-end test listing.",
         contacts: {
-          whatsapp: { enabled: false, value: "", consent: false },
           email: { enabled: true, value: ACCOUNTS.publisher.email, consent: true },
-          phone: { enabled: false, value: "", consent: false },
           messaging: { enabled: l.messaging, value: "", consent: l.messaging },
         },
         acceptTerms: true,

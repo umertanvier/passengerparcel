@@ -16,7 +16,12 @@ import {
 } from "drizzle-orm";
 import type { Database } from "@/db/create-db";
 import { city, country, currency, listing, listingContact, savedListing, user } from "@/db/schema";
-import { toMinorUnits, type ContactMethod, type ListingStatus } from "@/lib/listing-rules";
+import {
+  CONTACT_METHODS,
+  toMinorUnits,
+  type ContactMethod,
+  type ListingStatus,
+} from "@/lib/listing-rules";
 import { priceFilterActive, type SearchFilters } from "@/lib/search-params";
 
 export const PAGE_SIZE = 12;
@@ -151,8 +156,6 @@ function baseQuery(db: Database) {
 type CardRow = Awaited<ReturnType<ReturnType<typeof baseQuery>["execute"]>>[number];
 export type ListingCard = CardRow & {
   contactMethods: ContactMethod[];
-  /** A WhatsApp or phone number on this listing was verified by SMS code. */
-  phoneVerified: boolean;
 };
 
 /** Adds each listing's selected contact methods (never the values). */
@@ -162,7 +165,6 @@ async function withContactMethods(db: Database, rows: CardRow[]): Promise<Listin
     .select({
       listingId: listingContact.listingId,
       method: listingContact.method,
-      verifiedAt: listingContact.verifiedAt,
     })
     .from(listingContact)
     .where(
@@ -171,13 +173,11 @@ async function withContactMethods(db: Database, rows: CardRow[]): Promise<Listin
         rows.map((r) => r.id),
       ),
     );
-  const order: ContactMethod[] = ["whatsapp", "phone", "email", "messaging"];
   return rows.map((r) => ({
     ...r,
-    contactMethods: order.filter((m) =>
+    contactMethods: CONTACT_METHODS.filter((m) =>
       contacts.some((c) => c.listingId === r.id && c.method === m),
     ),
-    phoneVerified: contacts.some((c) => c.listingId === r.id && c.verifiedAt !== null),
   }));
 }
 

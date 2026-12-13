@@ -55,9 +55,7 @@ function listingInput(overrides: Record<string, unknown> = {}) {
     pricePerKg: "15",
     currencyCode: "USD",
     contacts: {
-      whatsapp: { enabled: false, value: "", consent: false },
       email: { enabled: true, value: "bob@example.com", consent: true },
-      phone: { enabled: false, value: "", consent: false },
       messaging: { enabled: false, value: "", consent: false },
     },
     acceptTerms: true,

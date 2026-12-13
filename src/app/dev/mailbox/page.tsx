@@ -5,7 +5,6 @@ import { Suspense } from "react";
 import { InboxIcon } from "lucide-react";
 import { env } from "@/env";
 import { devMailbox } from "@/server/email/send";
-import { devTexts } from "@/server/phone/sms";
 
 export const metadata: Metadata = { title: "Dev mailbox", robots: { index: false } };
 
@@ -31,33 +30,7 @@ export default function DevMailboxPage() {
 async function Messages() {
   await connection();
   if (env.APP_ENV === "production" || env.RESEND_API_KEY) notFound();
-  const messages = devMailbox();
-  const texts = env.TWILIO_VERIFY_SERVICE_SID ? [] : devTexts();
-  return (
-    <>
-      {texts.length > 0 && (
-        <section aria-labelledby="texts" className="mt-8">
-          <h2 id="texts" className="text-xl font-semibold text-navy">
-            Text messages
-          </h2>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Verification codes appear here because Twilio Verify isn’t configured.
-          </p>
-          <ul className="mt-4 space-y-3">
-            {texts.map((t) => (
-              <li key={t.id} className="rounded-2xl border bg-white p-4 text-sm">
-                <p className="text-muted-foreground">
-                  To {t.to} · {new Date(t.sentAt).toLocaleString("en-GB", { timeZone: "UTC" })} UTC
-                </p>
-                <p className="mt-1 font-medium text-navy">{t.body}</p>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-      <Emails messages={messages} />
-    </>
-  );
+  return <Emails messages={devMailbox()} />;
 }
 
 function Emails({ messages }: { messages: ReturnType<typeof devMailbox> }) {

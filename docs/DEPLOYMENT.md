@@ -2,7 +2,7 @@
 
 The production setup PLAN.md chose: **Vercel Pro** (hosting and cron), **Neon
 Postgres** (database, backups and point-in-time restore), **Resend** (email),
-**PayPal** (listing fees), **Twilio Verify** (phone codes), **Cloudflare
+**PayPal** (listing fees), **Cloudflare
 Turnstile** (bot checks) and optionally **Sentry** (error alerts).
 
 Don't launch until the items in [LAUNCH-CHECKLIST.md](LAUNCH-CHECKLIST.md)
@@ -49,7 +49,7 @@ expires after 7 days under the `neon.ts` policy, so recreate it the same way).
 
 Generate each one once and store it in a password manager as well as in
 Vercel. **Losing `CONTACT_ENCRYPTION_KEY` makes every stored contact detail
-and verified phone number unreadable**; there is no recovery.
+unreadable**; there is no recovery.
 
 ```sh
 node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"   # BETTER_AUTH_SECRET
@@ -65,18 +65,17 @@ node -e "console.log(require('crypto').randomBytes(24).toString('hex'))"      # 
    against their own Neon branch.
 3. Environment variables (Production), all from `.env.example`:
 
-   | Variable                                                                                   | Notes                                                                        |
-   | ------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------- |
-   | `APP_ENV`                                                                                  | `production`                                                                 |
-   | `NEXT_PUBLIC_SITE_URL`                                                                     | `https://yourdomain.com` (no trailing slash)                                 |
-   | `DATABASE_URL`                                                                             | Neon pooled URL                                                              |
-   | `BETTER_AUTH_SECRET`, `CONTACT_ENCRYPTION_KEY`, `CRON_SECRET`                              | generated above                                                              |
-   | `RESEND_API_KEY`, `EMAIL_FROM`                                                             | sender domain verified in Resend (SPF, DKIM, DMARC)                          |
-   | `NEXT_PUBLIC_TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY`                                   | widget limited to your domain                                                |
-   | `PAYPAL_CLIENT_ID`, `PAYPAL_CLIENT_SECRET`, `PAYPAL_WEBHOOK_ID`, `PAYPAL_ENVIRONMENT=live` | live app keys, see PayPal below                                              |
-   | `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_VERIFY_SERVICE_SID` (optional)          | Verify service with SMS and fraud guard on. Empty: phone verification is off |
-   | `SENTRY_DSN` (optional)                                                                    | server errors are always logged; this also alerts you                        |
-   | `GOOGLE_CLIENT_*`, `FACEBOOK_CLIENT_*` (optional)                                          | one-click sign-in, see `docs/SOCIAL-SIGN-IN.md`                              |
+   | Variable                                                                                   | Notes                                                 |
+   | ------------------------------------------------------------------------------------------ | ----------------------------------------------------- |
+   | `APP_ENV`                                                                                  | `production`                                          |
+   | `NEXT_PUBLIC_SITE_URL`                                                                     | `https://yourdomain.com` (no trailing slash)          |
+   | `DATABASE_URL`                                                                             | Neon pooled URL                                       |
+   | `BETTER_AUTH_SECRET`, `CONTACT_ENCRYPTION_KEY`, `CRON_SECRET`                              | generated above                                       |
+   | `RESEND_API_KEY`, `EMAIL_FROM`                                                             | sender domain verified in Resend (SPF, DKIM, DMARC)   |
+   | `NEXT_PUBLIC_TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY`                                   | widget limited to your domain                         |
+   | `PAYPAL_CLIENT_ID`, `PAYPAL_CLIENT_SECRET`, `PAYPAL_WEBHOOK_ID`, `PAYPAL_ENVIRONMENT=live` | live app keys, see PayPal below                       |
+   | `SENTRY_DSN` (optional)                                                                    | server errors are always logged; this also alerts you |
+   | `GOOGLE_CLIENT_*`, `FACEBOOK_CLIENT_*` (optional)                                          | one-click sign-in, see `docs/SOCIAL-SIGN-IN.md`       |
 
 4. Add your domain. HTTPS is automatic; the app sends HSTS once
    `NEXT_PUBLIC_SITE_URL` starts with `https://`.

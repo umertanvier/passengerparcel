@@ -10,7 +10,7 @@ export const travellerSteps = [
   {
     icon: MessageCircleIcon,
     title: "Choose how people reach you",
-    body: "Pick WhatsApp, email, phone or website messaging. Only the methods you choose and consent to are shown.",
+    body: "Pick website messaging or email, and add a phone number if you like. Only what you choose to show is shown.",
   },
   {
     icon: SearchIcon,

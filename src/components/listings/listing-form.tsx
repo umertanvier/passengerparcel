@@ -36,14 +36,14 @@ import { formatDate } from "@/lib/format";
 import {
   addDays,
   CONTACT_METHOD_LABELS,
+  CONTACT_METHODS,
   earliestAllowedDate,
   formatMoney,
   LISTING_LIMITS,
   toMinorUnits,
   type ContactMethod,
 } from "@/lib/listing-rules";
-import { listingSchema, normalisePhone, type ListingInput } from "@/lib/validation/listing";
-import { PhoneVerify } from "@/components/phone/phone-verify";
+import { listingSchema, type ListingInput } from "@/lib/validation/listing";
 import { cn } from "@/lib/utils";
 
 type Country = { code: string; name: string };
@@ -58,9 +58,7 @@ type FormValues = Omit<
 };
 
 const emptyContacts: ListingInput["contacts"] = {
-  whatsapp: { enabled: false, value: "", consent: false },
   email: { enabled: false, value: "", consent: false },
-  phone: { enabled: false, value: "", consent: false },
   messaging: { enabled: false, value: "", consent: false },
 };
 
@@ -68,20 +66,6 @@ const selectClass =
   "h-11 w-full rounded-xl border border-input bg-white px-3 text-[15px] shadow-xs outline-none transition-colors focus-visible:border-sky focus-visible:ring-3 focus-visible:ring-sky/25 disabled:bg-muted disabled:opacity-70 aria-invalid:border-destructive";
 const textareaClass =
   "w-full rounded-xl border border-input bg-white px-3.5 py-2.5 text-[15px] shadow-xs outline-none transition-colors placeholder:text-muted-foreground focus-visible:border-sky focus-visible:ring-3 focus-visible:ring-sky/25 aria-invalid:border-destructive";
-
-const CONSENT_NOUN: Record<ContactMethod, string> = {
-  whatsapp: "WhatsApp number",
-  email: "email address",
-  phone: "phone number for calls",
-  messaging: "",
-};
-
-const CONTACT_HINTS: Record<ContactMethod, string> = {
-  whatsapp: "Number with country code, e.g. +44 7911 123456",
-  email: "The address people can email you at",
-  phone: "Number with country code, e.g. +234 803 123 4567",
-  messaging: "",
-};
 
 /**
  * The listing form as a guided journey. Each step shows one group of fields;
@@ -135,9 +119,9 @@ const STEPS: {
     icon: MessageCircleIcon,
     heading: "How can people reach you?",
     description:
-      "Choose at least one. A contact detail is only shown on your listing if you tick its consent box.",
-    tip: "Website messaging keeps your number and email private.",
-    fields: ["contacts"],
+      "Choose messaging, email or both. A phone number is optional, and stays hidden unless you display it.",
+    tip: "Website messaging keeps your contact details private.",
+    fields: ["contacts", "phone", "showPhone"],
   },
   {
     title: "Review",
@@ -170,6 +154,8 @@ function validFiller(earliest: string): Record<string, unknown> {
     description: "",
     routeNotes: "",
     contacts: { ...emptyContacts, messaging: { enabled: true, value: "", consent: true } },
+    phone: "",
+    showPhone: false,
     acceptTerms: true,
   };
 }
@@ -188,8 +174,6 @@ export function ListingForm({
   initialCities,
   coreLocked = false,
   feeConfig = null,
-  verifiedPhones = [],
-  phoneVerificationAvailable = true,
   freeUntilLabel = null,
 }: {
   mode: "create" | "edit";
@@ -202,17 +186,12 @@ export function ListingForm({
   coreLocked?: boolean;
   /** Active fee rules, for the live fee preview. */
   feeConfig?: FeeConfig | null;
-  /** Numbers (E.164) this member has already verified by SMS code. */
-  verifiedPhones?: string[];
-  /** False when new numbers can't be verified (production without Twilio). */
-  phoneVerificationAvailable?: boolean;
   /** Free launch period end, e.g. "18 December 2026 at 00:00 UTC". Null once fees apply. */
   freeUntilLabel?: string | null;
 }) {
   const uid = useId();
   const router = useRouter();
   const topRef = useRef<HTMLDivElement>(null);
-  const [verified, setVerified] = useState(() => new Set(verifiedPhones));
   const [formError, setFormError] = useState<string>();
   const [pending, startTransition] = useAction(setFormError);
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -240,6 +219,8 @@ export function ListingForm({
     description: initial?.description ?? "",
     routeNotes: initial?.routeNotes ?? "",
     contacts: initial?.contacts ?? emptyContacts,
+    phone: initial?.phone ?? "",
+    showPhone: initial?.showPhone ?? false,
     acceptTerms: false,
   }));
   const [originCity, setOriginCity] = useState<CityOption | null>(initialCities?.origin ?? null);
@@ -277,12 +258,23 @@ export function ListingForm({
   const arrivalBeforeDeparture = Boolean(
     values.departureDate && values.arrivalDate && values.arrivalDate < values.departureDate,
   );
-  const setContact = (method: ContactMethod, patch: Partial<FormValues["contacts"]["email"]>) => {
+  const setContact = (
+    method: keyof FormValues["contacts"],
+    patch: Partial<FormValues["contacts"]["email"]>,
+  ) => {
     setValues((v) => ({
       ...v,
       contacts: { ...v.contacts, [method]: { ...v.contacts[method], ...patch } },
     }));
     clearError("contacts", ...Object.keys(patch).map((k) => `contacts.${method}.${k}`));
+  };
+  const setPhone = (patch: Partial<Pick<FormValues, "phone" | "showPhone">>) => {
+    setValues((v) => {
+      const next = { ...v, ...patch };
+      // Without a number there's nothing to display.
+      return { ...next, showPhone: Boolean(next.phone?.trim() && next.showPhone) };
+    });
+    clearError("phone", "contacts");
   };
   const chooseOrigin = (city: CityOption | null) => {
     setOriginCity(city);
@@ -419,8 +411,10 @@ export function ListingForm({
     kg <= LISTING_LIMITS.maxCapacityKg;
   const money = (minor: number) =>
     selectedCurrency ? formatMoney(minor, selectedCurrency.code, selectedCurrency.minorUnits) : "";
-  const activeContacts = (["whatsapp", "email", "phone", "messaging"] as const).filter(
-    (m) => values.contacts[m].enabled,
+  const hasPhone = Boolean(values.phone?.trim());
+  /** What people will see on the listing. */
+  const activeContacts = CONTACT_METHODS.filter((m) =>
+    m === "phone" ? hasPhone && values.showPhone : values.contacts[m].enabled,
   );
   const preview: TripPreviewData = {
     from: originCity?.name,
@@ -736,57 +730,40 @@ export function ListingForm({
                   {errors.contacts}
                 </p>
               )}
-              {(["whatsapp", "email", "phone"] as const).map((method) => {
-                const entry = values.contacts[method];
-                return (
-                  <ContactTile key={method} method={method} enabled={entry.enabled}>
+              <ContactTile method="email" enabled={values.contacts.email.enabled}>
+                <Checkbox
+                  checked={values.contacts.email.enabled}
+                  onChange={(checked) =>
+                    setContact(
+                      "email",
+                      checked ? { enabled: true } : { enabled: false, consent: false },
+                    )
+                  }
+                >
+                  <span className="font-medium text-navy">{CONTACT_METHOD_LABELS.email}</span>
+                </Checkbox>
+                {values.contacts.email.enabled && (
+                  <div className="mt-3 space-y-3 pl-7">
+                    <FormField
+                      label="Email address"
+                      type="email"
+                      autoComplete="email"
+                      value={values.contacts.email.value}
+                      onChange={(e) => setContact("email", { value: e.target.value })}
+                      error={errors["contacts.email.value"]}
+                      hint="The address people can email you at"
+                    />
                     <Checkbox
-                      checked={entry.enabled}
-                      onChange={(checked) =>
-                        setContact(
-                          method,
-                          checked ? { enabled: true } : { enabled: false, consent: false },
-                        )
-                      }
+                      checked={values.contacts.email.consent}
+                      onChange={(checked) => setContact("email", { consent: checked })}
+                      error={errors["contacts.email.consent"]}
                     >
-                      <span className="font-medium text-navy">{CONTACT_METHOD_LABELS[method]}</span>
+                      I agree to show my email address on my public listing, where anyone viewing it
+                      can see it.
                     </Checkbox>
-                    {entry.enabled && (
-                      <div className="mt-3 space-y-3 pl-7">
-                        <FormField
-                          label={method === "email" ? "Email address" : "Phone number"}
-                          type={method === "email" ? "email" : "tel"}
-                          autoComplete={method === "email" ? "email" : "tel"}
-                          value={entry.value}
-                          onChange={(e) => setContact(method, { value: e.target.value })}
-                          error={errors[`contacts.${method}.value`]}
-                          hint={CONTACT_HINTS[method]}
-                        />
-                        {method !== "email" &&
-                          (normalisePhone(entry.value ?? "") || !phoneVerificationAvailable) && (
-                            <PhoneVerify
-                              phone={entry.value ?? ""}
-                              available={phoneVerificationAvailable}
-                              verified={verified.has(normalisePhone(entry.value ?? "") ?? "")}
-                              onVerified={(e164) => {
-                                setVerified((v) => new Set(v).add(e164));
-                                clearError("contacts.whatsapp.value", "contacts.phone.value");
-                              }}
-                            />
-                          )}
-                        <Checkbox
-                          checked={entry.consent}
-                          onChange={(checked) => setContact(method, { consent: checked })}
-                          error={errors[`contacts.${method}.consent`]}
-                        >
-                          I agree to show my {CONSENT_NOUN[method]} on my public listing, where
-                          anyone viewing it can see it.
-                        </Checkbox>
-                      </div>
-                    )}
-                  </ContactTile>
-                );
-              })}
+                  </div>
+                )}
+              </ContactTile>
               <ContactTile
                 method="messaging"
                 enabled={values.contacts.messaging.enabled}
@@ -803,8 +780,8 @@ export function ListingForm({
                 >
                   <span className="font-medium text-navy">{CONTACT_METHOD_LABELS.messaging}</span>
                   <span className="block text-sm text-muted-foreground">
-                    Signed-in members message you on PassengerParcel without seeing your number or
-                    email. You can block or report anyone.
+                    Signed-in members message you on PassengerParcel without seeing your contact
+                    details. You can block or report anyone.
                   </span>
                 </Checkbox>
                 {values.contacts.messaging.enabled && (
@@ -819,6 +796,33 @@ export function ListingForm({
                     </Checkbox>
                   </div>
                 )}
+              </ContactTile>
+              <ContactTile method="phone" enabled={Boolean(values.showPhone)}>
+                <div className="space-y-3">
+                  <FormField
+                    label="Phone Number (Optional)"
+                    type="tel"
+                    autoComplete="tel"
+                    value={values.phone}
+                    onChange={(e) => setPhone({ phone: e.target.value })}
+                    error={errors.phone}
+                    hint="With country code, e.g. +44 7911 123456"
+                  />
+                  <Checkbox
+                    checked={Boolean(values.showPhone)}
+                    disabled={!hasPhone}
+                    onChange={(checked) => setPhone({ showPhone: checked })}
+                  >
+                    <span className="font-medium text-navy">
+                      Display my phone number on this listing
+                    </span>
+                    <span className="block text-sm text-muted-foreground">
+                      {values.showPhone
+                        ? "Anyone viewing your listing can see it."
+                        : "Off: only you can see your number."}
+                    </span>
+                  </Checkbox>
+                </div>
               </ContactTile>
             </div>
 
@@ -863,6 +867,11 @@ export function ListingForm({
                   {activeContacts.length > 0
                     ? activeContacts.map((m) => CONTACT_METHOD_LABELS[m]).join(", ")
                     : "Not set"}
+                  {hasPhone && !values.showPhone && (
+                    <span className="block text-muted-foreground">
+                      Phone number saved, not displayed
+                    </span>
+                  )}
                 </ReviewRow>
               </dl>
               {feeNote}
@@ -1493,11 +1502,13 @@ function Checkbox({
   checked,
   onChange,
   error,
+  disabled,
   children,
 }: {
   checked: boolean;
   onChange: (checked: boolean) => void;
   error?: string;
+  disabled?: boolean;
   children: ReactNode;
 }) {
   const id = useId();
@@ -1508,10 +1519,11 @@ function Checkbox({
           id={id}
           type="checkbox"
           checked={checked}
+          disabled={disabled}
           onChange={(e) => onChange(e.target.checked)}
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? `${id}-error` : undefined}
-          className="mt-0.5 size-4 shrink-0 cursor-pointer accent-navy"
+          className="mt-0.5 size-4 shrink-0 cursor-pointer accent-navy disabled:cursor-not-allowed"
         />
         <label htmlFor={id} className="cursor-pointer text-sm leading-6">
           {children}

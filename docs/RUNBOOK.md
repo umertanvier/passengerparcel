@@ -80,12 +80,6 @@ fixes it forward; don't edit an applied migration file.
 3. If the listing was held for review, approve or reject it in Admin →
    Review & reports (rejecting refunds the fee).
 
-### Phone codes not arriving
-
-Twilio console → Verify → Logs. Blocked country or fraud-guard blocks are
-the usual causes. The app limits codes per user, per number and per hour
-(see `PHONE_LIMITS`), so a user who retried many times must wait.
-
 ### Listings not expiring
 
 Run the expiry job by hand:

@@ -46,8 +46,8 @@ export default function SafetyPage() {
           <h2>Before you agree to anything</h2>
           <ul>
             <li>
-              Verification of an email address or phone number doesn’t confirm someone’s identity or
-              guarantee their honesty.
+              A confirmed email address doesn’t confirm someone’s identity or guarantee their
+              honesty.
             </li>
             <li>Keep your own written record of what you discuss and agree.</li>
             <li>

@@ -1,14 +1,7 @@
-import {
-  MailIcon,
-  MessageCircleIcon,
-  MessagesSquareIcon,
-  PhoneIcon,
-  type LucideIcon,
-} from "lucide-react";
+import { MailIcon, MessagesSquareIcon, PhoneIcon, type LucideIcon } from "lucide-react";
 import { CONTACT_METHOD_LABELS, type ContactMethod } from "@/lib/listing-rules";
 
 export const CONTACT_ICONS: Record<ContactMethod, LucideIcon> = {
-  whatsapp: MessageCircleIcon,
   phone: PhoneIcon,
   email: MailIcon,
   messaging: MessagesSquareIcon,

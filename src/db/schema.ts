@@ -169,6 +169,12 @@ export const listing = pgTable(
     airlineName: text("airline_name"),
     description: text("description"),
     routeNotes: text("route_notes"),
+    /**
+     * AES-256-GCM encrypted phone number the owner chose NOT to display. Kept
+     * here, not in listing_contact, so code that reads public contacts can't
+     * return it. Only the owner's edit form reads it.
+     */
+    privatePhoneEncrypted: text("private_phone_encrypted"),
 
     status: listingStatus("status").notNull().default("draft"),
     termsAcceptedAt: timestamp("terms_accepted_at", { withTimezone: true }).notNull(),
@@ -197,12 +203,13 @@ export const listing = pgTable(
   ],
 );
 
+/** "whatsapp" is no longer used (a number is now just "phone"), but Postgres can't drop an enum value. */
 export const contactMethod = pgEnum("contact_method", ["whatsapp", "email", "phone", "messaging"]);
 
 /**
  * Contact details are stored apart from the public listing, encrypted at
- * rest, and only shown for methods the publisher explicitly consented to
- * (spec §4.4, §12.5).
+ * rest, and only exist for methods the publisher chose to show (spec §4.4,
+ * §12.5). A phone number kept hidden is in listing.privatePhoneEncrypted.
  */
 export const listingContact = pgTable(
   "listing_contact",
@@ -214,7 +221,7 @@ export const listingContact = pgTable(
     method: contactMethod("method").notNull(),
     /** AES-256-GCM encrypted phone number or email. Null for website messaging. */
     valueEncrypted: text("value_encrypted"),
-    /** When the publisher proved by SMS code that they own this number (M9). */
+    /** No longer used: numbers aren't verified. Dropped in a later migration. */
     verifiedAt: timestamp("verified_at", { withTimezone: true }),
     consentedAt: timestamp("consented_at", { withTimezone: true }).notNull(),
     consentVersion: text("consent_version").notNull(),
@@ -683,10 +690,10 @@ export const helpFeedback = pgTable(
 );
 
 /* ------------------------------------------------------------------ */
-/* Phone verification (PLAN.md decision 5)                              */
+/* Unused: phone verification was removed. Both tables are empty and are */
+/* dropped in a later migration, once no running version reads them.    */
 /* ------------------------------------------------------------------ */
 
-/** A phone number a user proved they own with an SMS code. */
 export const verifiedPhone = pgTable(
   "verified_phone",
   {
@@ -703,7 +710,6 @@ export const verifiedPhone = pgTable(
   (t) => [uniqueIndex("verified_phone_user_idx").on(t.userId, t.phoneHash)],
 );
 
-/** Each code sent, for rate limits and wrong-code counting. The provider keeps the code itself. */
 export const phoneOtp = pgTable(
   "phone_otp",
   {

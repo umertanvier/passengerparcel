@@ -406,7 +406,7 @@ function SafetySection() {
       <SectionHeading
         eyebrow="Safety & responsible use"
         title="Travel responsibly"
-        description="Email and phone verification don’t guarantee anyone’s safety. Use your judgement and read our guidelines."
+        description="A confirmed email address doesn’t guarantee anyone’s safety. Use your judgement and read our guidelines."
         align="center"
       />
       <div className="mt-12 grid gap-6 md:grid-cols-3">
