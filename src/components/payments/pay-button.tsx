@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
+import { useAction } from "@/lib/use-action";
 import { LoaderIcon, LockIcon, SendIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { publishFreeAction, startCheckoutAction } from "@/app/dashboard/listings/[id]/pay/actions";
@@ -15,8 +16,8 @@ export function PayButton({
   /** Free launch period: publishes straight away instead of opening a checkout. */
   free?: boolean;
 }) {
-  const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string>();
+  const [pending, startTransition] = useAction(setError);
   return (
     <div className="space-y-3">
       <Button

@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
+import { useAction } from "@/lib/use-action";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { BellIcon, BellOffIcon, LoaderIcon } from "lucide-react";
@@ -33,10 +34,10 @@ const inputClass =
 
 export function AlertCard({ alert, currencies }: { alert: AlertCardData; currencies: string[] }) {
   const router = useRouter();
-  const [pending, startTransition] = useTransition();
   const [editing, setEditing] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [error, setError] = useState<string>();
+  const [pending, startTransition] = useAction(setError);
 
   function run(action: () => Promise<{ ok: boolean; formError?: string }>, after?: () => void) {
     setError(undefined);

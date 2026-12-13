@@ -1,6 +1,7 @@
 "use client";
 
-import { useRef, useState, useTransition } from "react";
+import { useRef, useState } from "react";
+import { useAction } from "@/lib/use-action";
 import { useRouter } from "next/navigation";
 import { BanIcon, FlagIcon, LoaderIcon, SendIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -20,7 +21,7 @@ const fieldClass =
 export function Composer({ conversationId }: { conversationId: string }) {
   const [body, setBody] = useState("");
   const [error, setError] = useState<string>();
-  const [pending, start] = useTransition();
+  const [pending, start] = useAction(setError);
   const ref = useRef<HTMLTextAreaElement>(null);
 
   function send(e: React.FormEvent) {
@@ -98,7 +99,7 @@ export function ConversationTools({
   const [alsoBlock, setAlsoBlock] = useState(true);
   const [error, setError] = useState<string>();
   const [done, setDone] = useState<string>();
-  const [pending, start] = useTransition();
+  const [pending, start] = useAction(setError);
 
   function run(fn: () => Promise<{ ok: boolean; error?: string }>, message: string) {
     setError(undefined);
@@ -239,24 +240,34 @@ export function ConversationTools({
 
 export function UnblockButton({ userId, name }: { userId: string; name: string }) {
   const router = useRouter();
-  const [pending, start] = useTransition();
+  const [error, setError] = useState<string>();
+  const [pending, start] = useAction(setError);
   return (
-    <Button
-      type="button"
-      variant="outline"
-      size="sm"
-      className="rounded-lg"
-      disabled={pending}
-      aria-label={`Unblock ${name}`}
-      onClick={() =>
-        start(async () => {
-          await unblockAction(userId);
-          router.refresh();
-        })
-      }
-    >
-      {pending && <LoaderIcon className="size-4 animate-spin" aria-hidden="true" />}
-      Unblock
-    </Button>
+    <>
+      <Button
+        type="button"
+        variant="outline"
+        size="sm"
+        className="rounded-lg"
+        disabled={pending}
+        aria-label={`Unblock ${name}`}
+        onClick={() => {
+          setError(undefined);
+          start(async () => {
+            const res = await unblockAction(userId);
+            if (!res.ok) return setError(res.error);
+            router.refresh();
+          });
+        }}
+      >
+        {pending && <LoaderIcon className="size-4 animate-spin" aria-hidden="true" />}
+        Unblock
+      </Button>
+      {error && (
+        <span role="alert" className="text-sm font-medium text-destructive">
+          {error}
+        </span>
+      )}
+    </>
   );
 }

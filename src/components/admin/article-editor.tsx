@@ -1,6 +1,7 @@
 "use client";
 
-import { useId, useState, useTransition } from "react";
+import { useId, useState } from "react";
+import { useAction } from "@/lib/use-action";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import type { SaveResult } from "@/app/admin/help/actions";
@@ -28,8 +29,8 @@ export function ArticleEditor({
 }) {
   const id = useId();
   const router = useRouter();
-  const [pending, start] = useTransition();
   const [result, setResult] = useState<SaveResult | null>(null);
+  const [pending, start] = useAction((formError) => setResult({ ok: false, formError }));
   const [title, setTitle] = useState(initial?.title ?? "");
   const [slug, setSlug] = useState(initial?.slug ?? "");
   const [slugEdited, setSlugEdited] = useState(Boolean(initial));

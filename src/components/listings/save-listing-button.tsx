@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useAction } from "@/lib/use-action";
 import Link from "next/link";
 import { StarIcon } from "lucide-react";
 import { setListingSavedAction } from "@/app/listings/saved-actions";
@@ -29,7 +30,6 @@ export function SaveListingButton({
   const [saved, setSaved] = useState(state.signedIn ? state.saved : false);
   const [justSaved, setJustSaved] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
-  const [pending, start] = useTransition();
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
 
@@ -41,6 +41,12 @@ export function SaveListingButton({
       setJustSaved(false);
     }, 2200);
   };
+
+  const [pending, start] = useAction((text) => {
+    setSaved((v) => !v);
+    setJustSaved(false);
+    flash(text);
+  });
 
   const label = saved ? "Saved" : "Save";
   const tip = message ?? (saved ? "Saved to your list" : "Save for later");

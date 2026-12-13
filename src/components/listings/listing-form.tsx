@@ -1,6 +1,7 @@
 "use client";
 
-import { useId, useMemo, useRef, useState, useTransition, type ReactNode } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
+import { useAction } from "@/lib/use-action";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -212,8 +213,8 @@ export function ListingForm({
   const router = useRouter();
   const topRef = useRef<HTMLDivElement>(null);
   const [verified, setVerified] = useState(() => new Set(verifiedPhones));
-  const [pending, startTransition] = useTransition();
   const [formError, setFormError] = useState<string>();
+  const [pending, startTransition] = useAction(setFormError);
   const [errors, setErrors] = useState<Record<string, string>>({});
   // The journey: the step on screen, and the furthest step reached. When
   // editing, every step is already filled in, so all of them are open.
@@ -245,6 +246,16 @@ export function ListingForm({
   const [destinationCity, setDestinationCity] = useState<CityOption | null>(
     initialCities?.destination ?? null,
   );
+
+  // Refreshing or closing the tab would lose the form, so the browser asks first.
+  const [startValues] = useState(values);
+  const unsaved = values !== startValues;
+  useEffect(() => {
+    if (!unsaved) return;
+    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [unsaved]);
 
   /** Clears the error for a field as soon as the user changes it. */
   const clearError = (...keys: string[]) =>

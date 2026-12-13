@@ -437,6 +437,20 @@ describe("website messaging", () => {
     expect(c.listingLabel).toBe("London → Lagos, 1 Feb 2027");
   });
 
+  it("stores a message once when Send is pressed twice at the same moment", async () => {
+    const enquiry = { userId: "bob", listingId: live, body: "Hi!" };
+    const results = await Promise.all([
+      startConversation(conn.db, enquiry, NOW),
+      startConversation(conn.db, enquiry, NOW),
+    ]);
+    expect(results.every((r) => r.ok)).toBe(true);
+    expect(await conn.db.select().from(conversation)).toHaveLength(1);
+    expect(await conn.db.select().from(message)).toHaveLength(1);
+    // The same words sent again later are a new message.
+    expect(await startConversation(conn.db, enquiry, later(60))).toMatchObject({ ok: true });
+    expect(await conn.db.select().from(message)).toHaveLength(2);
+  });
+
   it("refuses messages that can't or shouldn't be sent", async () => {
     const own = await startConversation(
       conn.db,

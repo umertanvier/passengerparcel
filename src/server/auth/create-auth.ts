@@ -13,6 +13,7 @@ import {
   resetPasswordEmail,
   verificationEmail,
 } from "@/server/email/templates";
+import { IP_HEADERS } from "@/server/privacy";
 import { ac, roles } from "./permissions";
 
 export type CreateAuthOptions = {
@@ -152,7 +153,7 @@ export function createAuth(opts: CreateAuthOptions) {
 
     advanced: {
       useSecureCookies: opts.baseURL.startsWith("https://"),
-      ipAddress: { ipAddressHeaders: ["cf-connecting-ip", "x-forwarded-for"] },
+      ipAddress: { ipAddressHeaders: IP_HEADERS },
     },
 
     plugins: [

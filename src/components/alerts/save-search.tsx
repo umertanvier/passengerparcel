@@ -1,6 +1,7 @@
 "use client";
 
-import { useId, useState, useSyncExternalStore, useTransition } from "react";
+import { useId, useState, useSyncExternalStore } from "react";
+import { useAction } from "@/lib/use-action";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { BellPlusIcon, CheckCircle2Icon, LoaderIcon } from "lucide-react";
@@ -30,7 +31,7 @@ export function SaveSearch({
   const [openState, setOpen] = useState<boolean | null>(null);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string>();
-  const [pending, startTransition] = useTransition();
+  const [pending, startTransition] = useAction(setError);
   const [name, setName] = useState(defaultName);
   const [frequency, setFrequency] = useState<"instant" | "daily">("instant");
   const [flex, setFlex] = useState(false);

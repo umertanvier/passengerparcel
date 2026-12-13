@@ -27,7 +27,7 @@ export default function DashboardPage({ searchParams }: PageProps<"/dashboard">)
 
 async function Overview({ searchParams }: Pick<PageProps<"/dashboard">, "searchParams">) {
   const user = await requireUser("/dashboard");
-  const [{ welcome }, phones] = await Promise.all([
+  const [{ welcome, error: linkError }, phones] = await Promise.all([
     searchParams,
     listVerifiedPhones(getListingDeps(), user.id),
   ]);
@@ -37,6 +37,7 @@ async function Overview({ searchParams }: Pick<PageProps<"/dashboard">, "searchP
   return (
     <div className="space-y-8">
       {welcome === "1" &&
+        !linkError &&
         (user.emailVerified ? (
           <FormAlert tone="success">Your email is confirmed. Welcome to PassengerParcel!</FormAlert>
         ) : (

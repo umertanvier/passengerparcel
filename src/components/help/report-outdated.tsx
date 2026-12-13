@@ -1,6 +1,7 @@
 "use client";
 
-import { useId, useState, useTransition } from "react";
+import { useId, useState } from "react";
+import { useAction } from "@/lib/use-action";
 import { RefreshCcwIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { reportOutdatedAction, type FeedbackResult } from "@/app/help/actions";
@@ -27,8 +28,8 @@ export function ReportOutdated({
 }) {
   const id = useId();
   const [open, setOpen] = useState(false);
-  const [pending, start] = useTransition();
   const [result, setResult] = useState<FeedbackResult | null>(null);
+  const [pending, start] = useAction((formError) => setResult({ ok: false, formError }));
   const errors = result && !result.ok ? result : null;
 
   if (result?.ok) {

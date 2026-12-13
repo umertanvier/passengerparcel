@@ -6,6 +6,7 @@ import {
   count,
   desc,
   eq,
+  gte,
   ilike,
   inArray,
   notInArray,
@@ -22,6 +23,7 @@ import {
   verifiedPhone,
   listingEvent,
   routeRule,
+  user,
 } from "@/db/schema";
 import {
   AVAILABLE_CONTACT_METHODS,
@@ -268,6 +270,9 @@ function coreFieldsOf(row: {
 // Create / update
 // ---------------------------------------------------------------------------
 
+/** How long an identical new listing counts as the same save. */
+const REPEAT_SAVE_MS = 60_000;
+
 export async function createListing(
   deps: ListingDeps,
   userId: string,
@@ -276,21 +281,48 @@ export async function createListing(
 ): Promise<ActionResult<{ id: string }>> {
   const { db, cipher } = deps;
 
-  const [{ value: open }] = await db
-    .select({ value: count() })
-    .from(listing)
-    .where(and(eq(listing.publisherId, userId), notInArray(listing.status, [...ENDED_STATUSES])));
-  if (open >= LISTING_LIMITS.maxOpenListingsPerUser) {
-    return fail(
-      `You can have up to ${LISTING_LIMITS.maxOpenListingsPerUser} open listings. Remove or wait for older ones to end.`,
-    );
-  }
-
   const prepared = await prepare(deps, userId, raw, now);
   if (!prepared.ok) return prepared;
   const { data, pricePerKgMinor, originCityName, destinationCityName, contacts } = prepared.value;
 
-  const id = await db.transaction(async (tx) => {
+  return db.transaction(async (tx) => {
+    // One save at a time per person, so the checks below can't be raced.
+    await tx.select({ id: user.id }).from(user).where(eq(user.id, userId)).for("no key update");
+
+    // The same trip saved again moments later is a double click or a retry
+    // after a lost connection: return the listing that was already created.
+    const [repeat] = await tx
+      .select({ id: listing.id })
+      .from(listing)
+      .where(
+        and(
+          eq(listing.publisherId, userId),
+          eq(listing.status, "pending_payment"),
+          gte(listing.createdAt, new Date(now.getTime() - REPEAT_SAVE_MS)),
+          eq(listing.originCityId, data.originCityId),
+          eq(listing.destinationCityId, data.destinationCityId),
+          eq(listing.departureDate, data.departureDate),
+          eq(listing.enquiryDeadline, data.enquiryDeadline),
+          eq(listing.capacityKg, data.capacityKg),
+          eq(listing.pricePerKgMinor, pricePerKgMinor),
+          eq(listing.currencyCode, data.currencyCode),
+          sql`${listing.airlineName} is not distinct from ${data.airlineName ?? null}`,
+          sql`${listing.description} is not distinct from ${data.description ?? null}`,
+        ),
+      )
+      .limit(1);
+    if (repeat) return { ok: true as const, data: { id: repeat.id } };
+
+    const [{ value: open }] = await tx
+      .select({ value: count() })
+      .from(listing)
+      .where(and(eq(listing.publisherId, userId), notInArray(listing.status, [...ENDED_STATUSES])));
+    if (open >= LISTING_LIMITS.maxOpenListingsPerUser) {
+      return fail(
+        `You can have up to ${LISTING_LIMITS.maxOpenListingsPerUser} open listings. Remove or wait for older ones to end.`,
+      );
+    }
+
     const [row] = await tx
       .insert(listing)
       .values({
@@ -340,10 +372,8 @@ export async function createListing(
       toStatus: "pending_payment",
       reason: "created",
     });
-    return row.id;
+    return { ok: true as const, data: { id: row.id } };
   });
-
-  return { ok: true, data: { id } };
 }
 
 export async function updateListing(

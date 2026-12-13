@@ -1,6 +1,7 @@
 "use client";
 
-import { useId, useState, useTransition, type ReactNode } from "react";
+import { useId, useState, type ReactNode } from "react";
+import { useAction } from "@/lib/use-action";
 import { Button } from "@/components/ui/button";
 import type { SaveResult } from "@/app/admin/help/actions";
 import {
@@ -77,8 +78,8 @@ function Field({
 export function HelpEntryForm(props: Props) {
   const id = useId();
   const [open, setOpen] = useState(false);
-  const [pending, start] = useTransition();
   const [result, setResult] = useState<SaveResult | null>(null);
+  const [pending, start] = useAction((formError) => setResult({ ok: false, formError }));
   const errors = result && !result.ok ? result : null;
   const err = (k: string) => errors?.fieldErrors?.[k];
   const published = props.initial?.status === "published";

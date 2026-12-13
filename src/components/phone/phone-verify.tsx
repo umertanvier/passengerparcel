@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
+import { useAction } from "@/lib/use-action";
 import { BadgeCheckIcon, InfoIcon, LoaderIcon, MessageSquareTextIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { confirmPhoneCodeAction, sendPhoneCodeAction } from "@/app/dashboard/phone-actions";
@@ -26,7 +27,7 @@ export function PhoneVerify({
   const [code, setCode] = useState("");
   const [error, setError] = useState<string>();
   const [info, setInfo] = useState<string>();
-  const [pending, start] = useTransition();
+  const [pending, start] = useAction(setError);
 
   if (verified) {
     return (

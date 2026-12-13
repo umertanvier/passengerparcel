@@ -155,7 +155,9 @@ function ListingList({ listings, free }: { listings: MyListing[]; free: boolean 
                 STATUS_TONE[l.status],
               )}
             >
-              {STATUS_LABELS[l.status]}
+              {free && l.status === "pending_payment"
+                ? "Not published yet"
+                : STATUS_LABELS[l.status]}
             </span>
           </div>
           <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-3">

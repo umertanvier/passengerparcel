@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
+import { useAction } from "@/lib/use-action";
 import { BadgeCheckIcon, LoaderIcon, PlusIcon, Trash2Icon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { PhoneVerificationUnavailable, PhoneVerify } from "@/components/phone/phone-verify";
@@ -22,9 +23,14 @@ export function VerifiedPhones({
   const [adding, setAdding] = useState(false);
   const [value, setValue] = useState("");
   const [removing, setRemoving] = useState<string | null>(null);
-  const [, start] = useTransition();
+  const [error, setError] = useState<string>();
+  const [, start] = useAction((message) => {
+    setRemoving(null);
+    setError(message);
+  });
 
   function remove(id: string) {
+    setError(undefined);
     setRemoving(id);
     start(async () => {
       await removePhoneAction(id);
@@ -62,6 +68,11 @@ export function VerifiedPhones({
             </li>
           ))}
         </ul>
+      )}
+      {error && (
+        <p role="alert" className="text-sm font-medium text-destructive">
+          {error}
+        </p>
       )}
       {!canVerify ? (
         <PhoneVerificationUnavailable />

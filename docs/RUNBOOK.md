@@ -35,7 +35,7 @@ the repository.
 1. Pause writes if the damage is ongoing: Vercel → Settings → Deployment
    Protection, or promote a maintenance deployment.
 2. In Neon, create a branch **from a time just before the incident**
-   (Branches → Create → point in time). Don't restore over `main` yet.
+   (Branches → Create → point in time). Don't restore over `production` yet.
 3. Check the branch: connect with `psql` and confirm the data looks right.
 4. Either point `DATABASE_URL` at the restored branch and redeploy, or copy
    only the damaged rows back. Restoring the whole database loses everything

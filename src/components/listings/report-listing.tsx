@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useId, useState, useTransition } from "react";
+import { useEffect, useId, useState } from "react";
+import { useAction } from "@/lib/use-action";
 import { CircleCheckIcon, FlagIcon, ShieldIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { reportListingAction, type ReportResult } from "@/app/listings/[slug]/actions";
@@ -21,8 +22,8 @@ const field =
 export function ReportListing({ listingId, signedIn }: { listingId: string; signedIn: boolean }) {
   const id = useId();
   const [open, setOpen] = useState(false);
-  const [pending, start] = useTransition();
   const [result, setResult] = useState<ReportResult | null>(null);
+  const [pending, start] = useAction((formError) => setResult({ ok: false, formError }));
   const errors = result && !result.ok ? result : null;
 
   // The "Report this listing" link near the contact box jumps here and opens the form.

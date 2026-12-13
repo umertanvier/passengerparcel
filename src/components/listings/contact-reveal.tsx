@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
+import { useAction } from "@/lib/use-action";
 import { ExternalLinkIcon, EyeIcon, LoaderIcon, ShieldCheckIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Turnstile, turnstileEnabled } from "@/components/auth/turnstile";
@@ -29,7 +30,7 @@ export function ContactReveal({
   const [error, setError] = useState<string>();
   const [token, setToken] = useState<string | null>(null);
   const [resetKey, setResetKey] = useState(0);
-  const [pending, startTransition] = useTransition();
+  const [pending, startTransition] = useAction(setError);
 
   function reveal() {
     setError(undefined);

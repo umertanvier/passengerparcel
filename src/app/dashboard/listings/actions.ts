@@ -12,7 +12,8 @@ import {
 
 const signedOut = {
   ok: false,
-  formError: "Your session has ended. Please sign in again.",
+  formError:
+    "You’ve been signed out. Sign in again in another tab, then come back here and press the button again. What you typed is still here.",
 } as const;
 
 export async function createListingAction(input: unknown): Promise<ActionResult<{ id: string }>> {

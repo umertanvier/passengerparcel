@@ -216,31 +216,49 @@ export async function createHelpFeedback(
   const target = await feedbackTarget(db, d);
   if (!target) return fail("We couldn’t find that information. Please refresh the page.");
 
-  const [recent] = await db
-    .select({ n: count() })
-    .from(helpFeedback)
-    .where(
-      and(
-        eq(helpFeedback.reporterHash, ctx.reporterHash),
-        gte(helpFeedback.createdAt, new Date(now.getTime() - DAY)),
-      ),
-    );
-  if (recent.n >= MAX_FEEDBACK_PER_DAY) {
-    return fail("You’ve sent a lot of reports today. Please try again tomorrow.");
-  }
+  return db.transaction(async (tx): Promise<ActionResult> => {
+    // One at a time per visitor, so a double click can't file the same report twice.
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${ctx.reporterHash}))`);
+    const [repeat] = await tx
+      .select({ id: helpFeedback.id })
+      .from(helpFeedback)
+      .where(
+        and(
+          eq(helpFeedback.reporterHash, ctx.reporterHash),
+          eq(helpFeedback.targetLabel, target.label),
+          eq(helpFeedback.message, d.message),
+          gte(helpFeedback.createdAt, new Date(now.getTime() - 60_000)),
+        ),
+      )
+      .limit(1);
+    if (repeat) return { ok: true };
 
-  await db.insert(helpFeedback).values({
-    targetType: d.targetType,
-    targetId: target.targetId,
-    countryCode: target.countryCode,
-    targetLabel: target.label,
-    message: d.message,
-    reporterId: ctx.reporterId ?? null,
-    reporterEmail: ctx.reporterId ? null : d.reporterEmail || null,
-    reporterHash: ctx.reporterHash,
-    createdAt: now,
+    const [recent] = await tx
+      .select({ n: count() })
+      .from(helpFeedback)
+      .where(
+        and(
+          eq(helpFeedback.reporterHash, ctx.reporterHash),
+          gte(helpFeedback.createdAt, new Date(now.getTime() - DAY)),
+        ),
+      );
+    if (recent.n >= MAX_FEEDBACK_PER_DAY) {
+      return fail("You’ve sent a lot of reports today. Please try again tomorrow.");
+    }
+
+    await tx.insert(helpFeedback).values({
+      targetType: d.targetType,
+      targetId: target.targetId,
+      countryCode: target.countryCode,
+      targetLabel: target.label,
+      message: d.message,
+      reporterId: ctx.reporterId ?? null,
+      reporterEmail: ctx.reporterId ? null : d.reporterEmail || null,
+      reporterHash: ctx.reporterHash,
+      createdAt: now,
+    });
+    return { ok: true };
   });
-  return { ok: true };
 }
 
 /* ------------------------------------------------------------------ */

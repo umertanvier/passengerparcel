@@ -7,11 +7,7 @@ import { createHash } from "node:crypto";
  * and counting unique searches.
  */
 export function visitorHash(secret: string, headers: Headers, now = new Date()) {
-  const ip =
-    headers.get("cf-connecting-ip") ??
-    headers.get("x-real-ip") ??
-    headers.get("x-forwarded-for")?.split(",")[0]?.trim() ??
-    "unknown";
+  const ip = clientIp(headers) ?? "unknown";
   const ua = headers.get("user-agent") ?? "";
   const day = now.toISOString().slice(0, 10);
   return createHash("sha256")
@@ -20,11 +16,18 @@ export function visitorHash(secret: string, headers: Headers, now = new Date()) 
     .slice(0, 32);
 }
 
+/**
+ * Headers that carry the visitor's address, most trusted first. Vercel sets
+ * both itself. `cf-connecting-ip` is deliberately not here: without
+ * Cloudflare in front, a visitor can send any value they like in it and look
+ * like someone new on every request, which would defeat the rate limits.
+ */
+export const IP_HEADERS = ["x-vercel-forwarded-for", "x-forwarded-for"];
+
 export function clientIp(headers: Headers) {
-  return (
-    headers.get("cf-connecting-ip") ??
-    headers.get("x-real-ip") ??
-    headers.get("x-forwarded-for")?.split(",")[0]?.trim() ??
-    undefined
-  );
+  for (const name of IP_HEADERS) {
+    const ip = headers.get(name)?.split(",")[0]?.trim();
+    if (ip) return ip;
+  }
+  return undefined;
 }

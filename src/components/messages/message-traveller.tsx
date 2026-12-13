@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
+import { useAction } from "@/lib/use-action";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { LoaderIcon, MessagesSquareIcon, SendIcon } from "lucide-react";
@@ -31,7 +32,7 @@ export function MessageTraveller({
   const router = useRouter();
   const [body, setBody] = useState("");
   const [error, setError] = useState<string>();
-  const [pending, start] = useTransition();
+  const [pending, start] = useAction(setError);
 
   function send(e: React.FormEvent) {
     e.preventDefault();

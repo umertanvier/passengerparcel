@@ -72,9 +72,6 @@ function Hero() {
         className="absolute inset-x-0 bottom-0 -z-10 h-40 bg-gradient-to-t from-navy-deep/80 to-transparent"
       />
       <div className="mx-auto max-w-7xl px-4 pt-20 pb-16 sm:px-6 sm:pt-28 sm:pb-24 lg:px-8">
-        <p className="mb-5 inline-flex items-center rounded-full border border-white/15 bg-white/5 px-3 py-1 text-xs font-medium tracking-wide text-sky backdrop-blur-sm">
-          Early preview · not yet open to the public
-        </p>
         <h1 className="max-w-3xl text-4xl leading-[1.05] font-extrabold sm:text-6xl lg:text-7xl">
           {brand.tagline}
         </h1>

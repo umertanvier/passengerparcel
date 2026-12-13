@@ -1,14 +1,15 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
+import { useAction } from "@/lib/use-action";
 import { Button } from "@/components/ui/button";
 import { deleteRiskRuleAction, setRiskRuleEnabledAction } from "@/app/admin/actions";
 
 /** Turn a risk rule on or off, or delete it (with a confirmation step). */
 export function RuleControls({ id, enabled }: { id: string; enabled: boolean }) {
-  const [pending, start] = useTransition();
   const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [pending, start] = useAction(setError);
   const run = (fn: () => ReturnType<typeof deleteRiskRuleAction>) =>
     start(async () => {
       const res = await fn();

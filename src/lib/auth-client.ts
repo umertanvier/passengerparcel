@@ -3,10 +3,19 @@
 import { createAuthClient } from "better-auth/react";
 import { adminClient } from "better-auth/client/plugins";
 import { ac, roles } from "@/server/auth/permissions";
+import { requestFailedMessage } from "@/lib/use-action";
 
 /** Browser-side auth client. Talks to /api/auth on the same origin. */
 export const authClient = createAuthClient({
   plugins: [adminClient({ ac, roles })],
+  fetchOptions: {
+    // A dropped connection becomes an ordinary error, so forms show a message
+    // instead of staying stuck on "Signing in…".
+    customFetchImpl: (input, init) =>
+      fetch(input, init).catch(() =>
+        Response.json({ code: "REQUEST_FAILED", message: requestFailedMessage() }, { status: 503 }),
+      ),
+  },
 });
 
 /** Turns Better Auth error codes into friendly messages. */
@@ -16,6 +25,8 @@ export function authErrorMessage(
   if (!error) return "Something went wrong. Please try again.";
   if (error.status === 429) return "Too many attempts. Please wait a few minutes and try again.";
   switch (error.code) {
+    case "REQUEST_FAILED":
+      return requestFailedMessage();
     case "INVALID_EMAIL_OR_PASSWORD":
       return "That email and password don’t match. Check them and try again.";
     case "EMAIL_NOT_VERIFIED":

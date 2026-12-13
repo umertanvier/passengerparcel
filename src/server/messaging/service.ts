@@ -75,12 +75,38 @@ export async function isBlockedBetween(db: Database, a: string, b: string) {
   return Boolean(row);
 }
 
+/** How long the same words from the same person count as one message sent twice. */
+const REPEAT_SEND_MS = 10_000;
+
 async function sentSince(db: Database, userId: string, since: Date) {
   const [{ n }] = await db
     .select({ n: count() })
     .from(message)
     .where(and(eq(message.senderId, userId), gte(message.createdAt, since)));
   return n;
+}
+
+/** A double click or a retry: these exact words were sent here moments ago. */
+async function isRepeat(
+  db: Pick<Database, "select">,
+  userId: string,
+  conversationId: string,
+  body: string,
+  now: Date,
+) {
+  const [row] = await db
+    .select({ id: message.id })
+    .from(message)
+    .where(
+      and(
+        eq(message.conversationId, conversationId),
+        eq(message.senderId, userId),
+        eq(message.body, body),
+        gte(message.createdAt, new Date(now.getTime() - REPEAT_SEND_MS)),
+      ),
+    )
+    .limit(1);
+  return Boolean(row);
 }
 
 // ---------------------------------------------------------------------------
@@ -196,12 +222,16 @@ export async function startConversation(
         enquirerReadAt: now,
         createdAt: now,
       })
+      .onConflictDoNothing({ target: [conversation.listingId, conversation.enquirerId] })
       .returning({ id: conversation.id });
+    if (!c) return null;
     await tx
       .insert(message)
       .values({ conversationId: c.id, senderId: args.userId, body: body.data, createdAt: now });
     return c.id;
   });
+  // The same person's other click got there first: carry on in that conversation.
+  if (!conversationId) return startConversation(db, args, now);
   return { ok: true, conversationId, recipientId: l.publisherId };
 }
 
@@ -254,6 +284,9 @@ export async function sendMessage(
   ) {
     return fail("You’ve sent a lot of messages in the last hour. Please wait a while.");
   }
+  if (await isRepeat(db, args.userId, p.c.id, body.data, now)) {
+    return { ok: true, recipientId: p.otherId! };
+  }
   const [{ mine }] = await db
     .select({ mine: count() })
     .from(message)
@@ -267,6 +300,13 @@ export async function sendMessage(
   }
 
   await db.transaction(async (tx) => {
+    // One at a time per conversation, so two identical sends can't both pass.
+    await tx
+      .select({ id: conversation.id })
+      .from(conversation)
+      .where(eq(conversation.id, p.c.id))
+      .for("update");
+    if (await isRepeat(tx, args.userId, p.c.id, body.data, now)) return;
     await tx
       .insert(message)
       .values({ conversationId: p.c.id, senderId: args.userId, body: body.data, createdAt: now });

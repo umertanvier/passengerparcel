@@ -17,7 +17,7 @@ production database.
 | ----------- | ------------- | -------------------------------------- | ----------------------------- |
 | Local       | `development` | PGlite folder (`.data/pglite`)         | none needed (dev stand-ins)   |
 | Preview     | `demo`        | Neon branch `preview` (copy, no users) | PayPal **sandbox** keys       |
-| Production  | `production`  | Neon `main` branch                     | live keys, all required below |
+| Production  | `production`  | Neon `production` branch               | live keys, all required below |
 
 `APP_ENV=production` turns on strict checks: the app refuses to start if a
 required setting is missing (see `src/env.ts`), demo data can't be seeded,

@@ -103,6 +103,21 @@ describe("createListing", () => {
     expect(events).toHaveLength(1);
   });
 
+  it("treats the same trip saved again moments later as one save", async () => {
+    const first = await createListing(deps, "alice", input(), NOW);
+    // Rows are stamped by the database clock, so pin this one to the test's clock.
+    await conn.db.update(listing).set({ createdAt: NOW });
+    const again = await createListing(deps, "alice", input(), new Date(NOW.getTime() + 5_000));
+    expect(again).toEqual(first);
+    expect(await conn.db.select().from(listing)).toHaveLength(1);
+
+    // A different trip, another person, or a later save is a new listing.
+    await createListing(deps, "alice", input({ capacityKg: "11" }), NOW);
+    await createListing(deps, "bob", input(), NOW);
+    await createListing(deps, "alice", input(), new Date(NOW.getTime() + 120_000));
+    expect(await conn.db.select().from(listing)).toHaveLength(4);
+  });
+
   it("stores contact details encrypted, separately from the listing", async () => {
     await createListing(deps, "alice", input(), NOW);
     const contacts = await conn.db.select().from(listingContact);

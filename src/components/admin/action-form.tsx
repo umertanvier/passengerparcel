@@ -1,6 +1,7 @@
 "use client";
 
-import { useId, useState, useTransition, type ReactNode } from "react";
+import { useId, useState, type ReactNode } from "react";
+import { useAction } from "@/lib/use-action";
 import { Button } from "@/components/ui/button";
 import type { StaffActionResult } from "@/app/admin/actions";
 import { showToast } from "./toaster";
@@ -38,8 +39,8 @@ export function ActionForm({
 }) {
   const id = useId();
   const [open, setOpen] = useState(false);
-  const [pending, start] = useTransition();
   const [result, setResult] = useState<StaffActionResult | null>(null);
+  const [pending, start] = useAction((formError) => setResult({ ok: false, formError }));
 
   const errors = result && !result.ok ? result : null;
   const reasonError = errors?.fieldErrors?.reason ?? errors?.fieldErrors?.note;

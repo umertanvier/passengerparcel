@@ -36,7 +36,7 @@ export function socialErrorMessage(code: string | null | undefined): string | nu
     case "access_denied":
       return "Sign-in was cancelled. You can try again, or use your email and password.";
     case "account_not_linked":
-      return "You already have a PassengerParcel account with that email. Sign in with your email and password, then connect Google or Facebook under Dashboard → Account security.";
+      return "You already have a PassengerParcel account with that email. Sign in the way you did before (password, Google or Facebook), then connect this one under Dashboard → Account security.";
     case "email_not_found":
       return "We couldn’t get an email address from that account. Allow access to your email when asked, or create an account with your email instead.";
     case "BANNED_USER":
