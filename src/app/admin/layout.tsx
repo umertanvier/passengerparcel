@@ -4,6 +4,7 @@ import { AdminNav, AdminNavLinks } from "@/components/admin/admin-nav";
 import { AdminToaster } from "@/components/admin/toaster";
 import { getCurrentUser } from "@/server/auth";
 import { getDb } from "@/db";
+import { badgeCount } from "@/server/badge-count";
 import { countTicketsByStatus } from "@/server/support/service";
 import { hasPermission, isStaff, type Permission } from "@/server/auth/permissions";
 import type { AdminNavItem } from "@/components/admin/admin-nav";
@@ -54,7 +55,9 @@ async function Sidebar() {
   const user = await getCurrentUser();
   if (!user || !isStaff(user.role)) return null;
   const staff = { id: user.id, email: user.email, role: user.role };
-  const { open } = await countTicketsByStatus(getDb(), staff);
+  const open = hasPermission(user.role, "support:manage")
+    ? await badgeCount(countTicketsByStatus(getDb(), staff).then((c) => c.open))
+    : 0;
   const items = PAGES.filter((p) => hasPermission(user.role, p.permission)).map(
     ({ href, label }) => ({
       href,
