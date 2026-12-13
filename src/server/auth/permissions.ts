@@ -9,7 +9,8 @@ import { adminAc, defaultStatements } from "better-auth/plugins/admin/access";
  *              but cannot change roles, impersonate or delete users
  * - content_reviewer: edits Travel Help (emergency numbers, links, articles)
  *              and handles "outdated information" reports (PLAN.md decision 10)
- * - admin:     everything
+ * - admin:     everything, including customer support tickets, which can hold
+ *              private documents and are deliberately admin only
  *
  * `listing` and `report` permissions are used from M7 onwards.
  */
@@ -19,6 +20,7 @@ export const statement = {
   report: ["review"],
   settings: ["manage"],
   help: ["edit"],
+  support: ["manage"],
 } as const;
 
 export const ac = createAccessControl(statement);
@@ -38,6 +40,7 @@ export const roles = {
     report: ["review"],
     settings: ["manage"],
     help: ["edit"],
+    support: ["manage"],
   }),
 };
 
@@ -61,7 +64,8 @@ export type Permission =
   | "user:ban"
   | "user:set-role"
   | "settings:manage"
-  | "help:edit";
+  | "help:edit"
+  | "support:manage";
 
 /** Server-side permission check for staff pages and actions. */
 export function hasPermission(role: string | null | undefined, permission: Permission) {

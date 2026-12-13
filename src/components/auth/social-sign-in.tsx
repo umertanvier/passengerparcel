@@ -93,7 +93,7 @@ export function SocialSignIn({
       <p className="text-center text-xs leading-5 text-muted-foreground">
         If you’re new, this creates your account. By continuing you agree to the{" "}
         <Link href="/legal/terms" className="font-medium text-navy underline underline-offset-4">
-          Terms of Service
+          Terms and Conditions
         </Link>{" "}
         and confirm you’ve read the{" "}
         <Link href="/legal/privacy" className="font-medium text-navy underline underline-offset-4">

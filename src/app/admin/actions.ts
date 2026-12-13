@@ -9,7 +9,9 @@ import {
   listCurrencies,
   setCountryEnabled,
   setRouteRule,
+  updateExchangeRate,
   updateFeeSettings,
+  updateLaunchTrial,
 } from "@/server/admin/settings";
 import { toMinorUnits } from "@/lib/listing-rules";
 import {
@@ -275,17 +277,6 @@ export async function updateFeesAction(fd: FormData): Promise<StaffActionResult>
     }
     rules[code] = { minMinor, maxMinor };
   }
-  const addCode = text(fd, "add_code").trim();
-  if (addCode) {
-    const units = minorUnits.get(addCode);
-    const minMinor = units === undefined ? null : toMinorUnits(text(fd, "add_min").trim(), units);
-    const maxMinor = units === undefined ? null : toMinorUnits(text(fd, "add_max").trim(), units);
-    if (minMinor === null || maxMinor === null) {
-      fieldErrors.add = `${addCode}: enter both the minimum and maximum fee.`;
-    } else {
-      rules[addCode] = { minMinor, maxMinor };
-    }
-  }
   if (Object.keys(fieldErrors).length) return { ok: false, fieldErrors };
   const res = await updateFeeSettings(getDb(), staff, {
     percentBp: Math.round(percent * 100),
@@ -296,6 +287,31 @@ export async function updateFeesAction(fd: FormData): Promise<StaffActionResult>
     res,
     res.ok ? `Saved as fee version ${res.data.version}. New checkouts use it now.` : undefined,
   );
+}
+
+export async function updateTrialAction(fd: FormData): Promise<StaffActionResult> {
+  const staff = await getStaff();
+  if (!staff) return notStaff;
+  const res = await updateLaunchTrial(getDb(), staff, {
+    enabled: fd.get("enabled") === "on",
+    startDate: text(fd, "startDate"),
+    endDate: text(fd, "endDate"),
+    timeZone: text(fd, "timeZone"),
+    note: text(fd, "reason"),
+  });
+  return done(res, "Trial dates saved. They apply now.");
+}
+
+export async function updateRateAction(fd: FormData): Promise<StaffActionResult> {
+  const staff = await getStaff();
+  if (!staff) return notStaff;
+  const res = await updateExchangeRate(getDb(), staff, {
+    usdToCad: text(fd, "usdToCad"),
+    source: text(fd, "source"),
+    asOf: text(fd, "asOf"),
+    note: text(fd, "reason"),
+  });
+  return done(res, "Exchange rate saved.");
 }
 
 // --- Messages ---------------------------------------------------------------

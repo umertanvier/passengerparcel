@@ -4,6 +4,7 @@ import { DashboardNav, DashboardNavLinks } from "@/components/dashboard/dashboar
 import { getDb } from "@/db";
 import { getCurrentUser } from "@/server/auth";
 import { countUnread } from "@/server/messaging/service";
+import { countUnreadReplies } from "@/server/support/service";
 
 export const metadata: Metadata = {
   title: { default: "Dashboard", template: "%s · Dashboard" },
@@ -26,6 +27,12 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
 
 async function NavWithUnread() {
   const user = await getCurrentUser();
-  const unread = user ? await countUnread(getDb(), user.id) : 0;
-  return <DashboardNav unread={unread} />;
+  if (!user) return <DashboardNav />;
+  const [messages, support] = await Promise.all([
+    countUnread(getDb(), user.id),
+    countUnreadReplies(getDb(), user.id),
+  ]);
+  return (
+    <DashboardNav badges={{ "/dashboard/messages": messages, "/dashboard/support": support }} />
+  );
 }

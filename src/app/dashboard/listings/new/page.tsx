@@ -16,8 +16,8 @@ import {
   getListingForEdit,
 } from "@/server/listings/service";
 import { getActiveFeeConfig } from "@/server/payments/fee-config";
-import { getFreeListingsUntil } from "@/server/payments";
-import { formatFreeUntil } from "@/lib/launch-offer";
+import { getPaymentProvider } from "@/server/payments";
+import { getActiveTrial } from "@/server/payments/pricing-settings";
 
 export const metadata: Metadata = { title: "New listing" };
 
@@ -37,18 +37,17 @@ async function NewListing({
   const user = await requireUser("/dashboard/listings/new");
   const query = await searchParams;
   await io(); // the fee rules in force depend on the current time
-  const freeUntil = getFreeListingsUntil();
   const db = getDb();
-  const [countries, allCurrencies, feeConfig, phones] = await Promise.all([
+  const [trial, countries, allCurrencies, feeConfig, phones] = await Promise.all([
+    getActiveTrial(db),
     getEnabledCountries(db),
     getEnabledCurrencies(db),
     getActiveFeeConfig(db),
     listVerifiedPhones(getListingDeps(), user.id),
   ]);
-  // While listings are free, any currency can be used (there's no fee to
-  // pay). Otherwise only offer currencies a listing fee can be paid in.
+  // Once the trial ends, only offer currencies a listing fee can be paid in.
   const currencies =
-    feeConfig && !freeUntil
+    feeConfig && !trial
       ? allCurrencies.filter((c) => feeConfig.currencyRules[c.code])
       : allCurrencies;
 
@@ -96,30 +95,38 @@ async function NewListing({
           Publishing isn’t open yet because payments are still being set up. Please check back soon.
         </FormAlert>
       ) : (
-        <ListingForm
-          mode="create"
-          countries={countries}
-          currencies={currencies}
-          freeUntilLabel={freeUntil && formatFreeUntil(freeUntil)}
-          feeConfig={feeConfig}
-          verifiedPhones={phones.map((p) => p.e164)}
-          phoneVerificationAvailable={isPhoneVerificationAvailable()}
-          initial={initial}
-          initialCities={
-            source
-              ? {
-                  origin: {
-                    id: source.values.originCityId as number,
-                    name: source.cityNames.origin,
-                  },
-                  destination: {
-                    id: source.values.destinationCityId as number,
-                    name: source.cityNames.destination,
-                  },
-                }
-              : undefined
-          }
-        />
+        <>
+          {!trial && !getPaymentProvider() && (
+            <FormAlert tone="info">
+              You can save a listing now, but it can’t be published yet. Publishing has a fee, and
+              we don’t take payments at the moment. You won’t be charged for saving it.
+            </FormAlert>
+          )}
+          <ListingForm
+            mode="create"
+            countries={countries}
+            currencies={currencies}
+            freeUntilLabel={trial && trial.endLabel}
+            feeConfig={feeConfig}
+            verifiedPhones={phones.map((p) => p.e164)}
+            phoneVerificationAvailable={isPhoneVerificationAvailable()}
+            initial={initial}
+            initialCities={
+              source
+                ? {
+                    origin: {
+                      id: source.values.originCityId as number,
+                      name: source.cityNames.origin,
+                    },
+                    destination: {
+                      id: source.values.destinationCityId as number,
+                      name: source.cityNames.destination,
+                    },
+                  }
+                : undefined
+            }
+          />
+        </>
       )}
     </div>
   );

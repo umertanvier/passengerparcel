@@ -8,8 +8,8 @@ payment, privacy and security items needing professional review.
 
 - [ ] **Business structure and registration.** Which company runs
       PassengerParcel, where it's registered, and its liability insurance.
-- [ ] **Terms of Service** (`/legal/terms`): currently a draft. Have it
-      reviewed for each launch country: the platform-only role, the user's
+- [ ] **All legal documents** (`/legal`): published, but not checked by a
+      lawyer. Have them reviewed for each launch country: the platform-only role, the user's
       responsibility for what they carry, fees and refunds, account
       suspension, and governing law. The terms must not claim immunity from
       liability; they don't, and should stay that way.
@@ -17,7 +17,7 @@ payment, privacy and security items needing professional review.
       people can breach customs law, airline conditions of carriage and
       dangerous-goods rules. Open each country (Admin → Settings) only after
       this review, and record it in the review note.
-- [ ] **Prohibited items list** (`/legal/prohibited-content`) checked against
+- [ ] **Prohibited items list** (`/legal/prohibited-items`) checked against
       airline and customs rules.
 - [ ] **Online safety and platform laws:** e.g. the UK Online Safety Act and
       EU Digital Services Act (notice-and-action, reporting, transparency).
@@ -31,8 +31,10 @@ payment, privacy and security items needing professional review.
 
 ## Payments (accountant and payment provider)
 
-- [ ] Free launch: `FREE_LISTINGS_UNTIL` set in Vercel to launch day + 10.
-      PayPal live keys in place before that date, so fees can start.
+- [ ] Launch trial dates checked under Admin → Settings (13 to 18 December
+      2026 by default). PayPal live keys in place before it ends, so people
+      can keep publishing. `FREE_LISTINGS_UNTIL` in Vercel is no longer used.
+- [ ] CAD fee limits and the USD–CAD rate checked under Admin → Settings.
 
 - [ ] PayPal **Business** account verified (identity and bank account
       confirmed), so payments can be received and withdrawn.
@@ -49,8 +51,8 @@ payment, privacy and security items needing professional review.
 
 ## Privacy (data-protection adviser)
 
-- [ ] **Privacy Policy** (`/legal/privacy`) and **Cookie Policy**: drafts to
-      be reviewed. List every processor: Vercel, Neon, Resend, PayPal,
+- [ ] **Privacy Policy** (`/legal/privacy`) and **Cookie Policy**: to be
+      reviewed. List every processor: Vercel, Neon, Resend, PayPal,
       Twilio, Cloudflare, Sentry (if used).
 - [ ] Data-processing agreements signed with each of those processors, and
       international transfer safeguards (data leaves the UK/EU).
@@ -96,11 +98,12 @@ payment, privacy and security items needing professional review.
       test with a keyboard only and with a screen reader (NVDA or VoiceOver)
       on the main flows: search, register, post and pay, contact.
 - [ ] Travel Help: every emergency number and link checked against its
-      official source and published by a reviewer. Set a recurring review.
+      official source. The starting list was checked on 13 December 2026. Set
+      a recurring review (Admin → Travel Help).
 - [ ] Starter risk rules (Admin → Settings) reviewed and adjusted.
 - [ ] Replace licensed Unsplash images with self-hosted copies (see
       `src/config/media.ts`) and keep the licence records.
-- [ ] Support email monitored; moderation cover agreed (who reviews reports,
+- [ ] Admin → Customer Support checked every day; moderation cover agreed (who reviews reports,
       how quickly, at weekends).
 - [ ] Uptime monitor and error alerts set up (DEPLOYMENT.md §4); first backup
       restore tested (RUNBOOK.md).

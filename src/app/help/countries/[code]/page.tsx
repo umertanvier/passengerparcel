@@ -10,7 +10,7 @@ import { ReportOutdated } from "@/components/help/report-outdated";
 import { ReviewStamp } from "@/components/help/review-stamp";
 import { brand } from "@/config/brand.config";
 import { getDb } from "@/db";
-import { describeServices, SERVICE_LABELS, telHref } from "@/lib/help";
+import { describeServices, isUnified, SERVICE_LABELS, telHref } from "@/lib/help";
 import { getCurrentUser } from "@/server/auth";
 import { getCountryHelp } from "@/server/help/service";
 
@@ -69,7 +69,7 @@ async function CountryHelp({ params }: { params: PageProps<"/help/countries/[cod
           <h1 className="mt-4 text-3xl font-bold sm:text-5xl">Emergency help in {country.name}</h1>
           <p className="mt-4 max-w-2xl text-lg leading-8 text-white/75">
             If someone is in danger, call the local emergency number now. {brand.name} doesn’t
-            dispatch emergency services or provide real-time emergency response.
+            dispatch emergency services: contact the local authorities directly.
           </p>
         </div>
       </div>
@@ -86,7 +86,7 @@ async function CountryHelp({ params }: { params: PageProps<"/help/countries/[cod
           {numbers.length === 0 ? (
             <div className="rounded-3xl border border-amber-300 bg-amber-50 p-6 text-amber-950">
               <p className="font-semibold">
-                We haven’t reviewed emergency numbers for {country.name} yet.
+                We haven’t verified emergency numbers for {country.name} yet.
               </p>
               <p className="mt-2 text-sm leading-6">
                 We only show numbers that someone has checked against an official source. Before you
@@ -126,6 +126,11 @@ async function CountryHelp({ params }: { params: PageProps<"/help/countries/[cod
                       <PhoneIcon className="size-5" />
                     </a>
                   </div>
+                  {isUnified(n.services) && (
+                    <p className="w-fit rounded-full bg-sky-mist px-3 py-1 text-sm font-medium text-navy">
+                      One number for all of these services
+                    </p>
+                  )}
                   {n.label && <p className="text-sm text-foreground/80">{n.label}</p>}
                   {n.notes && (
                     <p className="flex gap-2 rounded-xl bg-amber-50 p-3 text-sm text-amber-950">

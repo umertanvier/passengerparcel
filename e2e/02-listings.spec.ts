@@ -89,15 +89,15 @@ test("fee is shown before paying; a declined payment doesn't publish; a paid one
   await page.goto("/dashboard/listings/new");
   await fillListingForm(page, { ...trip, email: "pat.trips@example.test", description: tag });
   // Live fee preview in the form (shown again on the Review step): 2% of 20 kg × $40 = $16.
-  await expect(page.getByText("$16.00").filter({ visible: true }).first()).toBeVisible();
+  await expect(page.getByText("US$16.00").filter({ visible: true }).first()).toBeVisible();
   await page.getByRole("checkbox", { name: /I confirm this is my own trip/ }).check();
   await page.getByRole("button", { name: "Save listing" }).click();
   await page.waitForURL(/\/pay$/);
   const payUrl = page.url();
   await expect(page.getByText("You pay")).toBeVisible();
-  await expect(page.getByText("$16.00").first()).toBeVisible();
+  await expect(page.getByText("US$16.00").first()).toBeVisible();
 
-  await page.getByRole("button", { name: /^Pay \$16\.00 and publish$/ }).click();
+  await page.getByRole("button", { name: /^Pay US\$16\.00 and publish$/ }).click();
   await page.waitForURL(/\/dev\/checkout\//);
   await page.getByRole("button", { name: "Simulate a declined card" }).click();
   await page.waitForURL(/\/pay/);
@@ -106,9 +106,9 @@ test("fee is shown before paying; a declined payment doesn't publish; a paid one
   await expect(page.getByText(/Awaiting payment|Payment failed/).first()).toBeVisible();
 
   await page.goto(payUrl);
-  await page.getByRole("button", { name: /^Pay \$16\.00 and publish$/ }).click();
+  await page.getByRole("button", { name: /^Pay US\$16\.00 and publish$/ }).click();
   await page.waitForURL(/\/dev\/checkout\//);
-  await page.getByRole("button", { name: "Pay $16.00 (test)" }).click();
+  await page.getByRole("button", { name: "Pay US$16.00 (test)" }).click();
   await page.waitForURL(/\/dashboard\/payments\//);
   // 20 kg from an account under 3 days old: the starter risk rule holds it for review.
   await expect(page.getByText("Payment received. Your listing is being reviewed.")).toBeVisible();

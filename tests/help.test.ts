@@ -8,6 +8,7 @@ import {
   helpArticle,
   helpFeedback,
   helpLink,
+  platformSetting,
   user,
 } from "@/db/schema";
 import {
@@ -25,7 +26,6 @@ import { parseHelpMarkdown, parseInline, safeHref } from "@/lib/help-markdown";
 import { buildSitemap } from "@/lib/sitemap";
 import { hasPermission, isStaff } from "@/server/auth/permissions";
 import {
-  confirmHelpEntry,
   createHelpFeedback,
   deleteHelpEntry,
   getArticleForStaff,
@@ -34,7 +34,6 @@ import {
   getHelpAttention,
   getMainEmergencyNumber,
   getPublishedArticle,
-  listHelpCountries,
   listPublishedArticles,
   listPublishedHelpPaths,
   MAX_FEEDBACK_PER_DAY,
@@ -42,10 +41,13 @@ import {
   saveEmergencyNumber,
   saveHelpArticle,
   saveHelpLink,
+  listEmergencyDirectory,
+  loadVerifiedNumbers,
   seedStarterHelpContent,
   unpublishHelpEntry,
 } from "@/server/help/service";
-import { STARTER_ARTICLES, STARTER_NUMBERS } from "@/server/help/starter-content";
+import { VERIFIED_NUMBERS, VERIFIED_ON } from "@/server/help/emergency-numbers";
+import { STARTER_ARTICLES } from "@/server/help/starter-content";
 import type { Staff } from "@/server/moderation/service";
 
 const DAY = 86_400_000;
@@ -166,7 +168,7 @@ describe("permissions", () => {
 
 describe("starter content", () => {
   it("uses https official sources for every number", () => {
-    for (const n of STARTER_NUMBERS) {
+    for (const n of VERIFIED_NUMBERS) {
       expect(validateHttpsUrl(n.sourceUrl), n.number).toBeNull();
       expect(validatePhoneNumber(n.number), n.number).toBeNull();
       expect(n.services.length).toBeGreaterThan(0);
@@ -197,6 +199,7 @@ describe("travel help (database)", () => {
       { code: "GB", name: "United Kingdom" },
       { code: "NG", name: "Nigeria" },
       { code: "FR", name: "France" },
+      { code: "IS", name: "Iceland" },
     ]);
     for (const [id, role] of [
       ["admin", "admin"],
@@ -224,43 +227,66 @@ describe("travel help (database)", () => {
     await conn.db.delete(helpLink);
     await conn.db.delete(helpArticle);
     await conn.db.delete(auditLog);
+    await conn.db.delete(platformSetting);
   });
 
-  it("seeds numbers and links as drafts, hidden until reviewed", async () => {
+  it("seeds links as drafts and articles as published, once", async () => {
     const added = await seedStarterHelpContent(conn.db);
-    // Only countries that exist in the database are seeded.
-    expect(added.numbers).toBe(
-      STARTER_NUMBERS.filter((n) => ["GB", "NG", "FR"].includes(n.countryCode)).length,
-    );
     expect(added.articles).toBe(STARTER_ARTICLES.length);
-    expect(await listHelpCountries(conn.db)).toEqual([]);
-    const ng = await getCountryHelp(conn.db, "ng");
-    expect(ng?.numbers).toEqual([]);
-    expect(ng?.links).toEqual([]);
-    expect(await getMainEmergencyNumber(conn.db, "NG")).toBeNull();
-    // Articles are general guidance, published straight away.
+    expect(await conn.db.select().from(emergencyNumber)).toEqual([]);
+    expect((await getCountryHelp(conn.db, "ng"))?.links).toEqual([]);
     expect((await listPublishedArticles(conn.db)).length).toBe(STARTER_ARTICLES.length);
-    // Running it again adds nothing.
-    expect(await seedStarterHelpContent(conn.db)).toEqual({ numbers: 0, links: 0, articles: 0 });
+    expect(await seedStarterHelpContent(conn.db)).toEqual({ links: 0, articles: 0 });
+  });
 
-    // A reviewer checks and publishes the Nigerian number.
-    const [draft] = await conn.db
+  it("publishes the verified numbers once, with the day they were checked", async () => {
+    const expected = VERIFIED_NUMBERS.filter((n) => ["GB", "NG", "FR"].includes(n.countryCode));
+    expect(await loadVerifiedNumbers(conn.db, NOW)).toBe(expected.length);
+    const fr = await getCountryHelp(conn.db, "FR");
+    expect(fr?.numbers.map((n) => n.number)).toEqual(["112", "17", "15", "18", "114"]);
+    expect(fr?.numbers[0].lastReviewedAt).toEqual(new Date(`${VERIFIED_ON}T00:00:00Z`));
+    expect((await getMainEmergencyNumber(conn.db, "NG"))?.number).toBe("112");
+
+    const directory = await listEmergencyDirectory(conn.db);
+    const byCode = new Map(directory.map((c) => [c.code, c.numbers.length]));
+    expect(byCode.get("FR")).toBe(5);
+    expect(Math.min(...byCode.values())).toBe(0); // Unverified countries are listed, empty.
+
+    // Loading again adds nothing, even after staff delete one.
+    const reason = "No longer in use";
+    const gone = fr!.numbers[4].id;
+    expect((await deleteHelpEntry(conn.db, reviewer, "number", gone, reason)).ok).toBe(true);
+    expect(await loadVerifiedNumbers(conn.db, NOW)).toBe(0);
+    expect((await getCountryHelp(conn.db, "FR"))?.numbers).toHaveLength(4);
+  });
+
+  it("publishes untouched drafts but never overrides staff", async () => {
+    const row = (o: object) => ({
+      countryCode: "FR",
+      number: "112",
+      services: ["other" as const],
+      sourceName: "Old source",
+      sourceUrl: "https://example.org/",
+      ...o,
+    });
+    await conn.db
+      .insert(emergencyNumber)
+      .values([
+        row({}),
+        row({ number: "15", lastReviewedAt: NOW }),
+        row({ number: "17", status: "published", lastReviewedAt: NOW }),
+      ]);
+    await loadVerifiedNumbers(conn.db, NOW);
+    const rows = await conn.db
       .select()
       .from(emergencyNumber)
-      .where(eq(emergencyNumber.countryCode, "NG"));
-    expect(draft.status).toBe("draft");
-    expect(await confirmHelpEntry(conn.db, reviewer, "number", draft.id, NOW)).toEqual({
-      ok: true,
-    });
-    const page = await getCountryHelp(conn.db, "NG");
-    expect(page?.numbers.map((n) => n.number)).toEqual(["112"]);
-    expect(page?.numbers[0].lastReviewedAt).toEqual(NOW);
-    expect(page?.numbers[0].reviewedById).toBe("rev");
-    expect(await listHelpCountries(conn.db)).toEqual([
-      { code: "NG", name: "Nigeria", numbers: 1, links: 0 },
+      .where(eq(emergencyNumber.countryCode, "FR"));
+    const get = (number: string) => rows.filter((r) => r.number === number);
+    expect(get("112")).toMatchObject([
+      { status: "published", services: ["police", "ambulance", "fire"] },
     ]);
-    const [entry] = await conn.db.select().from(auditLog);
-    expect(entry).toMatchObject({ action: "help.number.review", actorEmail: "rev@example.com" });
+    expect(get("15")).toMatchObject([{ status: "draft", sourceName: "Old source" }]);
+    expect(get("17")).toMatchObject([{ status: "published", sourceName: "Old source" }]);
   });
 
   it("only staff with help:edit can change anything", async () => {

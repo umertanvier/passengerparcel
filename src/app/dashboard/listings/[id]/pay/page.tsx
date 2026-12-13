@@ -9,11 +9,15 @@ import { FormAlert } from "@/components/forms/form-field";
 import { FeeBreakdown, FreeFeeBreakdown } from "@/components/payments/fee-breakdown";
 import { PayButton } from "@/components/payments/pay-button";
 import { getDb } from "@/db";
-import { formatFreeUntil } from "@/lib/launch-offer";
 import { formatMoney } from "@/lib/listing-rules";
 import { requireUser } from "@/server/auth";
-import { getFreeListingsUntil, getPaymentProvider } from "@/server/payments";
-import { getCheckoutPreview, type CheckoutPreview } from "@/server/payments/service";
+import { getPaymentProvider } from "@/server/payments";
+import { getActiveTrial } from "@/server/payments/pricing-settings";
+import {
+  getCheckoutPreview,
+  PAYMENTS_CLOSED,
+  type CheckoutPreview,
+} from "@/server/payments/service";
 import { brand } from "@/config/brand.config";
 
 export const metadata: Metadata = { title: "Publish listing", robots: { index: false } };
@@ -36,21 +40,19 @@ async function Pay({
   const user = await requireUser(`/dashboard/listings/${encodeURIComponent(id)}/pay`);
   if (!UUID.test(id)) notFound();
   await io(); // depends on the current time
-  const freeUntil = getFreeListingsUntil();
+  const trial = await getActiveTrial(getDb());
   const provider = getPaymentProvider();
   const preview = await getCheckoutPreview(getDb(), user.id, id, undefined, provider, {
-    free: Boolean(freeUntil),
+    free: Boolean(trial),
   });
   if (!preview) notFound();
   if (preview.status === "published" || preview.status === "pending_moderation") {
     redirect("/dashboard/listings");
   }
   const quote = preview.quote?.available ? preview.quote : null;
-  const blocker =
-    preview.blocker ??
-    (provider || freeUntil ? null : "Payments aren’t open yet. Please try again later.");
+  const blocker = preview.blocker ?? (provider || trial ? null : PAYMENTS_CLOSED);
 
-  if (freeUntil) {
+  if (trial) {
     return (
       <div className="mx-auto max-w-2xl space-y-6">
         <div>
@@ -78,10 +80,10 @@ async function Pay({
             usualFeeMinor={quote?.feeMinor}
           />
           <div className="mt-5 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-emerald-950">
-            <p className="font-semibold">Listings are free during our launch</p>
+            <p className="font-semibold">Publishing is free during our launch trial</p>
             <p className="mt-1 text-sm">
-              Publishing is free until {formatFreeUntil(freeUntil)}. You won’t be asked for any
-              payment details. Click “Publish free” below and your listing goes live.
+              Publishing is free until {trial.endLabel} (last free day: {trial.lastDay}). You won’t
+              be asked for payment details now, and we won’t charge you later for this listing.
             </p>
           </div>
         </section>
@@ -116,7 +118,9 @@ async function Pay({
         >
           ← My listings
         </Link>
-        <h1 className="mt-2 text-3xl font-bold text-navy">Pay and publish</h1>
+        <h1 className="mt-2 text-3xl font-bold text-navy">
+          {provider ? "Pay and publish" : "Publish your listing"}
+        </h1>
         <p className="mt-1 text-muted-foreground">
           Most listings go live as soon as the fee is paid. Some are checked by our team first,
           usually within one working day.
@@ -167,9 +171,12 @@ async function Pay({
                 you’ve paid. A new trip needs a new listing.
               </li>
               <li>
-                Refunds: if we remove your listing in review before it goes live, you get a full
-                refund. Listings you remove yourself, or that break our rules, aren’t refunded.{" "}
-                <span className="italic">(Draft policy, pending legal review.)</span>
+                Refunds: if we turn down your listing in review before it goes live, you get a full
+                refund. See the{" "}
+                <Link href="/legal/refunds" className="font-medium text-navy underline">
+                  Refund and Cancellation Policy
+                </Link>
+                .
               </li>
               <li>
                 {provider?.name === "paypal"

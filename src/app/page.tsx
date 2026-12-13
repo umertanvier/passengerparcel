@@ -425,7 +425,7 @@ function SafetySection() {
           Safety guidelines
         </Link>
         <Link
-          href="/legal/prohibited-content"
+          href="/legal/prohibited-items"
           className={cn(buttonVariants({ variant: "outline", size: "lg" }), "h-11 px-5")}
         >
           Prohibited content

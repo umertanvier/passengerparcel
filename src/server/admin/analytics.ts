@@ -13,6 +13,8 @@ import {
   searchEvent,
   user,
 } from "@/db/schema";
+import { convertMinor } from "@/lib/currency";
+import { getExchangeRate } from "@/server/payments/pricing-settings";
 import { formatMoney, type ListingStatus } from "@/lib/listing-rules";
 import { publisherNotSuspended } from "@/server/listings/search";
 
@@ -418,9 +420,26 @@ export async function getRevenueReport(db: Database, opts: { days: number; now?:
       .orderBy(desc(payment.createdAt))
       .limit(50),
   ]);
-  const units = await minorUnitsMap(db);
+  const [units, rate] = await Promise.all([minorUnitsMap(db), getExchangeRate(db)]);
+  // One rough figure across both currencies. Each currency's own total stays exact.
+  const net = new Map(
+    byCurrency.map((r) => [r.currencyCode, Number(r.gross) - Number(r.refunded)]),
+  );
+  const cad = net.get("CAD") ?? 0;
+  const approxTotal =
+    cad > 0 && net.has("USD")
+      ? {
+          formatted: formatMoney(
+            (net.get("USD") ?? 0) + convertMinor(cad, "CAD", "USD", rate),
+            "USD",
+            2,
+          ),
+          rate,
+        }
+      : null;
   return {
     days: opts.days,
+    approxTotal,
     byCurrency: byCurrency
       .filter((r) => Number(r.paid) > 0 || Number(r.failed) > 0)
       .map((r) => ({

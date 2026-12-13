@@ -17,7 +17,7 @@ export const LISTING_LIMITS = {
 } as const;
 
 /** Bump when the listing rules/terms text the publisher confirms changes. */
-export const LISTING_TERMS_VERSION = "listing-terms-2026-12-draft";
+export const LISTING_TERMS_VERSION = "listing-terms-2026-12-13";
 /** Bump when the contact-display consent wording changes. */
 export const CONTACT_CONSENT_VERSION = "contact-consent-2026-12-v1";
 
@@ -91,7 +91,8 @@ export function fromMinorUnits(amount: number, minorUnits: number): string {
 }
 
 export function formatMoney(amountMinor: number, currencyCode: string, minorUnits: number) {
-  return new Intl.NumberFormat("en", {
+  // "US$12.00" and "CA$12.00": a bare "$" would be unclear with both in use.
+  return new Intl.NumberFormat("en-GB", {
     style: "currency",
     currency: currencyCode,
     minimumFractionDigits: minorUnits,

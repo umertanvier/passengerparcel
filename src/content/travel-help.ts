@@ -17,6 +17,7 @@ export type HelpTopic = {
 };
 
 export const helpSections = [
+  { id: "emergency-numbers", title: "Emergency numbers", nav: "Emergency numbers" },
   { id: "before-you-travel", title: "Before you travel", nav: "Before you travel" },
   { id: "airport-and-flight", title: "Airport and flight essentials", nav: "Airport & flight" },
   { id: "customs", title: "International travel and customs", nav: "Customs" },

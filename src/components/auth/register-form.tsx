@@ -92,7 +92,7 @@ export function RegisterForm({ alternatives }: { alternatives?: ReactNode }) {
               href="/legal/terms"
               className="font-medium text-navy underline underline-offset-4"
             >
-              Terms of Service
+              Terms and Conditions
             </Link>{" "}
             and have read the{" "}
             <Link

@@ -1,7 +1,6 @@
 import "server-only";
 import { env } from "@/env";
 import { getDb } from "@/db";
-import { isFreePeriod, parseFreeUntil } from "@/lib/launch-offer";
 import type { PaymentProvider } from "./provider";
 import { createPaypalProvider, type PaypalOptions } from "./paypal";
 import { createTestProvider } from "./test-provider";
@@ -26,12 +25,6 @@ export function getPaymentProvider(): PaymentProvider | null {
   if (paypal) return createPaypalProvider(paypal);
   if (env.APP_ENV !== "production") return createTestProvider(env.NEXT_PUBLIC_SITE_URL);
   return null;
-}
-
-/** When the free launch period ends, if it's still running. Null once fees apply. */
-export function getFreeListingsUntil(now = new Date()): Date | null {
-  const until = parseFreeUntil(env.FREE_LISTINGS_UNTIL);
-  return isFreePeriod(until, now) ? until : null;
 }
 
 export function isTestCheckoutEnabled() {

@@ -81,6 +81,10 @@ export type CheckoutPreview = {
 };
 
 /** What the publisher sees before paying: the fee breakdown, or why they can't pay yet. */
+/** Fees apply but no payment provider is connected: say so plainly and take nothing. */
+export const PAYMENTS_CLOSED =
+  "We can’t take payments yet, so this listing can’t be published right now. You haven’t been charged. Your listing is saved, and you can publish it here once payments open.";
+
 export async function getCheckoutPreview(
   db: Database,
   userId: string,
@@ -115,9 +119,9 @@ export async function getCheckoutPreview(
   } else if (opts.free) {
     // No fee, so the fee and provider checks below don't apply.
   } else if (!config) {
-    blocker = "Payments aren’t open yet. Please try again later.";
+    blocker = PAYMENTS_CLOSED;
   } else if (!quote?.available) {
-    blocker = `Payments in ${l.currencyCode} aren’t available yet. Edit the listing to use another currency.`;
+    blocker = `Listing fees can’t be paid in ${l.currencyCode}. Edit the listing and choose US or Canadian dollars.`;
   } else if (provider?.supportsCurrency && !provider.supportsCurrency(l.currencyCode)) {
     blocker = `Our payment provider doesn’t accept ${l.currencyCode}. Edit the listing to use another currency, such as USD.`;
   }
@@ -424,7 +428,9 @@ export async function publishFreeListing(
   now = new Date(),
 ): Promise<ActionResult<FreePublishResult>> {
   if (!freeUntil || now.getTime() >= freeUntil.getTime()) {
-    return fail("The free launch period has ended. Please refresh the page to pay the fee.");
+    return fail(
+      "The free trial has ended, so this listing wasn’t published. Refresh the page to see the listing fee.",
+    );
   }
   const preview = await getCheckoutPreview(db, userId, listingId, now, null, { free: true });
   if (!preview) return fail("Listing not found.");

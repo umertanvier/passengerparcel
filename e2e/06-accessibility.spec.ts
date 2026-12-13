@@ -1,4 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
+import { legalDocs } from "../src/content/legal";
 import { expect, signIn, test, type AccountKey } from "./helpers";
 
 /**
@@ -18,8 +19,8 @@ const PUBLIC = [
   "/safety",
   "/help",
   "/help/countries/gb",
-  "/legal/terms",
-  "/legal/privacy",
+  "/legal",
+  ...legalDocs.map((d) => `/legal/${d.slug}`),
   "/sign-in",
   "/register",
   "/forgot-password",
@@ -47,6 +48,7 @@ const SIGNED_IN: [AccountKey, string[]][] = [
       "/admin/revenue",
       "/admin/settings",
       "/admin/help",
+      "/admin/support",
       "/admin/audit",
     ],
   ],
@@ -72,6 +74,7 @@ async function scan(page: import("@playwright/test").Page, path: string) {
 }
 
 test("public pages have no serious accessibility problems", async ({ page }) => {
+  test.setTimeout(240_000);
   for (const path of PUBLIC) await scan(page, path);
 });
 

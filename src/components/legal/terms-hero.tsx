@@ -1,20 +1,24 @@
 import type { ReactNode } from "react";
-import { brand } from "@/config/brand.config";
+import Link from "next/link";
+import type { LegalDate } from "@/content/legal";
 import { cn } from "@/lib/utils";
-
-type DocumentDate = { iso: string; label: string };
+import { PrintButton } from "./print-button";
 
 /**
- * Opening of the Terms of Service: the title set over a quiet flight-route
+ * Opening of a legal document: the title set over a quiet flight-route
  * drawing, closed by a boarding-pass strip with the document's details.
  */
 export function TermsHero({
+  title,
+  intro,
   effective,
   updated,
   sections,
 }: {
-  effective: DocumentDate;
-  updated: DocumentDate;
+  title: string;
+  intro: string;
+  effective: LegalDate;
+  updated: LegalDate;
   sections: number;
 }) {
   return (
@@ -26,13 +30,20 @@ export function TermsHero({
       <RouteDrawing />
 
       <div className="mx-auto max-w-7xl px-4 pt-14 sm:px-6 sm:pt-24 lg:px-8">
-        <p className="text-sm font-semibold text-sky">Legal · Trust &amp; Safety</p>
+        <div className="flex items-center justify-between gap-6">
+          <Link
+            href="/legal"
+            className="inline-flex min-h-11 items-center text-sm font-semibold text-sky hover:text-white"
+          >
+            Legal Centre
+          </Link>
+          <PrintButton />
+        </div>
         <h1 className="mt-5 max-w-3xl text-[2.75rem] leading-[1.02] font-extrabold tracking-[-0.035em] text-balance sm:text-7xl lg:text-[5.25rem]">
-          Terms of Service
+          {title}
         </h1>
         <p className="mt-6 max-w-xl text-lg leading-8 text-white/80 sm:mt-8 sm:text-xl sm:leading-9">
-          What you can expect from {brand.name}, what we ask of you, and where our role begins and
-          ends.
+          {intro}
         </p>
 
         <dl className="mt-12 flex border-t border-dashed border-white/25 sm:mt-20">

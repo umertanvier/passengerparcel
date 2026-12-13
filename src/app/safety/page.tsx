@@ -31,7 +31,7 @@ export default function SafetyPage() {
             </li>
             <li>
               Never advertise, accept or carry prohibited or restricted goods. See our{" "}
-              <Link href="/legal/prohibited-content">Prohibited Content policy</Link>.
+              <Link href="/legal/prohibited-items">Prohibited Items Policy</Link>.
             </li>
             <li>
               <strong>Never carry an item you haven’t inspected</strong> and whose contents and
@@ -71,8 +71,8 @@ export default function SafetyPage() {
           <p>
             If a listing or user seems suspicious, misleading or unlawful, report it. We review
             reports and may remove listings or suspend accounts. Use the report option on the
-            listing, or see our <Link href="/contact#report">contact page</Link>. If you believe a
-            crime has been committed, contact the police.
+            listing, or see our <Link href="/contact?topic=report">contact page</Link>. If you
+            believe a crime has been committed, contact the police.
           </p>
         </Prose>
       </Section>

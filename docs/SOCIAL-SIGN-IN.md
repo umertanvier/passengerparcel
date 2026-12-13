@@ -79,7 +79,7 @@ Google and Meta send people back to these addresses. Register them exactly:
      mode.
 3. **App settings → Basic:**
    - Privacy Policy URL: `https://yourdomain.com/legal/privacy`
-   - Terms of Service URL: `https://yourdomain.com/legal/terms`
+   - Terms of Service URL (Meta’s name for it): `https://yourdomain.com/legal/terms`
    - User data deletion: "Data deletion instructions URL",
      `https://yourdomain.com/legal/privacy` (it explains that people delete
      their account under Dashboard → Account security).

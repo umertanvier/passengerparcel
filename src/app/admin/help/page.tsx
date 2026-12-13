@@ -74,11 +74,11 @@ function EntryActions({
   return (
     <>
       <ActionForm
-        label={e.status === "draft" ? "Check and publish" : "Still correct"}
+        label={e.status === "draft" ? "Check and publish" : "Update verification date"}
         variant={e.status === "draft" ? "default" : "outline"}
         action={confirmEntryAction.bind(null, kind, e.id)}
         reason="none"
-        submitLabel={e.status === "draft" ? "Publish" : "Record review"}
+        submitLabel={e.status === "draft" ? "Publish" : "Set to today"}
         description={`Open ${sourceLabel}, compare it with this entry, then confirm.`}
       >
         <label className="flex items-start gap-2 text-sm text-navy">
@@ -250,7 +250,7 @@ async function AdminHelp({
         <section id="numbers" className="scroll-mt-24">
           <Section
             title={`Emergency numbers (${data.numbers.length})`}
-            description="Only numbers from official government, embassy or emergency-service sources."
+            description="Only numbers from official sources. To add a country, add its first number: every country is in the list. Countries without a published number say “not verified” to visitors."
           >
             <HelpEntryForm
               kind="number"

@@ -5,6 +5,6 @@ export function GET(request: NextRequest) {
   const code = request.nextUrl.searchParams.get("code");
   const c = code && /^[A-Za-z]{2}$/.test(code) ? code.toLowerCase() : null;
   return NextResponse.redirect(
-    new URL(c ? `/help/countries/${c}` : "/help#countries", request.url),
+    new URL(c ? `/help/countries/${c}` : "/help#emergency-numbers", request.url),
   );
 }

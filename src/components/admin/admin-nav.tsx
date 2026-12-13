@@ -8,6 +8,7 @@ import {
   GaugeIcon,
   LifeBuoyIcon,
   LuggageIcon,
+  MessageCircleQuestionMarkIcon,
   ReceiptIcon,
   ScrollTextIcon,
   SettingsIcon,
@@ -19,6 +20,7 @@ import { cn } from "@/lib/utils";
 const icons = {
   "/admin": GaugeIcon,
   "/admin/moderation": FlagIcon,
+  "/admin/support": MessageCircleQuestionMarkIcon,
   "/admin/listings": LuggageIcon,
   "/admin/users": UsersIcon,
   "/admin/demand": BarChart3Icon,
@@ -28,7 +30,12 @@ const icons = {
   "/admin/audit": ScrollTextIcon,
 } as const;
 
-export type AdminNavItem = { href: keyof typeof icons; label: string };
+export type AdminNavItem = {
+  href: keyof typeof icons;
+  label: string;
+  /** Things waiting for staff. */
+  badge?: number;
+};
 
 export function AdminNav({ items }: { items: AdminNavItem[] }) {
   return <AdminNavLinks pathname={usePathname()} items={items} />;
@@ -46,7 +53,7 @@ export function AdminNavLinks({
       aria-label="Admin"
       className="flex [scrollbar-width:none] gap-1 overflow-x-auto lg:flex-col"
     >
-      {items.map(({ href, label }) => {
+      {items.map(({ href, label, badge }) => {
         const Icon = icons[href];
         const active =
           pathname !== null && (href === "/admin" ? pathname === href : pathname.startsWith(href));
@@ -64,6 +71,17 @@ export function AdminNavLinks({
           >
             <Icon className="size-4" aria-hidden="true" />
             {label}
+            {badge !== undefined && (
+              <span
+                className={cn(
+                  "relative ml-auto inline-flex min-w-5 items-center justify-center rounded-full px-1.5 text-xs font-semibold",
+                  active ? "bg-white text-navy" : "bg-sky-ink text-white",
+                )}
+              >
+                {badge > 99 ? "99+" : badge}
+                <span className="sr-only"> open</span>
+              </span>
+            )}
           </Link>
         );
       })}

@@ -90,6 +90,12 @@ async function Revenue({
             ))}
           </div>
         )}
+        {r.approxTotal && (
+          <p className="text-sm text-muted-foreground">
+            US and Canadian dollars together: about {r.approxTotal.formatted} net, at US$1 = CA$
+            {r.approxTotal.rate.usdToCad} ({r.approxTotal.rate.source}). A guide only.
+          </p>
+        )}
         <p className="text-xs text-muted-foreground">
           Featured placements and advertising aren’t offered yet, so they have no revenue.
         </p>

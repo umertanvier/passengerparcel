@@ -13,6 +13,7 @@ import "./load-env";
 import { parseEnv } from "../src/env";
 import { createDb, type DbConnection } from "../src/db/create-db";
 import { openPgliteWithRecovery } from "../src/db/pglite-recovery";
+import { loadVerifiedNumbers } from "../src/server/help/service";
 
 async function connect(): Promise<DbConnection> {
   const env = parseEnv(process.env);
@@ -44,6 +45,9 @@ async function main() {
   try {
     await conn.migrate();
     console.log(`✓ Migrations applied (${conn.driver})`);
+    // Runs here as well as in the seed, because deployments don't run the seed.
+    const numbers = await loadVerifiedNumbers(conn.db);
+    if (numbers) console.log(`✓ Published ${numbers} verified emergency numbers`);
   } finally {
     await conn.close();
   }

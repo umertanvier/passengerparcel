@@ -42,6 +42,7 @@ import {
   type ListingStatus,
   type StatusActor,
 } from "@/lib/listing-rules";
+import { isSupportedCurrency, SUPPORTED_CURRENCIES } from "@/lib/currency";
 import {
   listingSchema,
   normalisePhone,
@@ -92,8 +93,8 @@ export async function getEnabledCurrencies(db: Database) {
   return db
     .select({ code: currency.code, name: currency.name, minorUnits: currency.minorUnits })
     .from(currency)
-    .where(eq(currency.enabled, true))
-    .orderBy(asc(currency.code));
+    .where(and(eq(currency.enabled, true), inArray(currency.code, [...SUPPORTED_CURRENCIES])))
+    .orderBy(desc(currency.code)); // USD first
 }
 
 /** City autocomplete within one country: prefix matches first, then by population. */
@@ -156,6 +157,8 @@ async function prepare(
   userId: string,
   raw: unknown,
   now: Date,
+  /** The currency of a listing whose price can no longer change. */
+  lockedCurrency?: string,
 ): Promise<{ ok: true; value: Prepared } | ReturnType<typeof fail>> {
   const parsed = listingSchema(now).safeParse(raw);
   if (!parsed.success) {
@@ -191,8 +194,11 @@ async function prepare(
     .select({ minorUnits: currency.minorUnits })
     .from(currency)
     .where(and(eq(currency.code, data.currencyCode), eq(currency.enabled, true)));
-  if (!cur)
-    return fail("Please fix the highlighted fields.", { currencyCode: "Choose a currency" });
+  if (!cur || (!isSupportedCurrency(data.currencyCode) && data.currencyCode !== lockedCurrency)) {
+    return fail("Please fix the highlighted fields.", {
+      currencyCode: "Choose US dollars or Canadian dollars",
+    });
+  }
   const pricePerKgMinor = toMinorUnits(data.pricePerKg, cur.minorUnits);
   if (pricePerKgMinor === null || pricePerKgMinor <= 0) {
     return fail("Please fix the highlighted fields.", {
@@ -393,11 +399,19 @@ export async function updateListing(
     return fail("This listing can no longer be edited.");
   }
 
-  const prepared = await prepare(deps, userId, raw, now);
+  const fullyEditable = FULLY_EDITABLE_STATUSES.includes(existing.status);
+  // A published listing keeps its price, so it keeps its currency too, even one
+  // that new listings can no longer use.
+  const prepared = await prepare(
+    deps,
+    userId,
+    raw,
+    now,
+    fullyEditable ? undefined : existing.currencyCode,
+  );
   if (!prepared.ok) return prepared;
   const { data, pricePerKgMinor, contacts } = prepared.value;
 
-  const fullyEditable = FULLY_EDITABLE_STATUSES.includes(existing.status);
   if (
     !fullyEditable &&
     coreFieldsOf(existing) !==
@@ -613,6 +627,7 @@ export async function getListingForEdit(deps: ListingDeps, userId: string, listi
   };
   return {
     status: l.status,
+    minorUnits: row.minorUnits,
     values,
     cityNames: { origin: row.originCityName, destination: row.destinationCityName },
   };

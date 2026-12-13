@@ -12,7 +12,7 @@ test("register, verify email, sign out and sign in", async ({ page, context }) =
   // The terms must be accepted.
   await page.getByRole("button", { name: "Create account" }).click();
   await expect(page.getByText(/accept|agree/i).first()).toBeVisible();
-  await page.getByRole("checkbox", { name: /I agree to the Terms of Service/ }).check();
+  await page.getByRole("checkbox", { name: /I agree to the Terms and Conditions/ }).check();
   await page.getByRole("button", { name: "Create account" }).click();
   await expect(page.getByText(/check your (email|inbox)/i).first()).toBeVisible();
 

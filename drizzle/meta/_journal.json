@@ -71,6 +71,20 @@
       "when": 1797079281554,
       "tag": "0009_saved_listings",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1797198438305,
+      "tag": "0010_support_tickets",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1797199406386,
+      "tag": "0011_cad_fees",
+      "breakpoints": true
     }
   ]
 }

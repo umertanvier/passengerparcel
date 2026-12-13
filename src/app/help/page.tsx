@@ -24,6 +24,7 @@ import {
   ShieldCheckIcon,
   ShieldPlusIcon,
 } from "lucide-react";
+import { EmergencyDirectory } from "@/components/help/emergency-directory";
 import { HelpLinkList } from "@/components/help/help-link-list";
 import { HelpNav } from "@/components/help/help-nav";
 import { HelpSearch, HelpSearchGuides } from "@/components/help/help-search";
@@ -48,8 +49,13 @@ import {
   tips,
 } from "@/content/travel-help";
 import { getDb } from "@/db";
+import { describeServices, URGENT_SERVICES } from "@/lib/help";
 import { cn } from "@/lib/utils";
-import { listPublishedArticles, listWorldwideLinks } from "@/server/help/service";
+import {
+  listEmergencyDirectory,
+  listPublishedArticles,
+  listWorldwideLinks,
+} from "@/server/help/service";
 
 const description =
   "Free travel help: a checklist to tick off, baggage and customs basics, delayed luggage, smart travel tips and links to official sources. No account needed.";
@@ -78,6 +84,26 @@ export default function HelpPage() {
     <div data-smooth-anchors className="bg-[#fbfaf7] text-navy">
       <Hero />
       <HelpNav sections={helpSections} />
+      <section
+        id="emergency-numbers"
+        aria-labelledby="emergency-title"
+        className={cn(shell, anchor, "pt-20 sm:pt-28")}
+      >
+        {/* Older links to this section used #countries. */}
+        <span id="countries" className={anchor} />
+        <div className="grid gap-6 lg:grid-cols-2 lg:gap-20">
+          <h2 id="emergency-title" className={sectionTitle}>
+            Emergency numbers
+          </h2>
+          <p className="max-w-xl text-lg leading-8 text-navy/85 lg:pt-2">
+            In an emergency, contact the local authorities directly. {brand.name} doesn’t dispatch
+            emergency services and can’t send help.
+          </p>
+        </div>
+        <Suspense fallback={<div className="min-h-[26rem]" aria-busy="true" />}>
+          <Directory />
+        </Suspense>
+      </section>
       <BeforeYouTravel />
       <AirportAndFlight />
       <Customs />
@@ -106,11 +132,11 @@ export default function HelpPage() {
 /* ---------------------------------------------------------------- Hero --- */
 
 const quickLinks: { href: string; label: string; icon: LucideIcon }[] = [
+  { href: "#emergency-numbers", label: "Emergency numbers", icon: PhoneCallIcon },
   { href: "#before-you-travel", label: "Pack and prepare", icon: ClipboardCheckIcon },
   { href: "#baggage-allowance", label: "Baggage and weight", icon: LuggageIcon },
   { href: "#delayed-or-lost-luggage", label: "My bag is missing", icon: PackageSearchIcon },
   { href: "#customs", label: "Customs rules", icon: ScaleIcon },
-  { href: "#carrying-for-someone-else", label: "Carrying for others", icon: PackageCheckIcon },
   { href: "#using-passengerparcel", label: "Reading a listing", icon: MessagesSquareIcon },
 ];
 
@@ -160,21 +186,46 @@ function Hero() {
   );
 }
 
-/** Adds the guides from the database to the search, without holding up the search box. */
+async function Directory() {
+  await io();
+  return <EmergencyDirectory countries={await listEmergencyDirectory(getDb())} now={new Date()} />;
+}
+
+/** Adds guides and countries from the database to the search, without holding up the search box. */
 async function GuideEntries() {
   await io();
-  const articles = await listPublishedArticles(getDb());
+  const db = getDb();
+  const [articles, countries] = await Promise.all([
+    listPublishedArticles(db),
+    listEmergencyDirectory(db),
+  ]);
+  const numbers = countries
+    .filter((c) => c.numbers.length > 0)
+    .map((c) => ({
+      href: `/help/countries/${c.code.toLowerCase()}`,
+      title: `Emergency numbers: ${c.name}`,
+      summary: c.numbers
+        .filter((n) => n.services.some((s) => URGENT_SERVICES.includes(s)))
+        .map((n) => `${n.number} (${describeServices(n.services).toLowerCase()})`)
+        .join(" · "),
+      keywords: "police ambulance fire emergency number",
+      text: "",
+      section: "Emergency numbers",
+    }));
   return (
     <HelpSearchGuides
-      entries={articles.map((a) => ({
-        href: `/help/${a.slug}`,
-        title: a.title,
-        summary: a.summary,
-        keywords: a.slug.replaceAll("-", " "),
-        // Markdown symbols and link addresses would only add noise.
-        text: a.body.replace(/\]\([^)]*\)/g, " ").replace(/[#>*[\]]/g, " "),
-        section: "Guide",
-      }))}
+      entries={[
+        ...numbers,
+        ...articles.map((a) => ({
+          href: `/help/${a.slug}`,
+          title: a.title,
+          summary: a.summary,
+          keywords: a.slug.replaceAll("-", " "),
+          // Markdown symbols and link addresses would only add noise.
+          text: a.body.replace(/\]\([^)]*\)/g, " ").replace(/[#>*[\]]/g, " "),
+          section: "Guide",
+        })),
+      ]}
     />
   );
 }
@@ -528,7 +579,7 @@ function UsingPassengerParcel() {
           </Link>
           <ArrowLink href="/how-it-works">How it works</ArrowLink>
           <ArrowLink href="/safety">Safety guidelines</ArrowLink>
-          <ArrowLink href="/legal/prohibited-content">What must never be listed</ArrowLink>
+          <ArrowLink href="/legal/prohibited-items">What must never be listed</ArrowLink>
         </div>
       </div>
     </section>
@@ -669,7 +720,7 @@ function OfficialSources() {
             We wrote the guidance on this page as general help. The links go to official government
             and industry websites, last checked on {LINKS_CHECKED}. Found something out of date?{" "}
             <Link
-              href="/contact#outdated"
+              href="/contact?topic=travel_help"
               className="font-semibold text-white underline decoration-sky decoration-2 underline-offset-4 hover:text-sky"
             >
               Tell us

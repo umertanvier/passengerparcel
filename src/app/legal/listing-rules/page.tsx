@@ -1,0 +1,121 @@
+import Link from "next/link";
+import { LegalPage, legalMetadata } from "@/components/legal/legal-page";
+import { TermsList } from "@/components/legal/terms-elements";
+import { Panel, PanelBand, PanelRoute, PanelSplit } from "@/components/legal/terms-panels";
+import { LISTING_LIMITS } from "@/lib/listing-rules";
+
+export const metadata = legalMetadata("listing-rules");
+
+export default function ListingRulesPage() {
+  return (
+    <LegalPage
+      slug="listing-rules"
+      intro="A listing is a promise about a real journey. Keep it accurate, and people can rely on it."
+      related={["prohibited-items", "fees", "refunds", "user-responsibilities"]}
+      sections={[
+        {
+          id: "what-to-list",
+          title: "What you can list",
+          lead: "Spare luggage space on a journey that you will make yourself.",
+          body: (
+            <Panel statement="One journey, one traveller, one listing.">
+              <PanelSplit
+                yes={{
+                  title: "A listing must have",
+                  items: [
+                    "The real route and departure date",
+                    `Space you can really offer, from ${LISTING_LIMITS.minCapacityKg} to ${LISTING_LIMITS.maxCapacityKg} kg`,
+                    "A price per kilogram in US or Canadian dollars",
+                    "At least one way to contact you, shown with your consent",
+                  ],
+                }}
+                no={{
+                  title: "A listing must not",
+                  items: [
+                    "Offer a journey you are not taking",
+                    "Repeat another live listing",
+                    "Advertise a courier or freight business",
+                    "Invite prohibited items, or promise to avoid customs",
+                  ],
+                }}
+              />
+            </Panel>
+          ),
+        },
+        {
+          id: "accuracy",
+          title: "Keeping it accurate",
+          lead: "You are responsible for everything in your listing, on the day you publish it and until it ends.",
+          body: (
+            <>
+              <TermsList>
+                <li>Offer only space that your airline allows you to use in this way.</li>
+                <li>
+                  Say so in the listing if there is something you will not carry, or a date by which
+                  you need to know.
+                </li>
+                <li>Pause the listing if your space is taken. Remove it if you are not going.</li>
+                <li>
+                  List a departure no more than {LISTING_LIMITS.maxDaysAhead} days ahead, with no
+                  more than {LISTING_LIMITS.maxOpenListingsPerUser} open listings at once.
+                </li>
+              </TermsList>
+            </>
+          ),
+        },
+        {
+          id: "currency",
+          title: "Price and currency",
+          lead: "You choose US dollars or Canadian dollars, and your price stays in that currency.",
+          body: (
+            <p>
+              Where we show the price in the other currency, it is a guide worked out from a
+              published exchange rate and marked as approximate. It does not change your listing,
+              your fee or what you agree with anyone.
+            </p>
+          ),
+        },
+        {
+          id: "life-of-a-listing",
+          title: "From saving to departure",
+          lead: "A listing goes live once any fee that applies is paid and any review is finished.",
+          body: (
+            <>
+              <Panel statement="A listing never renews, and never costs you anything after it is published.">
+                <PanelRoute
+                  steps={[
+                    {
+                      title: "Saved",
+                      body: "Only you can see it. You can change everything or remove it.",
+                    },
+                    {
+                      title: "Live",
+                      body: "People can find it. You can correct details, pause it or remove it.",
+                    },
+                    { title: "Ended", body: "It expires by itself after the departure date." },
+                  ]}
+                />
+                <PanelBand title="Fixed once live">
+                  Route, departure date, space, price and currency cannot be changed after
+                  publishing. A different journey needs a new listing.
+                </PanelBand>
+              </Panel>
+            </>
+          ),
+        },
+        {
+          id: "review",
+          title: "Review and removal",
+          lead: "Some listings are held for a person to check before they go live. A live listing can be reviewed after a report.",
+          body: (
+            <p>
+              We may refuse, hide or remove a listing that breaks these rules. What happens to the
+              fee is in the <Link href="/legal/refunds">Refund and Cancellation Policy</Link>. A
+              listing being live does not mean that we have verified the traveller or the journey.
+            </p>
+          ),
+        },
+      ]}
+    />
+  );
+}

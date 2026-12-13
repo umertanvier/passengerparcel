@@ -1,30 +1,18 @@
-import type { EmergencyService, LinkCategory } from "@/lib/help";
+import type { LinkCategory } from "@/lib/help";
 
 /**
  * Starter Travel Help content, loaded by `npm run db:seed` into empty tables.
  *
- * Emergency numbers and links are loaded as DRAFTS. They were copied from the
- * official sources named on each entry on 10 Dec 2026, but nothing is shown to
- * visitors until a content reviewer has opened the source, confirmed it and
- * pressed "Check and publish" (which records who reviewed it and when).
+ * Links are loaded as DRAFTS: nothing is shown to visitors until a content
+ * reviewer has opened the source, confirmed it and pressed "Check and publish".
+ * Emergency numbers are separate: see emergency-numbers.ts.
  *
  * Articles are general guidance written for PassengerParcel (no phone numbers, no
  * country-specific rules), so they're published straight away. Staff can edit
  * them in Admin → Travel Help.
  */
 
-const FCDO_NAME = "UK Foreign, Commonwealth & Development Office (FCDO) travel advice";
 const fcdo = (slug: string) => `https://www.gov.uk/foreign-travel-advice/${slug}`;
-
-export type StarterNumber = {
-  countryCode: string;
-  number: string;
-  services: EmergencyService[];
-  label?: string;
-  notes?: string;
-  sourceName: string;
-  sourceUrl: string;
-};
 
 /** FCDO travel advice page slugs for the development sample countries. */
 const FCDO_SLUGS: Record<string, string> = {
@@ -40,83 +28,6 @@ const FCDO_SLUGS: Record<string, string> = {
   GH: "ghana",
   BD: "bangladesh",
 };
-
-const fromFcdo = (
-  countryCode: string,
-  number: string,
-  services: EmergencyService[],
-  extra: Partial<StarterNumber> = {},
-): StarterNumber => ({
-  countryCode,
-  number,
-  services,
-  sourceName: FCDO_NAME,
-  sourceUrl: `${fcdo(FCDO_SLUGS[countryCode])}/getting-help`,
-  ...extra,
-});
-
-export const STARTER_NUMBERS: StarterNumber[] = [
-  {
-    countryCode: "GB",
-    number: "999",
-    services: ["police", "ambulance", "fire", "coastguard"],
-    sourceName: "GOV.UK: 999 and 112, the UK's national emergency numbers",
-    sourceUrl: "https://www.gov.uk/guidance/999-and-112-the-uks-national-emergency-numbers",
-  },
-  {
-    countryCode: "GB",
-    number: "112",
-    services: ["police", "ambulance", "fire", "coastguard"],
-    label: "Works the same as 999",
-    sourceName: "GOV.UK: 999 and 112, the UK's national emergency numbers",
-    sourceUrl: "https://www.gov.uk/guidance/999-and-112-the-uks-national-emergency-numbers",
-  },
-  {
-    countryCode: "GB",
-    number: "111",
-    services: ["medical_advice"],
-    label: "NHS 111, England. Urgent medical help that isn't life-threatening",
-    sourceName: "NHS: when to use 111",
-    sourceUrl:
-      "https://www.nhs.uk/nhs-services/urgent-and-emergency-care-services/when-to-use-111/",
-  },
-  fromFcdo("US", "911", ["police", "ambulance", "fire"]),
-  fromFcdo("CA", "911", ["police", "ambulance", "fire"]),
-  fromFcdo("CA", "1 800 463 4393", ["coastguard"], { label: "Maritime emergencies" }),
-  fromFcdo("FR", "112", ["police", "ambulance", "fire"]),
-  fromFcdo("FR", "15", ["ambulance"]),
-  fromFcdo("FR", "18", ["fire"]),
-  fromFcdo("FR", "17", ["police"]),
-  fromFcdo("FR", "114", ["other"], {
-    label: "Deaf and hard of hearing: SMS, chat, video and fax",
-  }),
-  fromFcdo("DE", "112", ["ambulance", "fire"]),
-  fromFcdo("DE", "110", ["police"]),
-  fromFcdo("GH", "999", ["police", "ambulance", "fire", "coastguard"], {
-    label: "Also mountain rescue",
-  }),
-  fromFcdo("GH", "112", ["police", "ambulance", "fire", "coastguard"], {
-    label: "Also mountain rescue",
-  }),
-  fromFcdo("GH", "192", ["police"]),
-  fromFcdo("IN", "112", ["police", "ambulance", "fire"], {
-    label: "English, Hindi and other languages",
-  }),
-  fromFcdo("IN", "1800 11 1363", ["tourist_help"], {
-    label: "Ministry of Tourism helpline",
-  }),
-  fromFcdo("KE", "999", ["police", "ambulance", "fire"]),
-  fromFcdo("NG", "112", ["police", "ambulance", "fire"], {
-    notes:
-      "The source says there is no national ambulance service and hospital ambulances are very limited, so you may need local advice or your own transport.",
-  }),
-  fromFcdo("PK", "1122", ["ambulance", "fire"]),
-  fromFcdo("PK", "15", ["police"]),
-  fromFcdo("AE", "999", ["police"]),
-  fromFcdo("AE", "998", ["ambulance"]),
-  fromFcdo("AE", "997", ["fire"]),
-  fromFcdo("BD", "999", ["police", "ambulance", "fire"]),
-];
 
 export type StarterLink = {
   countryCode: string | null;
@@ -184,7 +95,7 @@ export const STARTER_ARTICLES: StarterArticle[] = [
     body: `> PassengerParcel does not dispatch emergency services or provide real-time emergency response. If someone is in danger, call the local emergency number straight away.
 
 ## First steps
-- Call the local emergency number for the country you're in. Numbers differ between countries: look yours up on [official travel advice](/help#countries) before you travel.
+- Call the local emergency number for the country you're in. Numbers differ between countries: look yours up in our [emergency numbers](/help#emergency-numbers) before you travel.
 - Say where you are as precisely as you can: address, landmark, terminal or gate.
 - Stay on the line and follow the operator's instructions.
 
@@ -278,7 +189,7 @@ Your country's embassy or consulate can usually help with lost or stolen passpor
 ## Before you agree
 - Check your airline's rules. Some airlines restrict carrying goods for other people.
 - Check customs rules for both countries, including limits, duties and items that must be declared.
-- Read our [prohibited items policy](/legal/prohibited-content). Never carry cash for others, weapons, drugs, medicines without paperwork or anything you're unsure about.
+- Read our [prohibited items policy](/legal/prohibited-items). Never carry cash for others, weapons, drugs, medicines without paperwork or anything you're unsure about.
 
 ## When you receive the item
 - Inspect the contents yourself. Never accept a sealed package or a bag you can't check.
@@ -301,7 +212,7 @@ Visa, passport validity and health entry rules depend on your nationality and ch
 - If you're unsure, declare it. Penalties for failing to declare can be severe.
 
 ## Travel advice
-Your government's travel advice covers safety, local laws, health and how to get help. Our [official sources](/help#countries) link to several governments' advice.`,
+Your government's travel advice covers safety, local laws, health and how to get help. Our [official sources](/help#official-sources) link to several governments' advice.`,
   },
   {
     slug: "travel-insurance",

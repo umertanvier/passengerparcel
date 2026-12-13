@@ -1,4 +1,5 @@
 import type { MetadataRoute } from "next";
+import { legalDocs } from "@/content/legal";
 
 /** Public, indexable pages. Travel Help articles and country pages are added from the database. */
 export const STATIC_PATHS = [
@@ -9,10 +10,8 @@ export const STATIC_PATHS = [
   "/about",
   "/contact",
   "/safety",
-  "/legal/terms",
-  "/legal/privacy",
-  "/legal/cookies",
-  "/legal/prohibited-content",
+  "/legal",
+  ...legalDocs.map((d) => `/legal/${d.slug}`),
 ];
 
 export function buildSitemap(

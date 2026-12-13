@@ -206,7 +206,7 @@ export function ListingForm({
   verifiedPhones?: string[];
   /** False when new numbers can't be verified (production without Twilio). */
   phoneVerificationAvailable?: boolean;
-  /** Free launch period end, e.g. "21 December 2026". Null once fees apply. */
+  /** Free launch period end, e.g. "18 December 2026 at 00:00 UTC". Null once fees apply. */
   freeUntilLabel?: string | null;
 }) {
   const uid = useId();
@@ -447,7 +447,7 @@ export function ListingForm({
         <div>
           <p className="text-sm font-semibold">Listing fee: free</p>
           <p className="mt-0.5 text-sm">
-            Publishing is free during our launch, until {freeUntilLabel}.
+            Publishing is free during our launch trial, until {freeUntilLabel}.
           </p>
         </div>
       </div>
@@ -876,7 +876,7 @@ export function ListingForm({
                   airline, customs and local rules. I won’t carry anything I can’t inspect, and I’ve
                   read the{" "}
                   <Link
-                    href="/legal/prohibited-content"
+                    href="/legal/prohibited-items"
                     className="font-medium text-sky-ink underline"
                     target="_blank"
                   >

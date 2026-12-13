@@ -1,4 +1,4 @@
-import { expect, signIn, test } from "./helpers";
+import { expect, test } from "./helpers";
 
 // §17.17 Travel Help is public: no sign-in and no payment.
 test("Travel Help is open to everyone without signing in", async ({ page }) => {
@@ -59,27 +59,10 @@ test("every in-page link on Travel Help leads somewhere", async ({ page }) => {
 
 // §17.18 emergency numbers show their country, source and review date.
 test("emergency numbers show the country, source and review date", async ({ page }) => {
-  // Starter numbers are drafts until a reviewer checks and publishes them.
-  await page.goto("/help/countries/gb");
-  await expect(page.getByText(/haven’t reviewed emergency numbers/)).toBeVisible();
-
-  await signIn(page, "admin");
-  await page.goto("/admin/help#numbers");
-  const entry = page
-    .locator("#numbers li")
-    .filter({ hasText: "United Kingdom" })
-    .filter({ hasText: "999" })
-    .first();
-  await entry.getByRole("button", { name: "Check and publish" }).click();
-  await entry.getByRole("checkbox", { name: /I’ve checked this/ }).check();
-  await entry.getByRole("button", { name: "Publish" }).click();
-  await expect(entry.getByRole("button", { name: "Still correct" })).toBeVisible();
-
-  await page.request.post("/api/auth/sign-out", { headers: { origin: "http://localhost:3100" } });
   await page.goto("/help/countries/gb");
   await expect(page.getByText("999").first()).toBeVisible();
   await expect(page.getByText(/Applies in United Kingdom\. Source:/).first()).toBeVisible();
-  await expect(page.getByText(/Last reviewed/).first()).toBeVisible();
+  await expect(page.getByText(/Last verified/).first()).toBeVisible();
 });
 
 // §17.22 legal pages and acknowledgements, without claiming immunity.
@@ -87,7 +70,7 @@ test("legal pages exist and don't claim immunity from liability", async ({ page 
   for (const path of [
     "/legal/terms",
     "/legal/privacy",
-    "/legal/prohibited-content",
+    "/legal/prohibited-items",
     "/legal/cookies",
     "/safety",
   ]) {
@@ -100,7 +83,7 @@ test("legal pages exist and don't claim immunity from liability", async ({ page 
   }
   await page.goto("/register");
   await expect(
-    page.getByRole("checkbox", { name: /I agree to the Terms of Service/ }),
+    page.getByRole("checkbox", { name: /I agree to the Terms and Conditions/ }),
   ).toBeVisible();
 });
 

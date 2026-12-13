@@ -129,6 +129,7 @@ export type ListingFormOptions = {
   deadline: string;
   kg: string;
   price: string;
+  currency?: "USD" | "CAD";
   email?: string;
   messaging?: boolean;
   description?: string;
@@ -159,7 +160,7 @@ export async function fillListingForm(page: Page, o: ListingFormOptions) {
   await continueStep(page);
   await page.getByLabel("Available space (kg)").fill(o.kg);
   await page.getByLabel("Price per kg").fill(o.price);
-  await page.getByLabel("Currency").selectOption("USD");
+  await page.getByLabel("Currency").selectOption(o.currency ?? "USD");
   await continueStep(page);
   if (o.description) await page.getByLabel("Description (optional)").fill(o.description);
   await continueStep(page);

@@ -15,7 +15,9 @@ import { createDb } from "../src/db/create-db";
 import { city, listing, user } from "../src/db/schema";
 import { createAuth } from "../src/server/auth/create-auth";
 import { createCipher, deriveDevKey } from "../src/server/listings/crypto";
+import { LAUNCH_TRIAL } from "../src/lib/launch-offer";
 import { createListing } from "../src/server/listings/service";
+import { TRIAL_KEY, writeSetting } from "../src/server/payments/pricing-settings";
 
 /** Test accounts (random passwords), read by the tests. Git-ignored with the rest of .data/. */
 export const E2E_ACCOUNTS_FILE = path.resolve(".data/e2e-accounts.json");
@@ -42,6 +44,9 @@ async function main() {
 
   const conn = createDb({ pgliteDataDir: env.PGLITE_DATA_DIR });
   try {
+    // Start with the trial off, whatever today's date is, so the payment tests
+    // meet the fee. The trial tests switch it on from the admin screen.
+    await writeSetting(conn.db, TRIAL_KEY, { ...LAUNCH_TRIAL, enabled: false }, new Date());
     const auth = createAuth({
       db: conn.db,
       baseURL: env.NEXT_PUBLIC_SITE_URL,

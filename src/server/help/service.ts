@@ -1,7 +1,14 @@
 import { and, asc, count, eq, gte, isNull, lt, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import type { Database } from "@/db/create-db";
-import { country, emergencyNumber, helpArticle, helpFeedback, helpLink } from "@/db/schema";
+import {
+  country,
+  emergencyNumber,
+  helpArticle,
+  helpFeedback,
+  helpLink,
+  platformSetting,
+} from "@/db/schema";
 import {
   cleanPhoneNumber,
   EMERGENCY_SERVICES,
@@ -16,7 +23,8 @@ import {
 import { hasPermission } from "@/server/auth/permissions";
 import type { ActionResult } from "@/server/listings/service";
 import { audit, type Staff } from "@/server/moderation/service";
-import { STARTER_ARTICLES, STARTER_LINKS, STARTER_NUMBERS } from "./starter-content";
+import { VERIFIED_NUMBERS, VERIFIED_ON } from "./emergency-numbers";
+import { STARTER_ARTICLES, STARTER_LINKS } from "./starter-content";
 
 const DAY = 86_400_000;
 export const MAX_FEEDBACK_PER_DAY = 10;
@@ -885,33 +893,101 @@ export async function resolveHelpFeedback(
 /* Seed                                                                 */
 /* ------------------------------------------------------------------ */
 
+const NUMBERS_KEY = "emergency_numbers_version";
+
+/**
+ * Publishes the emergency numbers in emergency-numbers.ts, once per list. Each
+ * carries the day it was checked against its source. Staff always win: a number
+ * they published, edited or unpublished is left exactly as it is, and because
+ * the list is loaded once, one they delete stays deleted.
+ */
+export async function loadVerifiedNumbers(db: Database, now = new Date()) {
+  return db.transaction(async (tx) => {
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${NUMBERS_KEY}))`);
+    const [done] = await tx
+      .select({ value: platformSetting.value })
+      .from(platformSetting)
+      .where(eq(platformSetting.key, NUMBERS_KEY));
+    if (done?.value === VERIFIED_ON) return 0;
+    const codes = new Set(
+      (await tx.select({ code: country.code }).from(country)).map((c) => c.code),
+    );
+    if (codes.size === 0) return 0; // Nothing seeded yet: the seed calls this again.
+
+    const key = (n: { countryCode: string; number: string }) =>
+      `${n.countryCode}:${n.number.replace(/\D/g, "")}`;
+    const existing = new Map(
+      (await tx.select().from(emergencyNumber)).map((row) => [key(row), row]),
+    );
+    const order = new Map<string, number>();
+    let published = 0;
+    for (const n of VERIFIED_NUMBERS) {
+      const sortOrder = order.get(n.countryCode) ?? 0;
+      order.set(n.countryCode, sortOrder + 10);
+      if (!codes.has(n.countryCode)) continue;
+      const row = existing.get(key(n));
+      // Anything a person has reviewed is theirs, published or not.
+      if (row && (row.status === "published" || row.lastReviewedAt)) continue;
+      const values = {
+        ...n,
+        label: n.label ?? null,
+        notes: n.notes ?? null,
+        sortOrder,
+        status: "published" as const,
+        lastReviewedAt: new Date(`${VERIFIED_ON}T00:00:00Z`),
+        updatedAt: now,
+      };
+      if (row) await tx.update(emergencyNumber).set(values).where(eq(emergencyNumber.id, row.id));
+      else await tx.insert(emergencyNumber).values(values);
+      published++;
+    }
+    await tx
+      .insert(platformSetting)
+      .values({ key: NUMBERS_KEY, value: VERIFIED_ON, updatedAt: now })
+      .onConflictDoUpdate({
+        target: platformSetting.key,
+        set: { value: VERIFIED_ON, updatedAt: now },
+      });
+    return published;
+  });
+}
+
+/** Every country, A to Z, with its published emergency numbers (none = not verified yet). */
+export async function listEmergencyDirectory(db: Database) {
+  const [countries, numbers] = await Promise.all([
+    listAllCountries(db),
+    db
+      .select({
+        id: emergencyNumber.id,
+        countryCode: emergencyNumber.countryCode,
+        number: emergencyNumber.number,
+        services: emergencyNumber.services,
+        label: emergencyNumber.label,
+        notes: emergencyNumber.notes,
+        sourceName: emergencyNumber.sourceName,
+        sourceUrl: emergencyNumber.sourceUrl,
+        lastReviewedAt: emergencyNumber.lastReviewedAt,
+      })
+      .from(emergencyNumber)
+      .where(published.number)
+      .orderBy(asc(emergencyNumber.sortOrder), asc(emergencyNumber.createdAt)),
+  ]);
+  const byCountry = Map.groupBy(numbers, (n) => n.countryCode);
+  return countries.map((c) => ({ ...c, numbers: byCountry.get(c.code) ?? [] }));
+}
+
 /**
  * Loads the starter content into empty tables (see starter-content.ts).
- * Numbers and links arrive as drafts; articles are published.
+ * Links arrive as drafts; articles are published.
  * Countries missing from the database are skipped.
  */
 export async function seedStarterHelpContent(db: Database) {
   const codes = new Set((await db.select({ code: country.code }).from(country)).map((c) => c.code));
-  const added = { numbers: 0, links: 0, articles: 0 };
-  const [[n], [l], [a]] = await Promise.all([
-    db.select({ n: count() }).from(emergencyNumber),
+  const added = { links: 0, articles: 0 };
+  const [[l], [a]] = await Promise.all([
     db.select({ n: count() }).from(helpLink),
     db.select({ n: count() }).from(helpArticle),
   ]);
-  if (n.n === 0) {
-    const rows = STARTER_NUMBERS.filter((s) => codes.has(s.countryCode)).map((s, i) => ({
-      countryCode: s.countryCode,
-      number: s.number,
-      services: s.services,
-      label: s.label ?? null,
-      notes: s.notes ?? null,
-      sourceName: s.sourceName,
-      sourceUrl: s.sourceUrl,
-      sortOrder: i,
-    }));
-    if (rows.length) await db.insert(emergencyNumber).values(rows);
-    added.numbers = rows.length;
-  }
   if (l.n === 0) {
     const rows = STARTER_LINKS.filter((s) => !s.countryCode || codes.has(s.countryCode)).map(
       (s, i) => ({

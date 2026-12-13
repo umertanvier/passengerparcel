@@ -59,7 +59,7 @@ export function TermsList({ children }: { children: ReactNode }) {
 export function RelatedPolicies({
   items,
 }: {
-  items: { href: string; title: string; body: string }[];
+  items: { href: string; title: string; summary: string }[];
 }) {
   return (
     <nav
@@ -67,7 +67,7 @@ export function RelatedPolicies({
       className="border-t border-navy/12 py-14 sm:py-20 xl:pl-[6.5rem]"
     >
       <h2 id="related-title" className="text-2xl font-bold text-navy">
-        Read alongside these terms
+        Read alongside this
       </h2>
       <ul className="mt-6 divide-y divide-navy/12 border-y border-navy/12">
         {items.map((item) => (
@@ -78,7 +78,7 @@ export function RelatedPolicies({
                   {item.title}
                 </span>
                 <span className="mt-1 block text-base leading-6 text-muted-foreground sm:mt-0">
-                  {item.body}
+                  {item.summary}
                 </span>
               </span>
               <svg
@@ -100,6 +100,12 @@ export function RelatedPolicies({
           </li>
         ))}
       </ul>
+      <Link
+        href="/legal"
+        className="mt-6 inline-flex min-h-11 items-center font-semibold text-navy underline decoration-sky decoration-2 underline-offset-[6px]"
+      >
+        All legal documents
+      </Link>
     </nav>
   );
 }

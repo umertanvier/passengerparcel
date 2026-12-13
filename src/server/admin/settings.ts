@@ -1,12 +1,21 @@
-import { and, count, desc, eq, sql } from "drizzle-orm";
+import { and, count, desc, eq, inArray, sql } from "drizzle-orm";
 import { z } from "zod";
 import type { Database } from "@/db/create-db";
 import { country, currency, listing, routeRule } from "@/db/schema";
+import { isSupportedCurrency, parseRate, SUPPORTED_CURRENCIES } from "@/lib/currency";
+import { validateTrial, type LaunchTrial } from "@/lib/launch-offer";
 import type { FeeRule } from "@/lib/fees";
 import { hasPermission } from "@/server/auth/permissions";
 import type { ActionResult } from "@/server/listings/service";
 import { audit, type Staff } from "@/server/moderation/service";
 import { createFeeConfigVersion, getActiveFeeConfig } from "@/server/payments/fee-config";
+import {
+  getExchangeRate,
+  getLaunchTrial,
+  RATE_KEY,
+  TRIAL_KEY,
+  writeSetting,
+} from "@/server/payments/pricing-settings";
 
 /**
  * Countries, routes and fees (spec §8.3, §12.2). Admin only; every change is
@@ -168,8 +177,8 @@ export async function listCurrencies(db: Database) {
   return db
     .select({ code: currency.code, name: currency.name, minorUnits: currency.minorUnits })
     .from(currency)
-    .where(eq(currency.enabled, true))
-    .orderBy(currency.code);
+    .where(and(eq(currency.enabled, true), inArray(currency.code, [...SUPPORTED_CURRENCIES])))
+    .orderBy(desc(currency.code)); // USD first
 }
 
 /**
@@ -189,6 +198,8 @@ export async function updateFeeSettings(
   if (Object.keys(input.currencyRules).length === 0) {
     return fail("Keep at least one currency, or nobody can pay to publish a listing.");
   }
+  const unsupported = Object.keys(input.currencyRules).find((c) => !isSupportedCurrency(c));
+  if (unsupported) return fail(`${unsupported} isn’t supported. Fees can be in USD and CAD.`);
   const current = await getActiveFeeConfig(db);
   if (
     current &&
@@ -236,4 +247,87 @@ function sortKeys(rules: Record<string, FeeRule>) {
       .sort()
       .map((k) => [k, { minMinor: rules[k].minMinor, maxMinor: rules[k].maxMinor }]),
   );
+}
+
+/**
+ * Changes the launch trial. Listings published free stay published and are
+ * never charged afterwards: the dates only decide what publishing costs now.
+ */
+export async function updateLaunchTrial(
+  db: Database,
+  staff: Staff,
+  input: LaunchTrial & { note: string },
+  now = new Date(),
+): Promise<ActionResult> {
+  const no = denied(staff);
+  if (no) return no;
+  const n = note.safeParse(input.note);
+  if (!n.success) return { ok: false, fieldErrors: { note: n.error.issues[0].message } };
+  const trial: LaunchTrial = {
+    enabled: input.enabled,
+    startDate: input.startDate,
+    endDate: input.endDate,
+    timeZone: input.timeZone,
+  };
+  const problems = validateTrial(trial);
+  if (Object.keys(problems).length) return { ok: false, fieldErrors: problems };
+  return db.transaction(async (tx) => {
+    const from = await getLaunchTrial(tx);
+    await writeSetting(tx, TRIAL_KEY, trial, now);
+    await audit(
+      tx,
+      staff,
+      {
+        action: "trial.update",
+        targetType: "platform_setting",
+        targetId: TRIAL_KEY,
+        reason: n.data,
+        details: { from, to: trial },
+      },
+      now,
+    );
+    return { ok: true as const };
+  });
+}
+
+/** Changes the USD–CAD rate used for approximate figures. No stored amount changes. */
+export async function updateExchangeRate(
+  db: Database,
+  staff: Staff,
+  input: { usdToCad: string; source: string; asOf: string; note: string },
+  now = new Date(),
+): Promise<ActionResult> {
+  const no = denied(staff);
+  if (no) return no;
+  const n = note.safeParse(input.note);
+  const usdToCad = input.usdToCad.trim();
+  const source = input.source.trim().slice(0, 80);
+  const fieldErrors: Record<string, string> = {};
+  if (!n.success) fieldErrors.note = n.error.issues[0].message;
+  if (parseRate(usdToCad) === null) {
+    fieldErrors.usdToCad = "Enter Canadian dollars for one US dollar, e.g. 1.4371.";
+  }
+  if (source.length < 3) fieldErrors.source = "Say where the rate comes from.";
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(input.asOf) || !(Date.parse(input.asOf) <= now.getTime())) {
+    fieldErrors.asOf = "Enter the date of the rate. It can’t be in the future.";
+  }
+  if (!n.success || Object.keys(fieldErrors).length) return { ok: false, fieldErrors };
+  const rate = { usdToCad, source, asOf: input.asOf };
+  return db.transaction(async (tx) => {
+    const from = await getExchangeRate(tx);
+    await writeSetting(tx, RATE_KEY, rate, now);
+    await audit(
+      tx,
+      staff,
+      {
+        action: "exchange_rate.update",
+        targetType: "platform_setting",
+        targetId: RATE_KEY,
+        reason: n.data,
+        details: { from, to: rate },
+      },
+      now,
+    );
+    return { ok: true as const };
+  });
 }

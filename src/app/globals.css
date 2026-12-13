@@ -169,7 +169,7 @@
   }
 }
 
-/* Terms of Service hero: the flight route is drawn once when the page opens. */
+/* Legal document hero: the flight route is drawn once when the page opens. */
 @keyframes route-draw {
   from {
     stroke-dashoffset: 1;
@@ -254,5 +254,35 @@
 @keyframes about-strike {
   from {
     transform: scaleX(0);
+  }
+}
+
+/* Legal documents on paper: the text only, dark on white. */
+@media print {
+  body:has([data-legal]) :is(header, footer),
+  [data-legal] :is(nav, details, svg) {
+    display: none !important;
+  }
+  [data-legal],
+  [data-legal] * {
+    background: none !important;
+    color: #000 !important;
+    box-shadow: none !important;
+  }
+  [data-legal] {
+    display: block;
+    font-size: 11pt;
+  }
+  [data-legal] h1 {
+    font-size: 28pt;
+  }
+  [data-legal] section {
+    padding-block: 14pt;
+  }
+  [data-legal] :is(h2, h3) {
+    break-after: avoid;
+  }
+  [data-legal] :is(li, dl > div) {
+    break-inside: avoid;
   }
 }

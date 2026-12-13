@@ -11,7 +11,7 @@ export function reviewDate(d: Date) {
   });
 }
 
-/** "Last reviewed 3 Dec 2026", with a warning once it's older than the review interval. */
+/** "Last verified 3 Dec 2026", with a warning once it's older than the review interval. */
 export function ReviewStamp({
   lastReviewedAt,
   now,
@@ -36,7 +36,7 @@ export function ReviewStamp({
       ) : (
         <CheckCircle2Icon className="size-3.5 text-emerald-600" aria-hidden="true" />
       )}
-      Last reviewed {reviewDate(lastReviewedAt)}
+      Last verified {reviewDate(lastReviewedAt)}
       {stale && ". Not checked recently: confirm with the official source"}
     </span>
   );

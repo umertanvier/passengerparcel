@@ -13,33 +13,17 @@ import { createDb } from "../src/db/create-db";
 import { city, country, currency, feeConfiguration, riskRule } from "../src/db/schema";
 import { createFeeConfigVersion } from "../src/server/payments/fee-config";
 import { buildCities, buildCountries, buildCurrencies } from "../src/server/reference/datasets";
-import { seedStarterHelpContent } from "../src/server/help/service";
+import { loadVerifiedNumbers, seedStarterHelpContent } from "../src/server/help/service";
 
 /**
  * First fee rules (PLAN.md decisions 2, 2a, 2b): 2% of the listing value,
- * minimum USD 2, maximum USD 25. Only created if no fee rules exist yet.
- * Production starts with USD only: add other currencies with `npm run fees`
- * once you've checked your payment provider supports them.
+ * minimum USD 2, maximum USD 25, and CAD 3 to CAD 35. Only created if no fee
+ * rules exist yet. Admins change them in Admin → Settings.
  */
 const DEFAULT_PERCENT_BP = 200;
-const PRODUCTION_RULES = { USD: { minMinor: 200, maxMinor: 2500 } };
-/**
- * DEVELOPMENT SAMPLE ONLY: rough local-currency equivalents so listings in the
- * dev sample countries can be paid for with the test checkout. Not real
- * pricing decisions, and never used when APP_ENV=production.
- */
-const DEV_SAMPLE_RULES = {
+const DEFAULT_RULES = {
   USD: { minMinor: 200, maxMinor: 2500 },
-  GBP: { minMinor: 200, maxMinor: 2000 },
-  EUR: { minMinor: 200, maxMinor: 2300 },
   CAD: { minMinor: 300, maxMinor: 3500 },
-  AED: { minMinor: 800, maxMinor: 9000 },
-  NGN: { minMinor: 300_000, maxMinor: 4_000_000 },
-  PKR: { minMinor: 60_000, maxMinor: 700_000 },
-  INR: { minMinor: 17_000, maxMinor: 210_000 },
-  KES: { minMinor: 26_000, maxMinor: 320_000 },
-  GHS: { minMinor: 3_000, maxMinor: 38_000 },
-  BDT: { minMinor: 24_000, maxMinor: 300_000 },
 };
 
 const DEV_SAMPLE_COUNTRIES = [
@@ -127,14 +111,11 @@ async function main() {
     const [{ value: feeVersions }] = await db.select({ value: count() }).from(feeConfiguration);
     let feeNote = "";
     if (feeVersions === 0) {
-      const dev = env.APP_ENV !== "production";
       await createFeeConfigVersion(db, {
         percentBp: DEFAULT_PERCENT_BP,
-        currencyRules: dev ? DEV_SAMPLE_RULES : PRODUCTION_RULES,
+        currencyRules: DEFAULT_RULES,
         createdBy: "seed",
-        note: dev
-          ? "DEVELOPMENT SAMPLE ONLY. Local-currency limits are rough equivalents, not pricing decisions."
-          : "Initial rules: 2%, min USD 2, max USD 25 (PLAN.md decisions 2, 2a, 2b).",
+        note: "Initial rules: 2%, USD 2 to 25 and CAD 3 to 35 (PLAN.md decisions 2, 2a, 2b).",
         effectiveFrom: new Date(0),
       });
       feeNote = ", fee rules v1";
@@ -155,9 +136,11 @@ async function main() {
     }
 
     const help = await seedStarterHelpContent(db);
-    if (help.numbers || help.links || help.articles) {
-      feeNote += `, Travel Help (${help.articles} articles; ${help.numbers} numbers and ${help.links} links as drafts to review)`;
+    if (help.links || help.articles) {
+      feeNote += `, Travel Help (${help.articles} articles; ${help.links} links as drafts to review)`;
     }
+    const numbers = await loadVerifiedNumbers(db);
+    if (numbers) feeNote += `, ${numbers} verified emergency numbers`;
 
     console.log(
       `✓ Seeded ${countries.length} countries, ${currencies.length} currencies, ${cityCount} cities${feeNote}` +

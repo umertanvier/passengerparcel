@@ -20,9 +20,9 @@ describe("robots", () => {
 });
 
 describe("sitemap", () => {
-  it("includes every footer page (without #anchors)", () => {
+  it("includes every footer page (without ?queries and #anchors)", () => {
     const urls = buildSitemap("https://example.com", []).map((e) => new URL(e.url).pathname);
-    const footerPaths = footerNav.flatMap((g) => g.items.map((i) => i.href.split("#")[0]));
+    const footerPaths = footerNav.flatMap((g) => g.items.map((i) => i.href.split(/[?#]/)[0]));
     for (const path of footerPaths) expect(urls).toContain(path);
   });
 

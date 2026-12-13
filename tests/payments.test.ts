@@ -15,7 +15,6 @@ import {
   routeRule,
   user,
 } from "@/db/schema";
-import { isFreePeriod, parseFreeUntil } from "@/lib/launch-offer";
 import { createCipher, deriveDevKey } from "@/server/listings/crypto";
 import { createListing, type ListingDeps } from "@/server/listings/service";
 import { createFeeConfigVersion, getActiveFeeConfig } from "@/server/payments/fee-config";
@@ -261,11 +260,12 @@ describe("checkout", () => {
   });
 
   it("refuses currencies without a fee rule", async () => {
-    const id = await newListing({ currencyCode: "GBP" });
+    const id = await newListing();
+    await conn.db.update(listing).set({ currencyCode: "GBP" }).where(eq(listing.id, id));
     const res = await startListingCheckout(deps(fakeProvider().provider), alice, id, NOW);
     expect(res).toMatchObject({
       ok: false,
-      formError: expect.stringMatching(/GBP aren’t available/),
+      formError: expect.stringMatching(/can’t be paid in GBP/),
     });
   });
 
@@ -461,16 +461,6 @@ describe("payment results", () => {
 describe("free launch period", () => {
   const until = new Date("2027-01-20T23:59:59.999Z");
 
-  it("reads the end date as the end of that day (UTC)", () => {
-    expect(parseFreeUntil("2027-01-20")).toEqual(until);
-    expect(parseFreeUntil("2027-01-20T12:00:00Z")).toEqual(new Date("2027-01-20T12:00:00Z"));
-    expect(parseFreeUntil("")).toBeNull();
-    expect(parseFreeUntil("soon")).toBeNull();
-    expect(isFreePeriod(until, NOW)).toBe(true);
-    expect(isFreePeriod(until, new Date("2027-01-21T00:00:00Z"))).toBe(false);
-    expect(isFreePeriod(null, NOW)).toBe(false);
-  });
-
   it("publishes without a payment record", async () => {
     const id = await newListing();
     const res = await publishFreeListing(conn.db, "alice", id, until, NOW);
@@ -483,8 +473,9 @@ describe("free launch period", () => {
     expect(events.at(-1)?.reason).toBe("published free (launch period)");
   });
 
-  it("publishes in currencies that have no fee rule", async () => {
-    const id = await newListing({ currencyCode: "GBP" });
+  it("publishes a listing saved earlier in a currency that has no fee rule", async () => {
+    const id = await newListing();
+    await conn.db.update(listing).set({ currencyCode: "GBP" }).where(eq(listing.id, id));
     const res = await publishFreeListing(conn.db, "alice", id, until, NOW);
     expect(res.ok).toBe(true);
     expect((await getListing(id)).status).toBe("published");
@@ -507,7 +498,7 @@ describe("free launch period", () => {
     const after = new Date("2027-01-21T00:00:01Z");
     expect(await publishFreeListing(conn.db, "alice", id, until, after)).toMatchObject({
       ok: false,
-      formError: expect.stringMatching(/free launch period has ended/),
+      formError: expect.stringMatching(/free trial has ended/),
     });
     expect((await publishFreeListing(conn.db, "alice", id, null, NOW)).ok).toBe(false);
     expect((await getListing(id)).status).toBe("pending_payment");

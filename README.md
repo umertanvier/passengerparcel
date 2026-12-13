@@ -86,7 +86,6 @@ See [`.env.example`](.env.example). They are validated at startup in [`src/env.t
 | `NEXT_PUBLIC_TURNSTILE_SITE_KEY` / `TURNSTILE_SECRET_KEY`                                | Cloudflare Turnstile bot protection. Required in production                                                                                                                                    |
 | `TWILIO_ACCOUNT_SID` / `TWILIO_AUTH_TOKEN` / `TWILIO_VERIFY_SERVICE_SID`                 | Twilio Verify for phone codes. All three or none. Empty in production: phone verification is off (no new WhatsApp/phone numbers on listings). Empty in development: codes go to `/dev/mailbox` |
 | `PAYPAL_CLIENT_ID` / `PAYPAL_CLIENT_SECRET` / `PAYPAL_ENVIRONMENT` / `PAYPAL_WEBHOOK_ID` | Listing-fee payments through PayPal, see [docs/PAYPAL.md](docs/PAYPAL.md). Empty outside production: a labelled local test checkout is used                                                    |
-| `FREE_LISTINGS_UNTIL`                                                                    | Free launch period: until this date (e.g. `2027-01-11`, end of day UTC) listings publish free with no payment step. Empty: fees apply                                                          |
 | `CRON_SECRET`                                                                            | Protects the scheduled jobs (`/api/cron/*`). Required in production                                                                                                                            |
 | `SENTRY_DSN`                                                                             | Optional. Server errors are always logged as JSON; set this to also send them to Sentry                                                                                                        |
 | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET`                                              | Optional. Turns on "Continue with Google". See [docs/SOCIAL-SIGN-IN.md](docs/SOCIAL-SIGN-IN.md)                                                                                                |
@@ -151,10 +150,14 @@ See [`.env.example`](.env.example). They are validated at startup in [`src/env.t
 - **Edge cases are flagged, never silently charged:** paying twice, or paying after the listing
   was removed or the trip date passed, records a note on the payment for a refund. These appear
   under **Admin → Revenue → Payments needing attention**.
-- **Free launch period:** set `FREE_LISTINGS_UNTIL` to the last free day (launch day + 10 for ten
-  free days). Until then the pay page shows **Publish free** instead of PayPal; listings still go
-  through the same checks and risk review, and no payment record is made. The day after, fees
-  switch on by themselves. PayPal keys aren't needed while it's free.
+- **Launch trial:** free publishing from 13 to 18 December 2026 (five whole days; it expires on
+  18 December at 00:00 UTC). Change the dates, time zone or switch it off under **Admin →
+  Settings → Launch trial**. While it runs, the pay page shows **Publish free**; listings still
+  go through the same checks and risk review, and no payment record is made. When it ends, fees
+  apply by themselves. Without PayPal keys in production, listings can then be saved but not
+  published, and people are told so. (The old `FREE_LISTINGS_UNTIL` variable is no longer read.)
+- **Currencies:** new listings and fees use USD or CAD. Every amount is stored and charged in its
+  own currency. The exchange rate in **Admin → Settings** only produces figures marked "about".
 - **Without PayPal keys** (development), the pay button goes to a clearly labelled **test
   checkout** at `/dev/checkout/…`, where you choose "pay" or "decline". No money moves. It uses the
   same code as the real webhook.

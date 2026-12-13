@@ -11,7 +11,8 @@ import { getDb } from "@/db";
 import { formatMoney, STATUS_LABELS, type ListingStatus } from "@/lib/listing-rules";
 import { cn } from "@/lib/utils";
 import { requireUser } from "@/server/auth";
-import { getFreeListingsUntil } from "@/server/payments";
+import { getPaymentProvider } from "@/server/payments";
+import { getActiveTrial } from "@/server/payments/pricing-settings";
 import { getMyListings, type MyListing } from "@/server/listings/service";
 
 export const metadata: Metadata = { title: "My listings" };
@@ -55,7 +56,8 @@ async function MyListings({
   const current = listings.filter((l) => !["expired", "removed_by_publisher"].includes(l.status));
   const past = listings.filter((l) => ["expired", "removed_by_publisher"].includes(l.status));
   await io(); // the free period depends on the current time
-  const free = getFreeListingsUntil() !== null;
+  const free = (await getActiveTrial(getDb())) !== null;
+  const paymentsOpen = getPaymentProvider() !== null;
 
   return (
     <div className="space-y-8">
@@ -77,8 +79,10 @@ async function MyListings({
       {query.created === "1" && (
         <FormAlert tone="success">
           {free
-            ? "Listing saved. Click “Publish free” to put it live. There’s no fee during our launch."
-            : "Listing saved. It goes live once the listing fee is paid."}
+            ? "Listing saved. Click “Publish free” to put it live. There’s no fee during our launch trial."
+            : paymentsOpen
+              ? "Listing saved. It goes live once the listing fee is paid."
+              : "Listing saved. It can’t be published yet because we don’t take payments at the moment. You haven’t been charged, and we’ll keep it here for you."}
         </FormAlert>
       )}
       {query.published === "1" && (

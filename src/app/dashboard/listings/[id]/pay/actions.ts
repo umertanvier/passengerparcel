@@ -3,9 +3,14 @@
 import { after } from "next/server";
 import { getCurrentUser } from "@/server/auth";
 import { getDb } from "@/db";
-import { getFreeListingsUntil, getPaymentDeps } from "@/server/payments";
+import { getPaymentDeps } from "@/server/payments";
+import { getActiveTrial } from "@/server/payments/pricing-settings";
 import { notifyAfterFreePublish } from "@/server/payments/notify";
-import { publishFreeListing, startListingCheckout } from "@/server/payments/service";
+import {
+  PAYMENTS_CLOSED,
+  publishFreeListing,
+  startListingCheckout,
+} from "@/server/payments/service";
 import type { ActionResult } from "@/server/listings/service";
 
 /** Opens a checkout for the listing fee and returns the payment page URL. */
@@ -15,9 +20,9 @@ export async function startCheckoutAction(
   const user = await getCurrentUser();
   if (!user) return { ok: false, formError: "Your session has ended. Please sign in again." };
   if (!user.emailVerified) return { ok: false, formError: "Please confirm your email first." };
-  if (getFreeListingsUntil()) return publishFreeAction(listingId);
+  if (await getActiveTrial(getDb())) return publishFreeAction(listingId);
   const deps = getPaymentDeps();
-  if (!deps) return { ok: false, formError: "Payments aren’t open yet. Please try again later." };
+  if (!deps) return { ok: false, formError: PAYMENTS_CLOSED };
   const result = await startListingCheckout(deps, user, String(listingId));
   return result.ok ? { ok: true, data: { url: result.data.url } } : result;
 }
@@ -27,11 +32,12 @@ export async function publishFreeAction(listingId: string): Promise<ActionResult
   const user = await getCurrentUser();
   if (!user) return { ok: false, formError: "Your session has ended. Please sign in again." };
   if (!user.emailVerified) return { ok: false, formError: "Please confirm your email first." };
+  const trial = await getActiveTrial(getDb());
   const result = await publishFreeListing(
     getDb(),
     user.id,
     String(listingId),
-    getFreeListingsUntil(),
+    trial?.endsAt ?? null,
   );
   if (!result.ok) return result;
   after(() => notifyAfterFreePublish(user.email, result.data));

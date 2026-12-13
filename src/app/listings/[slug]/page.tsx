@@ -35,6 +35,8 @@ import { env } from "@/env";
 import { getDb } from "@/db";
 import { formatDate, formatKg, publicName, timeAgo } from "@/lib/format";
 import { listingValueMinor } from "@/lib/fees";
+import { getExchangeRate } from "@/server/payments/pricing-settings";
+import { convertMinor, otherCurrency, type SupportedCurrency } from "@/lib/currency";
 import { formatMoney } from "@/lib/listing-rules";
 import { getCurrentUser } from "@/server/auth";
 import { logSearchClick } from "@/server/listings/analytics";
@@ -114,6 +116,16 @@ async function Listing({
 
   const now = new Date();
   const price = formatMoney(listing.pricePerKgMinor, listing.currencyCode, listing.minorUnits);
+  // The price is in the traveller's own currency. The other one is only a guide.
+  const rate = await getExchangeRate(getDb());
+  const other = otherCurrency(listing.currencyCode);
+  const approxPrice =
+    other &&
+    formatMoney(
+      convertMinor(listing.pricePerKgMinor, listing.currencyCode as SupportedCurrency, other, rate),
+      other,
+      2,
+    );
   const live = listing.visibility === "live";
   const canReport =
     !listing.isDemo && listing.visibility !== "owner_preview" && viewer?.id !== listing.publisherId;
@@ -227,6 +239,14 @@ async function Listing({
                 {price}
                 <span className="text-base font-normal text-muted-foreground"> per kg</span>
               </p>
+              {approxPrice && (
+                <p className="mt-1 text-sm text-muted-foreground">
+                  About {approxPrice} per kg{" "}
+                  <span className="text-xs">
+                    (a guide only, at US$1 = CA${rate.usdToCad}, {rate.source})
+                  </span>
+                </p>
+              )}
               <p className="mt-2 flex items-center justify-between gap-3 rounded-xl bg-white/80 px-3 py-2 text-sm ring-1 ring-sky/15">
                 <span className="text-muted-foreground">All {formatKg(listing.capacityKg)}</span>
                 <span className="font-semibold text-navy">

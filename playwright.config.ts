@@ -53,8 +53,6 @@ export default defineConfig({
       NEXT_DIST_DIR: ".next-e2e",
       NEXT_PUBLIC_SITE_URL: baseURL,
       CRON_SECRET: "e2e-cron-secret-not-for-production",
-      // The payment tests need fees on, whatever .env.local says.
-      FREE_LISTINGS_UNTIL: "",
       // Always a throwaway local database, never the Neon branch in .env.local.
       DATABASE_URL: "",
       DATABASE_URL_UNPOOLED: "",

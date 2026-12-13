@@ -13,7 +13,6 @@ export const brand = {
     "Search travellers' published listings by route, date and price, and contact them through the methods they choose.",
   /** Shown in the footer. Replace once the operating company is confirmed. */
   legalEntity: "PassengerParcel",
-  supportEmail: "support@example.com",
   colors: {
     /** Dark navy: primary brand colour, headings, hero backgrounds. */
     navy: "#0b1f3a",
@@ -51,18 +50,21 @@ export const footerNav: readonly { title: string; items: readonly NavItem[] }[] 
     title: "Travel Help",
     items: [
       { label: "Help Centre", href: "/help" },
-      { label: "Official travel advice", href: "/help#countries" },
+      { label: "Emergency numbers", href: "/help#emergency-numbers" },
       { label: "Safety guidelines", href: "/safety" },
-      { label: "Report a listing", href: "/contact#report" },
+      { label: "Report a listing", href: "/contact?topic=report" },
     ],
   },
   {
     title: "Legal",
     items: [
-      { label: "Terms of Service", href: "/legal/terms" },
+      { label: "Terms and Conditions", href: "/legal/terms" },
       { label: "Privacy Policy", href: "/legal/privacy" },
       { label: "Cookie Policy", href: "/legal/cookies" },
-      { label: "Prohibited Content", href: "/legal/prohibited-content" },
+      { label: "Fees and Payments", href: "/legal/fees" },
+      { label: "Refunds and Cancellation", href: "/legal/refunds" },
+      { label: "Prohibited Items", href: "/legal/prohibited-items" },
+      { label: "All legal documents", href: "/legal" },
     ],
   },
 ];

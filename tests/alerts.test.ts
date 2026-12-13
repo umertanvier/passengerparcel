@@ -325,7 +325,7 @@ describe("sending", () => {
     expect(mail.to).toBe("alice@example.com");
     expect(mail.subject).toBe("1 new listing: Lagos trips");
     expect(mail.text).toContain("London → Lagos");
-    expect(mail.text).toContain("1 Feb 2027 · 10 kg · $15.00 per kg");
+    expect(mail.text).toContain("1 Feb 2027 · 10 kg · US$15.00 per kg");
     expect(mail.text).toMatch(/https:\/\/passengerparcel\.test\/listings\/london-to-lagos-/);
     expect(mail.text).toContain("https://passengerparcel.test/dashboard/alerts");
     expect(mail.headers?.["List-Unsubscribe-Post"]).toBe("List-Unsubscribe=One-Click");

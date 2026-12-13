@@ -74,6 +74,7 @@ beforeAll(async () => {
   ]);
   await conn.db.insert(currency).values([
     { code: "USD", name: "US Dollar", minorUnits: 2 },
+    { code: "CAD", name: "Canadian Dollar", minorUnits: 2 },
     { code: "JPY", name: "Yen", minorUnits: 0 },
   ]);
   await addUser("alice");
@@ -159,18 +160,44 @@ describe("createListing", () => {
     expect(res).toMatchObject({ ok: false, fieldErrors: { originCityId: expect.any(String) } });
   });
 
-  it("respects the currency's decimal places", async () => {
-    const res = await createListing(
-      deps,
-      "alice",
-      input({ currencyCode: "JPY", pricePerKg: "1500.5" }),
-      NOW,
-    );
-    expect(res).toMatchObject({ ok: false, fieldErrors: { pricePerKg: expect.any(String) } });
-    expect(
-      (await createListing(deps, "alice", input({ currencyCode: "JPY", pricePerKg: "1500" }), NOW))
-        .ok,
-    ).toBe(true);
+  it("accepts US and Canadian dollars only, with at most two decimals", async () => {
+    const create = (over: Record<string, unknown>) =>
+      createListing(deps, "alice", input(over), NOW);
+    expect(await create({ currencyCode: "CAD", pricePerKg: "12.505" })).toMatchObject({
+      ok: false,
+      fieldErrors: { pricePerKg: expect.any(String) },
+    });
+    expect(await create({ currencyCode: "JPY", pricePerKg: "1500" })).toMatchObject({
+      ok: false,
+      fieldErrors: { currencyCode: expect.stringMatching(/Canadian/) },
+    });
+    const res = await create({ currencyCode: "CAD", pricePerKg: "12.50" });
+    if (!res.ok) throw new Error(JSON.stringify(res));
+    const [row] = await conn.db.select().from(listing).where(eq(listing.id, res.data.id));
+    expect(row).toMatchObject({ currencyCode: "CAD", pricePerKgMinor: 1250 });
+  });
+
+  it("keeps the currency of a live listing from before, and never converts it", async () => {
+    const res = await createListing(deps, "alice", input(), NOW);
+    if (!res.ok) throw new Error(JSON.stringify(res));
+    const old = { currencyCode: "JPY", pricePerKg: "1500" };
+    await conn.db
+      .update(listing)
+      .set({ currencyCode: "JPY", pricePerKgMinor: 1500, status: "published" })
+      .where(eq(listing.id, res.data.id));
+    const edit = (over: Record<string, unknown>) =>
+      updateListing(deps, "alice", res.data.id, input(over), NOW);
+    expect(await edit({ ...old, description: "Updated details" })).toMatchObject({ ok: true });
+    expect((await edit({ currencyCode: "USD", pricePerKg: "15" })).ok).toBe(false);
+    const row = () => conn.db.select().from(listing).where(eq(listing.id, res.data.id));
+    expect((await row())[0]).toMatchObject({ currencyCode: "JPY", pricePerKgMinor: 1500 });
+    // Not published yet: it has to be priced in a currency we use now.
+    await conn.db
+      .update(listing)
+      .set({ status: "pending_payment" })
+      .where(eq(listing.id, res.data.id));
+    expect((await edit(old)).ok).toBe(false);
+    expect((await edit({ currencyCode: "CAD", pricePerKg: "15" })).ok).toBe(true);
   });
 
   it("limits how many open listings a user can have", async () => {

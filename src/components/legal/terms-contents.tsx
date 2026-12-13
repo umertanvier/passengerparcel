@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import Link from "next/link";
 import { ArrowUpIcon, ChevronDownIcon } from "lucide-react";
 import { useActiveSection } from "@/lib/use-active-section";
 import { cn } from "@/lib/utils";
@@ -10,7 +11,7 @@ export type TermsSectionLink = { id: string; title: string };
 const twoDigits = (n: number) => String(n).padStart(2, "0");
 
 /**
- * Contents of the Terms, drawn as a route with one stop per section: a sticky
+ * Contents of a legal document, drawn as a route with one stop per section: a sticky
  * rail on desktop, a folding bar under the site header on smaller screens.
  * The entries are ordinary in-page links; script only marks the current stop.
  */
@@ -23,7 +24,7 @@ export function TermsContents({ sections }: { sections: readonly TermsSectionLin
 
       <div className="hidden lg:block">
         <nav
-          aria-label="Terms contents"
+          aria-label="Contents"
           className="sticky top-16 max-h-[calc(100dvh-4rem)] overflow-y-auto py-12 pr-2 pl-1.5"
         >
           <p className="font-heading text-base font-bold text-navy">In this document</p>
@@ -88,6 +89,12 @@ export function TermsContents({ sections }: { sections: readonly TermsSectionLin
             />
             Back to top
           </a>
+          <Link
+            href="/legal"
+            className="mt-2 flex min-h-10 items-center border-t border-navy/12 pt-3 text-sm font-medium text-navy hover:text-sky-ink"
+          >
+            All legal documents
+          </Link>
         </nav>
       </div>
     </>
@@ -149,7 +156,7 @@ function FoldingContents({
         />
       </summary>
       <nav
-        aria-label="Terms contents"
+        aria-label="Contents"
         className="absolute inset-x-0 top-full max-h-[calc(100dvh-8rem)] overflow-y-auto border-y border-navy/12 bg-[#fbfaf7] px-4 py-3 shadow-[0_24px_40px_-24px_rgba(7,20,40,0.45)] sm:px-6"
       >
         <ol>

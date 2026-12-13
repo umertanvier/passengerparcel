@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import {
   BellIcon,
   LayoutDashboardIcon,
+  LifeBuoyIcon,
   LuggageIcon,
   MessagesSquareIcon,
   ReceiptIcon,
@@ -21,23 +22,26 @@ const items = [
   { href: "/dashboard/saved", label: "Saved", icon: StarIcon },
   { href: "/dashboard/alerts", label: "Alerts", icon: BellIcon },
   { href: "/dashboard/payments", label: "Payments", icon: ReceiptIcon },
+  { href: "/dashboard/support", label: "Support", icon: LifeBuoyIcon },
   { href: "/dashboard/profile", label: "Profile", icon: UserRoundIcon },
   { href: "/dashboard/security", label: "Account security", icon: ShieldIcon },
 ];
 
+/** Unread things per page, e.g. { "/dashboard/messages": 2 }. */
+type Badges = Record<string, number>;
+
 /** Highlights the current section. Needs a <Suspense> parent (see DashboardNavLinks). */
-export function DashboardNav({ unread = 0 }: { unread?: number }) {
-  return <DashboardNavLinks pathname={usePathname()} unread={unread} />;
+export function DashboardNav({ badges }: { badges?: Badges }) {
+  return <DashboardNavLinks pathname={usePathname()} badges={badges} />;
 }
 
 /** The links alone; with `pathname` null (Suspense fallback), nothing is highlighted. */
 export function DashboardNavLinks({
   pathname,
-  unread = 0,
+  badges = {},
 }: {
   pathname: string | null;
-  /** Conversations with unread messages. */
-  unread?: number;
+  badges?: Badges;
 }) {
   return (
     <nav
@@ -45,6 +49,7 @@ export function DashboardNavLinks({
       className="flex [scrollbar-width:none] gap-1 overflow-x-auto lg:flex-col"
     >
       {items.map(({ href, label, icon: Icon }) => {
+        const unread = badges[href] ?? 0;
         const active =
           pathname !== null &&
           (href === "/dashboard" ? pathname === href : pathname.startsWith(href));
@@ -62,7 +67,7 @@ export function DashboardNavLinks({
           >
             <Icon className="size-4" aria-hidden="true" />
             {label}
-            {href === "/dashboard/messages" && unread > 0 && (
+            {unread > 0 && (
               <span
                 className={cn(
                   "ml-auto inline-flex min-w-5 items-center justify-center rounded-full px-1.5 text-xs font-semibold",

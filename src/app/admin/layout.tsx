@@ -3,6 +3,8 @@ import { Suspense, type ReactNode } from "react";
 import { AdminNav, AdminNavLinks } from "@/components/admin/admin-nav";
 import { AdminToaster } from "@/components/admin/toaster";
 import { getCurrentUser } from "@/server/auth";
+import { getDb } from "@/db";
+import { countTicketsByStatus } from "@/server/support/service";
 import { hasPermission, isStaff, type Permission } from "@/server/auth/permissions";
 import type { AdminNavItem } from "@/components/admin/admin-nav";
 
@@ -31,6 +33,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
 const PAGES: (AdminNavItem & { permission: Permission })[] = [
   { href: "/admin", label: "Overview", permission: "listing:moderate" },
   { href: "/admin/moderation", label: "Review & reports", permission: "listing:moderate" },
+  { href: "/admin/support", label: "Customer Support", permission: "support:manage" },
   { href: "/admin/listings", label: "Listings", permission: "listing:moderate" },
   { href: "/admin/users", label: "Users", permission: "user:ban" },
   { href: "/admin/demand", label: "Demand", permission: "listing:moderate" },
@@ -50,8 +53,14 @@ const ROLE_TITLES: Record<string, string> = {
 async function Sidebar() {
   const user = await getCurrentUser();
   if (!user || !isStaff(user.role)) return null;
+  const staff = { id: user.id, email: user.email, role: user.role };
+  const { open } = await countTicketsByStatus(getDb(), staff);
   const items = PAGES.filter((p) => hasPermission(user.role, p.permission)).map(
-    ({ href, label }) => ({ href, label }),
+    ({ href, label }) => ({
+      href,
+      label,
+      badge: href === "/admin/support" && open > 0 ? open : undefined,
+    }),
   );
   return (
     <div className="space-y-3">

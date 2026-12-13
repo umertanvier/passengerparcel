@@ -195,7 +195,7 @@ export function freeListingLiveEmail(
     subject: `Your listing is live: ${opts.title}`,
     ...layout({
       heading: "Your listing is live",
-      intro: `${opts.title} is now live, free of charge during our launch period. People can now find it in search.`,
+      intro: `${opts.title} is now live, free of charge during our launch trial. People can now find it in search.`,
       cta: { label: "View your listing", url: opts.listingUrl },
       outro: "Your listing ends automatically after the departure date.",
     }),
@@ -303,6 +303,45 @@ export function newMessageEmail(
       cta: { label: "Read the message", url: opts.url },
       outro:
         "We send one email until you've read the conversation. Never pay in advance or share one-time codes, passwords or ID documents in messages. If something feels wrong, report the conversation.",
+    }),
+  };
+}
+
+/**
+ * Support emails name the request only by its reference. Anyone can type any
+ * address into the contact form, so nothing they wrote is repeated here.
+ */
+export function supportReceivedEmail(
+  to: string,
+  opts: { reference: string; url: string },
+): EmailMessage {
+  return {
+    to,
+    subject: `We received your request (${opts.reference})`,
+    ...layout({
+      heading: "We received your request",
+      intro: `Your reference is ${opts.reference}. You can follow it, add details and read our reply on ${brand.name}.`,
+      cta: { label: "View your request", url: opts.url },
+      outro:
+        "Keep this link private: it opens your request. If you didn't contact us, you can ignore this email.",
+    }),
+  };
+}
+
+export function supportReplyEmail(
+  to: string,
+  opts: { reference: string; url: string | null },
+): EmailMessage {
+  return {
+    to,
+    subject: `We replied to your request (${opts.reference})`,
+    ...layout({
+      heading: "We’ve replied to your request",
+      intro: opts.url
+        ? `There’s a new reply to ${opts.reference}. For your privacy, we don’t put it in this email.`
+        : `There’s a new reply to ${opts.reference}. Open the private link you were given when you sent it to read our answer.`,
+      cta: opts.url ? { label: "Read the reply", url: opts.url } : undefined,
+      outro: `We’ll only discuss this request on ${brand.name}. If someone contacts you elsewhere about it, don’t share personal details with them.`,
     }),
   };
 }

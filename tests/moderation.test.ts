@@ -313,7 +313,7 @@ describe("review after payment", () => {
       "Carrying cash isn’t allowed",
       NOW,
     );
-    expect(res).toMatchObject({ ok: true, data: { refunded: ["$3.00"], failed: [] } });
+    expect(res).toMatchObject({ ok: true, data: { refunded: ["US$3.00"], failed: [] } });
     expect(refunds).toEqual([`refund_${paymentId}`]);
     expect((await getListing(id)).status).toBe("removed_by_admin");
     const [p] = await conn.db.select().from(payment).where(eq(payment.id, paymentId));
@@ -333,7 +333,7 @@ describe("review after payment", () => {
     const { id, paymentId } = await createAndPay({ description: "cash" });
     failRefund = true;
     const res = await rejectListing({ db: conn.db, provider }, mod, id, "Not allowed here", NOW);
-    expect(res).toMatchObject({ ok: true, data: { refunded: [], failed: ["$3.00"] } });
+    expect(res).toMatchObject({ ok: true, data: { refunded: [], failed: ["US$3.00"] } });
     const [p] = await conn.db.select().from(payment).where(eq(payment.id, paymentId));
     expect(p.status).toBe("succeeded");
     expect(p.reviewNote).toMatch(/Refund failed/);
@@ -720,7 +720,9 @@ describe("analytics", () => {
     const o = await getAdminOverview(conn.db, NOW);
     expect(o.activeListings).toBe(1);
     expect(o.revenue).toEqual([
-      expect.objectContaining({ total: expect.objectContaining({ formatted: "$3.00", count: 1 }) }),
+      expect.objectContaining({
+        total: expect.objectContaining({ formatted: "US$3.00", count: 1 }),
+      }),
     ]);
     expect(o.createdByWeek.reduce((s, w) => s + w.n, 0)).toBe(1);
   });

@@ -29,13 +29,13 @@ const DEMO_USER_ID = "demo-sample-publisher";
 /** [from city, country, to city, country, days ahead, kg, price, currency, airline?] */
 const SAMPLES: [string, string, string, string, number, number, string, string, string?][] = [
   ["Karachi", "PK", "London", "GB", 6, 8, "12.50", "USD", "Sample Airways"],
-  ["Lahore", "PK", "Manchester", "GB", 12, 15, "10", "GBP"],
-  ["London", "GB", "Lagos", "NG", 9, 20, "9", "GBP", "Sample Airways"],
+  ["Lahore", "PK", "Manchester", "GB", 12, 15, "10", "USD"],
+  ["London", "GB", "Lagos", "NG", 9, 20, "9", "USD", "Sample Airways"],
   ["Lagos", "NG", "Houston", "US", 15, 10, "14", "USD"],
-  ["Dubai", "AE", "Mumbai", "IN", 4, 5, "40", "AED"],
+  ["Dubai", "AE", "Mumbai", "IN", 4, 5, "40", "USD"],
   ["Toronto", "CA", "Dhaka", "BD", 21, 23, "11", "CAD"],
-  ["Nairobi", "KE", "Frankfurt am Main", "DE", 18, 12, "13", "EUR"],
-  ["Accra", "GH", "Paris", "FR", 27, 7, "15", "EUR", "Sample Airways"],
+  ["Nairobi", "KE", "Frankfurt am Main", "DE", 18, 12, "13", "CAD"],
+  ["Accra", "GH", "Paris", "FR", 27, 7, "15", "CAD", "Sample Airways"],
   ["New York City", "US", "Accra", "GH", 33, 18, "8.50", "USD"],
 ];
 

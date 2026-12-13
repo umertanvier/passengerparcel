@@ -15,10 +15,25 @@ const nextConfig: NextConfig = {
   // PGlite ships a WASM Postgres build that must be loaded from node_modules, not bundled.
   serverExternalPackages: ["@electric-sql/pglite"],
   partialPrefetching: true,
+  experimental: {
+    // Room for support attachments: 4 MB of files (SUPPORT_LIMITS) plus the form
+    // around them. Vercel itself refuses anything over 4.5 MB.
+    serverActions: { bodySizeLimit: "4.4mb" },
+  },
   images: {
     // Licensed Unsplash photography (see src/config/media.ts). Self-host before launch.
     remotePatterns: [new URL("https://images.unsplash.com/photo-**")],
     qualities: [75],
+  },
+  async redirects() {
+    return [
+      // The policy's old address, in case anyone saved or shared it.
+      {
+        source: "/legal/prohibited-content",
+        destination: "/legal/prohibited-items",
+        permanent: true,
+      },
+    ];
   },
   async headers() {
     return [

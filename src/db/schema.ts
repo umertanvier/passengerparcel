@@ -3,6 +3,7 @@ import {
   bigint,
   boolean,
   char,
+  customType,
   date,
   index,
   integer,
@@ -810,4 +811,105 @@ export const savedListing = pgTable(
     index("saved_listing_user_idx").on(t.userId, t.createdAt),
     index("saved_listing_listing_idx").on(t.listingId),
   ],
+);
+
+// ---------------------------------------------------------------------------
+// Customer support
+// ---------------------------------------------------------------------------
+
+/** Raw bytes. Both drivers accept a Buffer and return a Uint8Array or Buffer. */
+const bytea = customType<{ data: Uint8Array; driverData: Uint8Array }>({
+  dataType: () => "bytea",
+  toDriver: (value) => Buffer.from(value),
+});
+
+export const supportStatus = pgEnum("support_status", [
+  "open",
+  "in_progress",
+  "awaiting_customer",
+  "resolved",
+]);
+
+export const supportPriority = pgEnum("support_priority", ["low", "normal", "high", "urgent"]);
+
+/**
+ * customer/staff: the conversation. note: internal, staff only. event: a
+ * status change, shown to both sides.
+ */
+export const supportMessageKind = pgEnum("support_message_kind", [
+  "customer",
+  "staff",
+  "note",
+  "event",
+]);
+
+export const supportTicket = pgTable(
+  "support_ticket",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    /** What people quote, e.g. "PP-7K3M9QTX". Random, so it can't be guessed or counted. */
+    reference: text("reference").notNull(),
+    /** The member who opened it. Null for a guest, or once the account is deleted. */
+    userId: text("user_id").references(() => user.id, { onDelete: "set null" }),
+    /** Guests only (people who can't sign in). The email is not verified. */
+    guestName: text("guest_name"),
+    guestEmail: text("guest_email"),
+    /** Guests read their ticket through a private link; only its hash is stored. */
+    accessTokenHash: text("access_token_hash"),
+    /** Anonymous daily fingerprint of a guest, for rate limits. */
+    visitorHash: text("visitor_hash"),
+    category: text("category").notNull(),
+    subject: text("subject").notNull(),
+    status: supportStatus("status").notNull().default("open"),
+    priority: supportPriority("priority").notNull().default("normal"),
+    /** Last public message (not notes or status changes). */
+    lastMessageAt: timestamp("last_message_at", { withTimezone: true }).notNull(),
+    lastMessageBy: supportMessageKind("last_message_by").notNull().default("customer"),
+    customerReadAt: timestamp("customer_read_at", { withTimezone: true }),
+    resolvedAt: timestamp("resolved_at", { withTimezone: true }),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    uniqueIndex("support_ticket_reference_idx").on(t.reference),
+    uniqueIndex("support_ticket_token_idx").on(t.accessTokenHash),
+    index("support_ticket_user_idx").on(t.userId, t.lastMessageAt),
+    index("support_ticket_status_idx").on(t.status, t.lastMessageAt),
+  ],
+);
+
+export const supportMessage = pgTable(
+  "support_message",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    ticketId: uuid("ticket_id")
+      .notNull()
+      .references(() => supportTicket.id, { onDelete: "cascade" }),
+    kind: supportMessageKind("kind").notNull(),
+    authorId: text("author_id").references(() => user.id, { onDelete: "set null" }),
+    body: text("body").notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index("support_message_ticket_idx").on(t.ticketId, t.createdAt),
+    index("support_message_author_idx").on(t.authorId, t.createdAt),
+  ],
+);
+
+/** Files sent with a message. Kept in the database: private, and backed up with it. */
+export const supportAttachment = pgTable(
+  "support_attachment",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    messageId: uuid("message_id")
+      .notNull()
+      .references(() => supportMessage.id, { onDelete: "cascade" }),
+    fileName: text("file_name").notNull(),
+    /** Decided from the file's own bytes, never from what the browser claims. */
+    contentType: text("content_type").notNull(),
+    sizeBytes: integer("size_bytes").notNull(),
+    data: bytea("data").notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [index("support_attachment_message_idx").on(t.messageId)],
 );

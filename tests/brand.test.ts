@@ -12,7 +12,7 @@ describe("brand config", () => {
       "/legal/terms",
       "/legal/privacy",
       "/legal/cookies",
-      "/legal/prohibited-content",
+      "/legal/prohibited-items",
     ])
       expect(hrefs).toContain(page);
   });

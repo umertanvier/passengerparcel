@@ -78,8 +78,8 @@ export function FreeFeeBreakdown({
       <Row
         label={
           usualFeeMinor
-            ? `Listing fee (usually ${money(usualFeeMinor)}, free during our launch)`
-            : "Listing fee (free during our launch)"
+            ? `Listing fee (usually ${money(usualFeeMinor)}, free during our launch trial)`
+            : "Listing fee (free during our launch trial)"
         }
         value={money(0)}
       />

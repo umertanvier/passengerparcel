@@ -78,15 +78,6 @@ const schema = z
     /** ID of the webhook created in the PayPal app for /api/payments/paypal/webhook. */
     PAYPAL_WEBHOOK_ID: optionalString,
     /**
-     * Free launch period: until this date listings are published without a
-     * fee. "2026-12-21" means until the end of that day (UTC). Empty: fees apply.
-     */
-    FREE_LISTINGS_UNTIL: optionalString.refine(
-      (v) => !v || (/^\d{4}-\d{2}-\d{2}/.test(v) && !Number.isNaN(Date.parse(v))),
-      "FREE_LISTINGS_UNTIL must be a date like 2026-12-21",
-    ),
-
-    /**
      * Twilio Verify, for phone number verification by SMS code. All three or
      * none. If empty outside production, codes appear in the /dev/mailbox
      * instead. If empty in production, phone verification is switched off:

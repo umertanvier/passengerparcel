@@ -7,17 +7,30 @@ import { RuleControls } from "@/components/admin/rule-controls";
 import { Empty, PageHeader, Pill, Section, dateOnly } from "@/components/admin/ui";
 import { getDb } from "@/db";
 import { formatPercent } from "@/lib/fees";
-import { fromMinorUnits } from "@/lib/listing-rules";
+import { convertMinor, isSupportedCurrency } from "@/lib/currency";
+import {
+  formatTrialDate,
+  TRIAL_TIME_ZONES,
+  trialDays,
+  trialEndLabel,
+  trialLastDayLabel,
+  trialPhase,
+} from "@/lib/launch-offer";
+import { formatMoney, fromMinorUnits } from "@/lib/listing-rules";
 import { describeFlag, RISK_RULE_LABELS, type RiskRuleKind } from "@/lib/risk-rules";
 import { requireStaff } from "@/server/admin/guard";
 import { listCountriesForAdmin, listCurrencies, listRouteRules } from "@/server/admin/settings";
 import { listRiskRules } from "@/server/moderation/service";
+import { getPaymentProvider } from "@/server/payments";
 import { getActiveFeeConfig } from "@/server/payments/fee-config";
+import { getExchangeRate, getLaunchTrial } from "@/server/payments/pricing-settings";
 import {
   createRiskRuleAction,
   setCountryAction,
   setRouteAction,
   updateFeesAction,
+  updateRateAction,
+  updateTrialAction,
 } from "../actions";
 
 export const metadata: Metadata = { title: "Settings" };
@@ -40,18 +53,27 @@ async function Settings() {
   await requireStaff("/admin/settings", "settings:manage");
   await io();
   const db = getDb();
-  const [rules, countries, routes, fees, currencies] = await Promise.all([
+  const [rules, countries, routes, fees, currencies, trial, rate] = await Promise.all([
     listRiskRules(db),
     listCountriesForAdmin(db, new Date()),
     listRouteRules(db),
     getActiveFeeConfig(db),
     listCurrencies(db),
+    getLaunchTrial(db),
+    getExchangeRate(db),
   ]);
+  const phase = trialPhase(trial, new Date());
+  const paymentsOpen = getPaymentProvider() !== null;
+  const usdRule = fees?.currencyRules.USD;
   const enabled = countries.filter((c) => c.listingsEnabled);
   const disabled = countries.filter((c) => !c.listingsEnabled);
   const names = new Map(countries.map((c) => [c.code, c.name]));
   const units = new Map(currencies.map((c) => [c.code.trim(), c.minorUnits]));
-  const feeCodes = Object.keys(fees?.currencyRules ?? {}).sort();
+  // USD first. Older rules may still name currencies that listings can't use now.
+  const feeCodes = Object.keys(fees?.currencyRules ?? {})
+    .filter(isSupportedCurrency)
+    .sort()
+    .reverse();
 
   return (
     <div className="space-y-12">
@@ -59,6 +81,75 @@ async function Settings() {
         title="Settings"
         description="Changes apply straight away and are recorded in the audit log with your note."
       />
+
+      <Section
+        title="Launch trial"
+        description="While the trial runs, publishing a listing is free and no payment details are asked for. When it ends, the listing fee applies to anything published after that. Listings published free stay free."
+      >
+        <div className="space-y-3 rounded-2xl border bg-white p-4 text-sm text-navy">
+          <p className="flex flex-wrap items-center gap-2">
+            <Pill tone={phase === "active" ? "ok" : phase === "upcoming" ? "info" : "muted"}>
+              {{ active: "Running", upcoming: "Not started", ended: "Ended", off: "Off" }[phase]}
+            </Pill>
+            <span>
+              {trialDays(trial)} days: {formatTrialDate(trial.startDate)} to{" "}
+              {trialLastDayLabel(trial)}
+            </span>
+          </p>
+          <p className="text-muted-foreground">
+            Expires {trialEndLabel(trial)}. Fees apply from that moment.
+          </p>
+          {!paymentsOpen && (
+            <p className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-amber-950">
+              PayPal isn’t set up on this site, so no fee can be taken. Once the trial ends, people
+              can save listings but not publish them until PayPal is connected or you extend the
+              trial.
+            </p>
+          )}
+        </div>
+        <ActionForm
+          label="Change trial"
+          reasonLabel="Note (kept in the audit log)"
+          action={updateTrialAction}
+        >
+          <label className="flex items-center gap-2 text-sm text-navy">
+            <input type="checkbox" name="enabled" defaultChecked={trial.enabled} /> Offer the free
+            trial
+          </label>
+          <div className="grid grid-cols-2 gap-2">
+            <label className="space-y-1 text-xs font-medium text-navy">
+              First free day
+              <input
+                type="date"
+                name="startDate"
+                required
+                defaultValue={trial.startDate}
+                className={fieldClass}
+              />
+            </label>
+            <label className="space-y-1 text-xs font-medium text-navy">
+              Expires at 00:00 on
+              <input
+                type="date"
+                name="endDate"
+                required
+                defaultValue={trial.endDate}
+                className={fieldClass}
+              />
+            </label>
+          </div>
+          <label className="block space-y-1 text-xs font-medium text-navy">
+            Time zone
+            <select name="timeZone" defaultValue={trial.timeZone} className={fieldClass}>
+              {TRIAL_TIME_ZONES.map((z) => (
+                <option key={z.id} value={z.id}>
+                  {z.label}
+                </option>
+              ))}
+            </select>
+          </label>
+        </ActionForm>
+      </Section>
 
       <Section
         title="Risk rules"
@@ -164,7 +255,7 @@ async function Settings() {
         <ActionForm
           label="Change fees"
           reasonLabel="Note (kept with the fee version and in the audit log)"
-          description="Listings can only be priced in currencies listed here. Clear both amounts to remove a currency."
+          description={`Fees are charged in the listing’s own currency. Set the limits for each one yourself: they don’t follow the exchange rate.${usdRule ? ` For reference, ${formatMoney(usdRule.minMinor, "USD", 2)} to ${formatMoney(usdRule.maxMinor, "USD", 2)} is about ${formatMoney(convertMinor(usdRule.minMinor, "USD", "CAD", rate), "CAD", 2)} to ${formatMoney(convertMinor(usdRule.maxMinor, "USD", "CAD", rate), "CAD", 2)}.` : ""}`}
           action={updateFeesAction}
         >
           <div className="space-y-1">
@@ -181,67 +272,76 @@ async function Settings() {
             />
           </div>
           <div className="max-h-72 space-y-2 overflow-y-auto">
-            {feeCodes.map((code) => (
-              <fieldset key={code} className="grid grid-cols-[3.5rem_1fr_1fr] items-center gap-2">
-                <legend className="sr-only">{code}</legend>
-                <span className="text-sm font-medium text-navy">{code}</span>
-                <input
-                  name={`min:${code}`}
-                  aria-label={`${code} minimum`}
-                  inputMode="decimal"
-                  defaultValue={fromMinorUnits(
-                    fees!.currencyRules[code].minMinor,
-                    units.get(code) ?? 2,
-                  )}
-                  className={fieldClass}
-                />
-                <input
-                  name={`max:${code}`}
-                  aria-label={`${code} maximum`}
-                  inputMode="decimal"
-                  defaultValue={fromMinorUnits(
-                    fees!.currencyRules[code].maxMinor,
-                    units.get(code) ?? 2,
-                  )}
-                  className={fieldClass}
-                />
-              </fieldset>
-            ))}
+            {currencies.map(({ code, minorUnits }) => {
+              const rule = fees?.currencyRules[code];
+              return (
+                <fieldset key={code} className="grid grid-cols-[3.5rem_1fr_1fr] items-center gap-2">
+                  <legend className="sr-only">{code}</legend>
+                  <span className="text-sm font-medium text-navy">{code}</span>
+                  <input
+                    name={`min:${code}`}
+                    aria-label={`${code} minimum`}
+                    placeholder="Minimum"
+                    inputMode="decimal"
+                    defaultValue={rule && fromMinorUnits(rule.minMinor, minorUnits)}
+                    className={fieldClass}
+                  />
+                  <input
+                    name={`max:${code}`}
+                    aria-label={`${code} maximum`}
+                    placeholder="Maximum"
+                    inputMode="decimal"
+                    defaultValue={rule && fromMinorUnits(rule.maxMinor, minorUnits)}
+                    className={fieldClass}
+                  />
+                </fieldset>
+              );
+            })}
           </div>
-          <fieldset className="grid grid-cols-[1fr_1fr_1fr] items-center gap-2">
-            <legend className="mb-1 text-xs font-medium text-navy">
-              Add a currency (optional)
-            </legend>
-            <select
-              name="add_code"
-              aria-label="Currency to add"
-              className={fieldClass}
-              defaultValue=""
-            >
-              <option value="">—</option>
-              {currencies
-                .filter((c) => !feeCodes.includes(c.code.trim()))
-                .map((c) => (
-                  <option key={c.code} value={c.code.trim()}>
-                    {c.code} · {c.name}
-                  </option>
-                ))}
-            </select>
+        </ActionForm>
+      </Section>
+
+      <Section
+        title="Exchange rate"
+        description="Used only for figures marked as approximate, such as a listing’s price in the other currency. Listings, fees and payments always keep their own currency and amount."
+      >
+        <p className="rounded-2xl border bg-white p-4 text-sm text-navy">
+          US$1 = CA${rate.usdToCad}{" "}
+          <span className="text-muted-foreground">
+            · {rate.source}, {formatTrialDate(rate.asOf)}
+          </span>
+        </p>
+        <ActionForm
+          label="Change rate"
+          reasonLabel="Note (kept in the audit log)"
+          action={updateRateAction}
+        >
+          <label className="block space-y-1 text-xs font-medium text-navy">
+            Canadian dollars for one US dollar
             <input
-              name="add_min"
-              aria-label="Minimum fee"
-              placeholder="Min"
+              name="usdToCad"
               inputMode="decimal"
+              required
+              defaultValue={rate.usdToCad}
               className={fieldClass}
             />
-            <input
-              name="add_max"
-              aria-label="Maximum fee"
-              placeholder="Max"
-              inputMode="decimal"
-              className={fieldClass}
-            />
-          </fieldset>
+          </label>
+          <div className="grid grid-cols-2 gap-2">
+            <label className="space-y-1 text-xs font-medium text-navy">
+              Source
+              <input name="source" required defaultValue={rate.source} className={fieldClass} />
+            </label>
+            <label className="space-y-1 text-xs font-medium text-navy">
+              Rate published on
+              <input
+                type="date"
+                name="asOf"
+                required
+                defaultValue={rate.asOf}
+                className={fieldClass}
+              />
+            </label>
+          </div>
         </ActionForm>
       </Section>
 
