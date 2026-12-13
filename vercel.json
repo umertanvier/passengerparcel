@@ -1,5 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "buildCommand": "if [ \"$VERCEL_ENV\" = production ]; then npm run build:deploy; else npm run build; fi",
   "crons": [
     { "path": "/api/cron/expire", "schedule": "0 5 * * *" },
     { "path": "/api/cron/alerts", "schedule": "5 5 * * *" }
