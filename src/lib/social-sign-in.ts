@@ -6,6 +6,13 @@ export const SOCIAL_PROVIDERS = {
   facebook: { label: "Facebook" },
 } as const;
 
+/**
+ * Facebook sign-in is switched off until Meta verifies the business and the app
+ * can be published. Before that, only people with a role on the app can use it.
+ * Set to true to bring the button back; the keys are still in place.
+ */
+export const FACEBOOK_SIGN_IN_ENABLED: boolean = false;
+
 export type SocialProviderId = keyof typeof SOCIAL_PROVIDERS;
 
 export function isSocialProviderId(value: string): value is SocialProviderId {

@@ -12,6 +12,11 @@ After adding or changing keys, restart the dev server (locally) or
 **redeploy** (Vercel). The sign-in pages are built ahead of time, so the
 buttons only appear after a fresh build.
 
+**Facebook is switched off for now** (`FACEBOOK_SIGN_IN_ENABLED` in
+`src/lib/social-sign-in.ts`), even with its keys set. Meta won't publish the
+app until the business is verified, and an unpublished app only works for
+people with a role on it. Once it's published, set that to `true` and deploy.
+
 ## How it behaves
 
 | Situation                                                      | What happens                                                                                                                                                              |

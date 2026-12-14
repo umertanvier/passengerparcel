@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { DEV_AUTH_SECRET, env } from "@/env";
 import { getDb } from "@/db";
 import { getEmailSender } from "@/server/email";
-import type { SocialProviderId } from "@/lib/social-sign-in";
+import { FACEBOOK_SIGN_IN_ENABLED, type SocialProviderId } from "@/lib/social-sign-in";
 import { createAuth, type Auth } from "./create-auth";
 import type { RoleName } from "./permissions";
 
@@ -23,7 +23,9 @@ export function getAuth(): Auth {
     turnstileSecretKey: env.TURNSTILE_SECRET_KEY,
     production: env.APP_ENV === "production",
     google: credentials(env.GOOGLE_CLIENT_ID, env.GOOGLE_CLIENT_SECRET),
-    facebook: credentials(env.FACEBOOK_CLIENT_ID, env.FACEBOOK_CLIENT_SECRET),
+    facebook: FACEBOOK_SIGN_IN_ENABLED
+      ? credentials(env.FACEBOOK_CLIENT_ID, env.FACEBOOK_CLIENT_SECRET)
+      : undefined,
   });
   return globalForAuth.__travelspaceAuth;
 }
@@ -32,11 +34,12 @@ function credentials(clientId?: string, clientSecret?: string) {
   return clientId && clientSecret ? { clientId, clientSecret } : undefined;
 }
 
-/** Which one-click sign-in buttons to show. Reads only whether keys are set. */
+/** Which one-click sign-in buttons to show: switched on, with keys set. */
 export function enabledSocialProviders(): SocialProviderId[] {
   const ids: SocialProviderId[] = [];
   if (env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET) ids.push("google");
-  if (env.FACEBOOK_CLIENT_ID && env.FACEBOOK_CLIENT_SECRET) ids.push("facebook");
+  if (FACEBOOK_SIGN_IN_ENABLED && env.FACEBOOK_CLIENT_ID && env.FACEBOOK_CLIENT_SECRET)
+    ids.push("facebook");
   return ids;
 }
 

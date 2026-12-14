@@ -10,6 +10,7 @@ import {
   SetPasswordForm,
   SignOutEverywhere,
 } from "@/components/dashboard/security-forms";
+import { FACEBOOK_SIGN_IN_ENABLED } from "@/lib/social-sign-in";
 import { enabledSocialProviders, getAuth, requireUser } from "@/server/auth";
 
 export const metadata: Metadata = { title: "Account security" };
@@ -36,7 +37,7 @@ async function Security() {
         </p>
       </div>
       <Panel
-        title="Google and Facebook"
+        title={FACEBOOK_SIGN_IN_ENABLED ? "Google and Facebook" : "Google"}
         description="Sign in with one click using an account you already have. We only get your name and email, and never post anything."
       >
         <ConnectedAccounts accounts={connected} available={enabledSocialProviders()} />
