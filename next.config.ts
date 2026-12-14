@@ -1,5 +1,6 @@
 import path from "node:path";
 import type { NextConfig } from "next";
+import { oldAddressRedirects } from "./src/config/old-address";
 import { securityHeaders } from "./src/config/security-headers";
 
 const siteHeaders = securityHeaders({
@@ -27,6 +28,7 @@ const nextConfig: NextConfig = {
   },
   async redirects() {
     return [
+      ...oldAddressRedirects(process.env.NEXT_PUBLIC_SITE_URL),
       // The policy's old address, in case anyone saved or shared it.
       {
         source: "/legal/prohibited-content",
