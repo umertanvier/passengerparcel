@@ -2,6 +2,14 @@ import { describe, expect, it } from "vitest";
 import { parseEnv } from "@/env";
 
 describe("parseEnv", () => {
+  it("accepts an empty or well-formed Google Analytics ID only", () => {
+    expect(parseEnv({ NEXT_PUBLIC_GA_MEASUREMENT_ID: "" }).NEXT_PUBLIC_GA_MEASUREMENT_ID).toBe(
+      undefined,
+    );
+    expect(() => parseEnv({ NEXT_PUBLIC_GA_MEASUREMENT_ID: "G-ABC123" })).not.toThrow();
+    expect(() => parseEnv({ NEXT_PUBLIC_GA_MEASUREMENT_ID: "UA-123-1" })).toThrow();
+  });
+
   it("applies development defaults", () => {
     const env = parseEnv({});
     expect(env.APP_ENV).toBe("development");

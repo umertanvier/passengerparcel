@@ -66,6 +66,16 @@ const schema = z
     TURNSTILE_SECRET_KEY: optionalString,
 
     /**
+     * Google Analytics 4 measurement ID ("G-…", not a secret). Optional: when
+     * empty there is no cookie banner and nothing from Google is loaded.
+     * Set it only for the live site.
+     */
+    NEXT_PUBLIC_GA_MEASUREMENT_ID: optionalString.refine(
+      (v) => v === undefined || /^G-[A-Z0-9]+$/.test(v),
+      "NEXT_PUBLIC_GA_MEASUREMENT_ID must look like G-XXXXXXXXXX",
+    ),
+
+    /**
      * PayPal: listing fees are paid through PayPal Checkout and go to the
      * PayPal Business account these keys belong to (see docs/PAYPAL.md).
      * If empty outside production, a labelled local test checkout is used

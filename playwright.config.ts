@@ -27,6 +27,22 @@ export default defineConfig({
     screenshot: "only-on-failure",
     locale: "en-GB",
     timezoneId: "UTC",
+    // Analytics already rejected, so the cookie banner stays out of the way.
+    // 12-analytics.spec.ts starts without this, as a first-time visitor.
+    storageState: {
+      cookies: [],
+      origins: [
+        {
+          origin: baseURL,
+          localStorage: [
+            {
+              name: "analytics-consent",
+              value: JSON.stringify({ choice: "denied", at: Date.now() }),
+            },
+          ],
+        },
+      ],
+    },
   },
   projects: [
     {
@@ -52,6 +68,8 @@ export default defineConfig({
       PGLITE_DATA_DIR: "./.data/e2e",
       NEXT_DIST_DIR: ".next-e2e",
       NEXT_PUBLIC_SITE_URL: baseURL,
+      // Made up: tests also block every request to Google.
+      NEXT_PUBLIC_GA_MEASUREMENT_ID: "G-E2ETEST000",
       CRON_SECRET: "e2e-cron-secret-not-for-production",
       // Always a throwaway local database, never the Neon branch in .env.local.
       DATABASE_URL: "",

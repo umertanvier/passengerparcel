@@ -13,20 +13,36 @@ export const CSP_HOSTS = {
   turnstile: "https://challenges.cloudflare.com",
   /** PayPal Checkout (live and sandbox): "Pay and publish" sends people there. */
   paypalCheckout: "https://www.paypal.com https://www.sandbox.paypal.com",
+  /**
+   * Google Analytics: its script, and the two addresses page views go to
+   * (worldwide, EU). Keep analyticsScript out of img-src and connect-src: the
+   * tag sometimes sends diagnostics there with the real page address.
+   */
+  analyticsScript: "https://www.googletagmanager.com",
+  analyticsCollect: "https://www.google-analytics.com https://region1.google-analytics.com",
   /** Licensed photography (src/config/media.ts). */
   images: "https://images.unsplash.com",
 } as const;
 
-export function contentSecurityPolicy(opts: { development: boolean; https: boolean }) {
+type HeaderOptions = {
+  development: boolean;
+  https: boolean;
+  /** Google Analytics is set up (NEXT_PUBLIC_GA_MEASUREMENT_ID). Otherwise Google stays blocked. */
+  analytics?: boolean;
+};
+
+export function contentSecurityPolicy(opts: HeaderOptions) {
   const { turnstile, paypalCheckout, images } = CSP_HOSTS;
+  const analyticsScript = opts.analytics ? ` ${CSP_HOSTS.analyticsScript}` : "";
+  const analyticsCollect = opts.analytics ? ` ${CSP_HOSTS.analyticsCollect}` : "";
   const directives = [
     "default-src 'self'",
     // 'unsafe-eval' only in development (React needs it for debugging).
-    `script-src 'self' 'unsafe-inline' ${turnstile}${opts.development ? " 'unsafe-eval'" : ""}`,
+    `script-src 'self' 'unsafe-inline' ${turnstile}${analyticsScript}${opts.development ? " 'unsafe-eval'" : ""}`,
     "style-src 'self' 'unsafe-inline'",
     `img-src 'self' blob: data: ${images}`,
     "font-src 'self'",
-    `connect-src 'self' ${turnstile}`,
+    `connect-src 'self' ${turnstile}${analyticsCollect}`,
     `frame-src 'self' ${turnstile}`,
     "worker-src 'self'",
     "manifest-src 'self'",
@@ -39,7 +55,7 @@ export function contentSecurityPolicy(opts: { development: boolean; https: boole
   return directives.join("; ");
 }
 
-export function securityHeaders(opts: { development: boolean; https: boolean }) {
+export function securityHeaders(opts: HeaderOptions) {
   const headers = [
     { key: "Content-Security-Policy", value: contentSecurityPolicy(opts) },
     { key: "X-Content-Type-Options", value: "nosniff" },

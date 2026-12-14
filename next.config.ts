@@ -6,6 +6,7 @@ import { securityHeaders } from "./src/config/security-headers";
 const siteHeaders = securityHeaders({
   development: process.env.NODE_ENV === "development",
   https: (process.env.NEXT_PUBLIC_SITE_URL ?? "").startsWith("https://"),
+  analytics: Boolean(process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID?.trim()),
 });
 
 const nextConfig: NextConfig = {
@@ -35,6 +36,8 @@ const nextConfig: NextConfig = {
         destination: "/legal/prohibited-items",
         permanent: true,
       },
+      // People guess this address. The questions are on How It Works.
+      { source: "/faq", destination: "/how-it-works", statusCode: 301 },
     ];
   },
   async headers() {

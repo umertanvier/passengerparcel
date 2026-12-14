@@ -100,6 +100,11 @@ export default function PrivacyPage() {
                 without your name. To count visitors and limit abuse we use a code made from your IP
                 address and browser. It changes every day and cannot be turned back into them.
               </li>
+              <li>
+                <strong>Visits, only if you accept analytics cookies.</strong> Google Analytics
+                records which public pages were read, with a random number for your browser. We do
+                not send it what you type, your account or contact details, or your private pages.
+              </li>
             </TermsList>
           ),
         },
@@ -115,7 +120,8 @@ export default function PrivacyPage() {
               </li>
               <li>
                 <strong>With your consent:</strong> to show the contact methods you choose, and to
-                send search alerts. You can withdraw it at any time.
+                send search alerts, and to count visits with Google Analytics. You can withdraw it
+                at any time. For analytics, use “Cookie settings” at the bottom of any page.
               </li>
               <li>
                 <strong>To keep people safe and improve the service:</strong> preventing fraud and
@@ -175,6 +181,10 @@ export default function PrivacyPage() {
                 <li>
                   <strong>Google and Facebook</strong>, if you choose to sign in with them.
                 </li>
+                <li>
+                  <strong>Google Analytics</strong> counts visits to public pages, only if you
+                  accept analytics cookies. Its advertising features are switched off.
+                </li>
               </TermsList>
               <p>
                 These companies may handle data in other countries, including the United States,
@@ -200,6 +210,11 @@ export default function PrivacyPage() {
                 </li>
                 <li>
                   <strong>Sign-in sessions:</strong> expire 30 days after you last used them.
+                </li>
+                <li>
+                  <strong>Analytics:</strong> the cookies last up to 6 months, or until you reject
+                  them. Google deletes its records of individual visits after the period set in our
+                  Google Analytics account.
                 </li>
               </TermsList>
               <Panel statement="When you delete your account">
@@ -281,7 +296,7 @@ export default function PrivacyPage() {
           body: (
             <p>
               Our <Link href="/legal/cookies">Cookie Policy</Link> covers what is stored in your
-              browser.
+              browser, including analytics cookies and how to refuse them.
             </p>
           ),
         },

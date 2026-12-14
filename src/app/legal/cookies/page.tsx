@@ -19,7 +19,25 @@ const COOKIES = [
   },
 ];
 
+const ANALYTICS_COOKIES = [
+  {
+    name: "_ga",
+    purpose: "Gives your browser a random number, so that repeat visits count as one visitor.",
+    lasts: "6 months",
+  },
+  {
+    name: "_ga_ followed by an ID",
+    purpose: "Remembers whether pages were read in the same visit.",
+    lasts: "6 months",
+  },
+];
+
 const STORAGE = [
+  {
+    name: "Cookie choice",
+    purpose: "Remembers whether you accepted or rejected analytics cookies.",
+    lasts: "6 months, then we ask again",
+  },
   {
     name: "Travel checklist",
     purpose: "Remembers what you ticked in the Travel Help Centre.",
@@ -69,7 +87,7 @@ export default function CookiesPage() {
   return (
     <LegalPage
       slug="cookies"
-      intro="We set only the cookies the website needs to work. There are none for advertising or tracking."
+      intro="We set the cookies the website needs to work, and analytics cookies only if you accept them. There are none for advertising."
       related={["privacy", "terms", "acceptable-use"]}
       sections={[
         {
@@ -81,14 +99,18 @@ export default function CookiesPage() {
               <PanelSplit
                 yes={{
                   title: "We use cookies to",
-                  items: ["Keep you signed in", "Protect sign-in against abuse"],
+                  items: [
+                    "Keep you signed in",
+                    "Protect sign-in against abuse",
+                    "Count visits to public pages, only if you accept",
+                  ],
                 }}
                 no={{
                   title: "We do not use cookies to",
                   items: [
                     "Show advertising",
                     "Follow you on other websites",
-                    "Run analytics tools",
+                    "Run analytics without asking you first",
                   ],
                 }}
               />
@@ -97,12 +119,39 @@ export default function CookiesPage() {
         },
         {
           id: "our-cookies",
-          title: "Cookies we set",
+          title: "Essential cookies",
           lead: "Both are essential, so they do not need your consent. They are set only when you sign in.",
           body: (
             <>
-              <Table caption="Cookies set by this website" rows={COOKIES} />
+              <Table caption="Essential cookies set by this website" rows={COOKIES} />
               <p>On a secure connection, their names start with “__Secure-”.</p>
+            </>
+          ),
+        },
+        {
+          id: "analytics",
+          title: "Analytics cookies",
+          lead: "These are optional. Nothing from Google Analytics loads unless you choose Accept.",
+          body: (
+            <>
+              <Table caption="Analytics cookies, set only if you accept" rows={ANALYTICS_COOKIES} />
+              <p>If you accept, Google Analytics tells us which public pages people read.</p>
+              <TermsList>
+                <li>
+                  <strong>What it receives:</strong> the address and title of the public page, the
+                  public page before it or the name of the website that sent you, and the random
+                  number above. Like any website your browser connects to, Google also sees your IP
+                  address and details such as your browser, device type and language.
+                </li>
+                <li>
+                  <strong>What we keep out:</strong> what you type or search for, your name, email
+                  address and phone number, private links, and which listing you opened. Sign-in
+                  pages, your dashboard, messages, payments and support requests are never reported.
+                </li>
+                <li>
+                  <strong>Advertising:</strong> Google’s advertising features are switched off.
+                </li>
+              </TermsList>
             </>
           ),
         },
@@ -128,19 +177,32 @@ export default function CookiesPage() {
                 <strong>Google and Facebook</strong> set cookies on their own pages if you choose to
                 sign in with them.
               </li>
+              <li>
+                <strong>Google Analytics</strong> sets the analytics cookies listed above, only if
+                you accept them.
+              </li>
             </TermsList>
           ),
         },
         {
           id: "control",
           title: "Your choices",
-          lead: "You can block or delete cookies and stored data in your browser’s settings.",
+          lead: "You can accept or reject analytics cookies, and change your mind at any time.",
           body: (
-            <p>
-              If you block our cookies, you can still read {brand.name} but you cannot sign in. If
-              we ever want to use a cookie that is not essential, we will ask you first and update
-              this page. See also our <Link href="/legal/privacy">Privacy Policy</Link>.
-            </p>
+            <>
+              <p>
+                Choose “Cookie settings” at the bottom of any page. If you reject analytics cookies
+                after accepting them, we stop straight away and delete them from your browser.{" "}
+                {brand.name} works the same whichever you choose.
+              </p>
+              <p>
+                You can also block or delete cookies and stored data in your browser’s settings. If
+                you block our essential cookies, you can still read {brand.name} but you cannot sign
+                in. If we ever want to use another cookie that is not essential, we will ask you
+                first and update this page. See also our{" "}
+                <Link href="/legal/privacy">Privacy Policy</Link>.
+              </p>
+            </>
           ),
         },
       ]}

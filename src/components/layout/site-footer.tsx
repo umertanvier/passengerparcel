@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { brand, footerNav } from "@/config/brand.config";
+import { CookieSettingsButton } from "@/components/analytics/cookie-consent";
 import { Logo } from "./logo";
 
 export function SiteFooter() {
@@ -50,6 +51,7 @@ export function SiteFooter() {
             </a>
             )
           </p>
+          <CookieSettingsButton className="self-start underline underline-offset-2 hover:text-white sm:self-auto" />
           <p>In an emergency, contact your local emergency services directly.</p>
         </div>
       </div>

@@ -67,7 +67,7 @@ export const legalGroups = [
       {
         slug: "cookies",
         title: "Cookie Policy",
-        summary: "The few cookies we set, by name, and how to clear them.",
+        summary: "The few cookies we set, by name, and how to refuse or clear them.",
       },
     ],
   },
@@ -97,7 +97,11 @@ export const legalDocs = legalGroups.flatMap((g) => [...g.docs]);
 export type LegalSlug = (typeof legalDocs)[number]["slug"];
 
 /** Documents whose wording changed after the first publication. */
-const UPDATED: Partial<Record<LegalSlug, LegalDate>> = {};
+const UPDATED: Partial<Record<LegalSlug, LegalDate>> = {
+  // Optional Google Analytics, and how we ask for consent.
+  privacy: { iso: "2026-12-14", label: "14 December 2026" },
+  cookies: { iso: "2026-12-14", label: "14 December 2026" },
+};
 
 export function legalDoc(slug: LegalSlug) {
   const doc = legalDocs.find((d) => d.slug === slug)!;

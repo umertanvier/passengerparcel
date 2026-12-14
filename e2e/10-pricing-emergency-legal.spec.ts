@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { expect, fillListingForm, isoDaysAhead, signIn, test } from "./helpers";
-import { legalDocs } from "../src/content/legal";
+import { legalDoc, legalDocs } from "../src/content/legal";
 import { VERIFIED_NUMBERS } from "../src/server/help/emergency-numbers";
 
 const trip = {
@@ -170,7 +170,9 @@ test("every legal document opens from the Legal Centre, and its contents work", 
     await page.waitForURL(`**/legal/${doc.slug}`);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(doc.title);
     const text = await page.locator("main").innerText();
-    expect(text, doc.slug).toMatch(/Last updated\s+13 December 2026/);
+    expect(text, doc.slug).toMatch(
+      new RegExp(`Last updated\\s+${legalDoc(doc.slug).updated.label}`),
+    );
     expect(text, doc.slug).not.toMatch(/draft|pending legal|lawyer|lorem|TODO|support@/i);
 
     // Every contents entry and every internal link leads somewhere.
@@ -193,4 +195,12 @@ test("every legal document opens from the Legal Centre, and its contents work", 
   }
   await page.goto("/legal/prohibited-content");
   await expect(page).toHaveURL(/\/legal\/prohibited-items$/);
+});
+
+test("/faq leads to the questions on How It Works", async ({ page, request }) => {
+  const res = await request.get("/faq", { maxRedirects: 0 });
+  expect(res.status()).toBe(301);
+  await page.goto("/faq");
+  await expect(page).toHaveURL(/\/how-it-works$/);
+  await expect(page.getByRole("heading", { name: "Frequently asked questions" })).toBeVisible();
 });

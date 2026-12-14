@@ -1,7 +1,9 @@
 import type { Metadata, Viewport } from "next";
-import type { CSSProperties } from "react";
+import { Suspense, type CSSProperties } from "react";
 import { Inter, Plus_Jakarta_Sans } from "next/font/google";
 import { brand } from "@/config/brand.config";
+import { CookieConsent } from "@/components/analytics/cookie-consent";
+import { GoogleAnalytics } from "@/components/analytics/google-analytics";
 import { SiteHeader } from "@/components/layout/site-header";
 import { SiteFooter } from "@/components/layout/site-footer";
 import "./globals.css";
@@ -52,6 +54,11 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           {children}
         </main>
         <SiteFooter />
+        {/* usePathname suspends on routes with request-time params, e.g. /listings/[slug]. */}
+        <Suspense fallback={null}>
+          <CookieConsent />
+          <GoogleAnalytics />
+        </Suspense>
       </body>
     </html>
   );
