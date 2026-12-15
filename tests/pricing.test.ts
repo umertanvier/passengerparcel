@@ -6,6 +6,7 @@ import { auditLog, feeConfiguration, platformSetting, user } from "@/db/schema";
 import {
   convertMinor,
   DEFAULT_EXCHANGE_RATE,
+  SUPPORTED_CURRENCIES,
   isSupportedCurrency,
   parseRate,
 } from "@/lib/currency";
@@ -23,7 +24,7 @@ import {
 import { formatMoney } from "@/lib/listing-rules";
 import { updateExchangeRate, updateFeeSettings, updateLaunchTrial } from "@/server/admin/settings";
 import type { Staff } from "@/server/moderation/service";
-import { toPaypalAmount } from "@/server/payments/paypal";
+import { paypalSupportsCurrency, toPaypalAmount } from "@/server/payments/paypal";
 import {
   getActiveTrial,
   getExchangeRate,
@@ -35,22 +36,22 @@ const moderator: Staff = { id: "mo", email: "mo@example.com", role: "moderator" 
 const at = (iso: string) => new Date(iso);
 
 describe("the launch trial", () => {
-  it("is five whole days, 13 to 17 December 2026, and expires on the 18th", () => {
-    expect(trialDays(LAUNCH_TRIAL)).toBe(5);
+  it("is twelve whole days, 13 to 24 December 2026, and expires on the 25th", () => {
+    expect(trialDays(LAUNCH_TRIAL)).toBe(12);
     expect(trialWindow(LAUNCH_TRIAL)).toEqual({
       startsAt: at("2026-12-13T00:00:00Z"),
-      endsAt: at("2026-12-18T00:00:00Z"),
+      endsAt: at("2026-12-25T00:00:00Z"),
     });
-    expect(trialEndLabel(LAUNCH_TRIAL)).toBe("18 December 2026 at 00:00 UTC");
-    expect(trialLastDayLabel(LAUNCH_TRIAL)).toBe("17 December 2026");
+    expect(trialEndLabel(LAUNCH_TRIAL)).toBe("25 December 2026 at 00:00 UTC");
+    expect(trialLastDayLabel(LAUNCH_TRIAL)).toBe("24 December 2026");
   });
 
   it("starts and stops at the exact moment", () => {
     const phase = (iso: string) => trialPhase(LAUNCH_TRIAL, at(iso));
     expect(phase("2026-12-12T23:59:59.999Z")).toBe("upcoming");
     expect(phase("2026-12-13T00:00:00Z")).toBe("active");
-    expect(phase("2026-12-17T23:59:59.999Z")).toBe("active");
-    expect(phase("2026-12-18T00:00:00Z")).toBe("ended");
+    expect(phase("2026-12-24T23:59:59.999Z")).toBe("active");
+    expect(phase("2026-12-25T00:00:00Z")).toBe("ended");
     expect(trialPhase({ ...LAUNCH_TRIAL, enabled: false }, at("2026-12-14T00:00:00Z"))).toBe("off");
   });
 
@@ -72,9 +73,16 @@ describe("the launch trial", () => {
   });
 });
 
-describe("USD and CAD", () => {
-  it("supports only those two for new listings", () => {
-    expect(["USD", "CAD", "GBP", "PKR"].filter(isSupportedCurrency)).toEqual(["USD", "CAD"]);
+describe("USD, CAD and GBP", () => {
+  it("supports only those three for new listings, all of them payable by PayPal", () => {
+    expect(["USD", "CAD", "GBP", "AED", "PKR"].filter(isSupportedCurrency)).toEqual([
+      "USD",
+      "CAD",
+      "GBP",
+    ]);
+    expect(SUPPORTED_CURRENCIES.every(paypalSupportsCurrency)).toBe(true);
+    // PayPal can't charge in these, so listings can't be priced in them.
+    expect(["AED", "PKR"].some(paypalSupportsCurrency)).toBe(false);
   });
 
   it("converts with whole-number arithmetic, rounding half up", () => {
@@ -139,11 +147,11 @@ describe("admin settings", () => {
   it("uses the launch dates until an admin changes them", async () => {
     expect(await getLaunchTrial(conn.db)).toEqual(LAUNCH_TRIAL);
     expect(await getActiveTrial(conn.db, at("2026-12-13T12:00:00Z"))).toMatchObject({
-      endsAt: at("2026-12-18T00:00:00Z"),
+      endsAt: at("2026-12-25T00:00:00Z"),
     });
-    expect(await getActiveTrial(conn.db, at("2026-12-18T00:00:00Z"))).toBeNull();
+    expect(await getActiveTrial(conn.db, at("2026-12-25T00:00:00Z"))).toBeNull();
 
-    const next = { ...LAUNCH_TRIAL, endDate: "2026-12-20", note: "Extended by two days" };
+    const next = { ...LAUNCH_TRIAL, endDate: "2026-12-27", note: "Extended by two days" };
     expect(await updateLaunchTrial(conn.db, moderator, next)).toMatchObject({ ok: false });
     expect(await updateLaunchTrial(conn.db, admin, { ...next, note: "" })).toMatchObject({
       fieldErrors: { note: expect.any(String) },
@@ -152,7 +160,7 @@ describe("admin settings", () => {
       await updateLaunchTrial(conn.db, admin, { ...next, endDate: "2026-12-01" }),
     ).toMatchObject({ fieldErrors: { endDate: expect.any(String) } });
     expect(await updateLaunchTrial(conn.db, admin, next)).toEqual({ ok: true });
-    expect(await getActiveTrial(conn.db, at("2026-12-18T00:00:00Z"))).not.toBeNull();
+    expect(await getActiveTrial(conn.db, at("2026-12-25T00:00:00Z"))).not.toBeNull();
     const [entry] = await conn.db.select().from(auditLog);
     expect(entry).toMatchObject({ action: "trial.update", reason: "Extended by two days" });
   });
@@ -186,19 +194,19 @@ describe("admin settings", () => {
     expect((await getExchangeRate(conn.db)).usdToCad).toBe("1.44");
   });
 
-  it("keeps fee rules to USD and CAD", async () => {
+  it("keeps fee rules to USD, CAD and GBP", async () => {
     const note = "Set the fees";
     const rule = { minMinor: 200, maxMinor: 2500 };
     expect(
       await updateFeeSettings(conn.db, admin, {
         percentBp: 200,
-        currencyRules: { USD: rule, GBP: rule },
+        currencyRules: { USD: rule, PKR: rule },
         note,
       }),
-    ).toMatchObject({ ok: false, formError: expect.stringMatching(/GBP/) });
+    ).toMatchObject({ ok: false, formError: expect.stringMatching(/PKR/) });
     const res = await updateFeeSettings(conn.db, admin, {
       percentBp: 200,
-      currencyRules: { USD: rule, CAD: rule },
+      currencyRules: { USD: rule, CAD: rule, GBP: rule },
       note,
     });
     expect(res).toMatchObject({ ok: true });
@@ -206,7 +214,7 @@ describe("admin settings", () => {
       .select()
       .from(feeConfiguration)
       .where(eq(feeConfiguration.version, 1));
-    expect(Object.keys(row.currencyRules).sort()).toEqual(["CAD", "USD"]);
+    expect(Object.keys(row.currencyRules).sort()).toEqual(["CAD", "GBP", "USD"]);
   });
 
   it("the CAD migration adds one new version of the rules, once, and keeps the old one", async () => {
@@ -233,6 +241,35 @@ describe("admin settings", () => {
         version: 2,
         percentBp: 150,
         currencyRules: { USD, CAD: { minMinor: 300, maxMinor: 3500 } },
+      },
+    ]);
+  });
+
+  it("the GBP migration adds one new version of the rules, once, and keeps the old ones", async () => {
+    const migration = sql.raw(readFileSync("drizzle/0013_gbp_fees.sql", "utf8"));
+    const versions = () =>
+      conn.db.select().from(feeConfiguration).orderBy(asc(feeConfiguration.version));
+    await conn.db.delete(feeConfiguration);
+    await conn.db.execute(migration);
+    expect(await versions()).toEqual([]); // Nothing to extend on a new database.
+
+    const USD = { minMinor: 200, maxMinor: 2500 };
+    const CAD = { minMinor: 300, maxMinor: 3500 };
+    await conn.db.insert(feeConfiguration).values({
+      version: 2,
+      percentBp: 200,
+      currencyRules: { USD, CAD },
+      effectiveFrom: new Date(0),
+      createdBy: "ada",
+    });
+    await conn.db.execute(migration);
+    await conn.db.execute(migration);
+    expect(await versions()).toMatchObject([
+      { version: 2, currencyRules: { USD, CAD } },
+      {
+        version: 3,
+        percentBp: 200,
+        currencyRules: { USD, CAD, GBP: { minMinor: 200, maxMinor: 2000 } },
       },
     ]);
   });

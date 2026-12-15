@@ -58,13 +58,13 @@ export default function FeesPage() {
         },
         {
           id: "currencies",
-          title: "US and Canadian dollars",
+          title: "US dollars, Canadian dollars and British pounds",
           lead: "Your fee is worked out and charged in the currency of your listing.",
           body: (
             <>
               <p>
                 Each currency has its own minimum and maximum. We do not convert your listing, your
-                fee or a past payment from one currency to the other. A price marked “about” is a
+                fee or a past payment from one currency to another. A price marked “about” is a
                 guide based on a published exchange rate.
               </p>
               <p>

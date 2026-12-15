@@ -340,8 +340,8 @@ function AboutListings() {
         <div>
           <dt className="font-semibold text-navy">Space and price</dt>
           <dd className="mt-1 leading-7 text-muted-foreground">
-            The kilograms on offer and the asking price per kg, in US or Canadian dollars. You agree
-            the final amount with the traveller.
+            The kilograms on offer and the asking price per kg, in US dollars, Canadian dollars or
+            British pounds. You agree the final amount with the traveller.
           </dd>
         </div>
         <div>

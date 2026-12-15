@@ -78,6 +78,8 @@ beforeAll(async () => {
   await conn.db.insert(currency).values([
     { code: "USD", name: "US Dollar", minorUnits: 2 },
     { code: "CAD", name: "Canadian Dollar", minorUnits: 2 },
+    { code: "GBP", name: "Pound Sterling", minorUnits: 2 },
+    { code: "AED", name: "UAE Dirham", minorUnits: 2 },
     { code: "JPY", name: "Yen", minorUnits: 0 },
   ]);
   await addUser("alice");
@@ -163,17 +165,23 @@ describe("createListing", () => {
     expect(res).toMatchObject({ ok: false, fieldErrors: { originCityId: expect.any(String) } });
   });
 
-  it("accepts US and Canadian dollars only, with at most two decimals", async () => {
+  it("accepts US dollars, Canadian dollars and British pounds only, with at most two decimals", async () => {
     const create = (over: Record<string, unknown>) =>
       createListing(deps, "alice", input(over), NOW);
     expect(await create({ currencyCode: "CAD", pricePerKg: "12.505" })).toMatchObject({
       ok: false,
       fieldErrors: { pricePerKg: expect.any(String) },
     });
-    expect(await create({ currencyCode: "JPY", pricePerKg: "1500" })).toMatchObject({
-      ok: false,
-      fieldErrors: { currencyCode: expect.stringMatching(/Canadian/) },
-    });
+    for (const code of ["JPY", "AED"]) {
+      expect(await create({ currencyCode: code, pricePerKg: "1500" })).toMatchObject({
+        ok: false,
+        fieldErrors: { currencyCode: expect.stringMatching(/British pounds/) },
+      });
+    }
+    const gbp = await create({ currencyCode: "GBP", pricePerKg: "9.75" });
+    if (!gbp.ok) throw new Error(JSON.stringify(gbp));
+    const [pounds] = await conn.db.select().from(listing).where(eq(listing.id, gbp.data.id));
+    expect(pounds).toMatchObject({ currencyCode: "GBP", pricePerKgMinor: 975 });
     const res = await create({ currencyCode: "CAD", pricePerKg: "12.50" });
     if (!res.ok) throw new Error(JSON.stringify(res));
     const [row] = await conn.db.select().from(listing).where(eq(listing.id, res.data.id));

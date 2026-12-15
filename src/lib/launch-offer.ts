@@ -4,8 +4,8 @@
  * and fall back to LAUNCH_TRIAL until an admin changes them.
  *
  * A trial runs from the start of `startDate` to the start of `endDate`, both
- * in `timeZone`. So `endDate` is the first day fees apply: 13 to 18 December
- * is five whole days, 13, 14, 15, 16 and 17 December.
+ * in `timeZone`. So `endDate` is the first day fees apply: 13 to 25 December
+ * is twelve whole days, 13 to 24 December.
  */
 export type LaunchTrial = {
   enabled: boolean;
@@ -19,7 +19,7 @@ export type LaunchTrial = {
 export const LAUNCH_TRIAL: LaunchTrial = {
   enabled: true,
   startDate: "2026-12-13",
-  endDate: "2026-12-18",
+  endDate: "2026-12-25",
   timeZone: "UTC",
 };
 

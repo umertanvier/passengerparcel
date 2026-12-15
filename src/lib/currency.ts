@@ -7,12 +7,16 @@
  * are labelled as approximate.
  */
 
-export const SUPPORTED_CURRENCIES = ["USD", "CAD"] as const;
+/** Each must be one PayPal can charge in (see PAYPAL_CURRENCY_DECIMALS). */
+export const SUPPORTED_CURRENCIES = ["USD", "CAD", "GBP"] as const;
 export type SupportedCurrency = (typeof SUPPORTED_CURRENCIES)[number];
 
 export function isSupportedCurrency(code: string): code is SupportedCurrency {
   return (SUPPORTED_CURRENCIES as readonly string[]).includes(code);
 }
+
+/** The two currencies the saved exchange rate links. Others are never converted. */
+export type RatedCurrency = "USD" | "CAD";
 
 export type ExchangeRate = {
   /** Canadian dollars for one US dollar, as a decimal string so nothing is lost: "1.4371". */
@@ -48,8 +52,8 @@ export function parseRate(raw: string): bigint | null {
  */
 export function convertMinor(
   amountMinor: number,
-  from: SupportedCurrency,
-  to: SupportedCurrency,
+  from: RatedCurrency,
+  to: RatedCurrency,
   rate: Pick<ExchangeRate, "usdToCad">,
 ): number {
   if (from === to) return amountMinor;
@@ -60,6 +64,6 @@ export function convertMinor(
 }
 
 /** The other currency a price can be shown in, or null for currencies we don't convert. */
-export function otherCurrency(code: string): SupportedCurrency | null {
+export function otherCurrency(code: string): RatedCurrency | null {
   return code === "USD" ? "CAD" : code === "CAD" ? "USD" : null;
 }

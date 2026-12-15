@@ -189,7 +189,7 @@ async function prepare(
     .where(and(eq(currency.code, data.currencyCode), eq(currency.enabled, true)));
   if (!cur || (!isSupportedCurrency(data.currencyCode) && data.currencyCode !== lockedCurrency)) {
     return fail("Please fix the highlighted fields.", {
-      currencyCode: "Choose US dollars or Canadian dollars",
+      currencyCode: "Choose US dollars, Canadian dollars or British pounds",
     });
   }
   const pricePerKgMinor = toMinorUnits(data.pricePerKg, cur.minorUnits);

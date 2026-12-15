@@ -92,6 +92,13 @@
       "when": 1797203649680,
       "tag": "0012_listing_private_phone",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1797203709680,
+      "tag": "0013_gbp_fees",
+      "breakpoints": true
     }
   ]
 }

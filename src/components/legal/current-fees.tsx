@@ -15,7 +15,7 @@ import { getPaymentProvider } from "@/server/payments";
 import { getActiveFeeConfig } from "@/server/payments/fee-config";
 import { getLaunchTrial } from "@/server/payments/pricing-settings";
 
-const NAMES = { USD: "US dollars", CAD: "Canadian dollars" } as const;
+const NAMES = { USD: "US dollars", CAD: "Canadian dollars", GBP: "British pounds" } as const;
 const EXAMPLE = { capacityKg: 20, pricePerKgMinor: 4000 };
 
 /** The fee rules in force right now, from the same settings the checkout uses. */

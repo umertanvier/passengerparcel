@@ -199,7 +199,7 @@ export async function updateFeeSettings(
     return fail("Keep at least one currency, or nobody can pay to publish a listing.");
   }
   const unsupported = Object.keys(input.currencyRules).find((c) => !isSupportedCurrency(c));
-  if (unsupported) return fail(`${unsupported} isn’t supported. Fees can be in USD and CAD.`);
+  if (unsupported) return fail(`${unsupported} isn’t supported. Fees can be in USD, CAD and GBP.`);
   const current = await getActiveFeeConfig(db);
   if (
     current &&

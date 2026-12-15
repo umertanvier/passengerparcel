@@ -17,13 +17,14 @@ import { loadVerifiedNumbers, seedStarterHelpContent } from "../src/server/help/
 
 /**
  * First fee rules (PLAN.md decisions 2, 2a, 2b): 2% of the listing value,
- * minimum USD 2, maximum USD 25, and CAD 3 to CAD 35. Only created if no fee
+ * minimum USD 2, maximum USD 25, CAD 3 to CAD 35 and GBP 2 to GBP 20. Only created if no fee
  * rules exist yet. Admins change them in Admin → Settings.
  */
 const DEFAULT_PERCENT_BP = 200;
 const DEFAULT_RULES = {
   USD: { minMinor: 200, maxMinor: 2500 },
   CAD: { minMinor: 300, maxMinor: 3500 },
+  GBP: { minMinor: 200, maxMinor: 2000 },
 };
 
 const DEV_SAMPLE_COUNTRIES = [
@@ -115,7 +116,7 @@ async function main() {
         percentBp: DEFAULT_PERCENT_BP,
         currencyRules: DEFAULT_RULES,
         createdBy: "seed",
-        note: "Initial rules: 2%, USD 2 to 25 and CAD 3 to 35 (PLAN.md decisions 2, 2a, 2b).",
+        note: "Initial rules: 2%, USD 2 to 25, CAD 3 to 35 and GBP 2 to 20 (PLAN.md decisions 2, 2a, 2b).",
         effectiveFrom: new Date(0),
       });
       feeNote = ", fee rules v1";

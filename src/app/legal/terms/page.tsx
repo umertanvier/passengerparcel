@@ -269,7 +269,7 @@ export default function TermsPage() {
               },
               {
                 icon: LandmarkIcon,
-                title: "US or Canadian dollars",
+                title: "US dollars, Canadian dollars or British pounds",
                 body: "The fee is charged in the listing’s own currency. We do not convert it.",
               },
             ]}

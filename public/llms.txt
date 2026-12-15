@@ -6,7 +6,7 @@ PassengerParcel only publishes listings and helps people find them. It is not an
 
 How it works:
 
-- Travellers create a free account and publish a listing: route, departure date, available space (0.5 to 100 kg), price per kg in US or Canadian dollars, and the last day for enquiries. They choose how people can contact them: website messages, email, and optionally a phone number. Contact details are shown only with their consent.
+- Travellers create a free account and publish a listing: route, departure date, available space (0.5 to 100 kg), price per kg in US dollars, Canadian dollars or British pounds, and the last day for enquiries. They choose how people can contact them: website messages, email, and optionally a phone number. Contact details are shown only with their consent.
 - Travellers pay a one-off fee to publish a listing, shown in full before payment. A free launch trial may apply. Listings expire automatically after the departure date.
 - Searching, viewing listings and the Travel Help Centre are free and need no account. Members can save a search and get an email when a matching listing is published.
 - Listings are open in most countries. Prohibited items, such as drugs, weapons, dangerous goods, cash carried for others and sealed packages, must never be listed or carried.

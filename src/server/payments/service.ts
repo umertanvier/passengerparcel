@@ -121,7 +121,7 @@ export async function getCheckoutPreview(
   } else if (!config) {
     blocker = PAYMENTS_CLOSED;
   } else if (!quote?.available) {
-    blocker = `Listing fees can’t be paid in ${l.currencyCode}. Edit the listing and choose US or Canadian dollars.`;
+    blocker = `Listing fees can’t be paid in ${l.currencyCode}. Edit the listing and choose US dollars, Canadian dollars or British pounds.`;
   } else if (provider?.supportsCurrency && !provider.supportsCurrency(l.currencyCode)) {
     blocker = `Our payment provider doesn’t accept ${l.currencyCode}. Edit the listing to use another currency, such as USD.`;
   }

@@ -25,7 +25,7 @@ export default function ListingRulesPage() {
                   items: [
                     "The real route and departure date",
                     `Space you can really offer, from ${LISTING_LIMITS.minCapacityKg} to ${LISTING_LIMITS.maxCapacityKg} kg`,
-                    "A price per kilogram in US or Canadian dollars",
+                    "A price per kilogram in US dollars, Canadian dollars or British pounds",
                     "At least one way to contact you, shown with your consent",
                   ],
                 }}
@@ -66,12 +66,12 @@ export default function ListingRulesPage() {
         {
           id: "currency",
           title: "Price and currency",
-          lead: "You choose US dollars or Canadian dollars, and your price stays in that currency.",
+          lead: "You choose US dollars, Canadian dollars or British pounds, and your price stays in that currency.",
           body: (
             <p>
-              Where we show the price in the other currency, it is a guide worked out from a
-              published exchange rate and marked as approximate. It does not change your listing,
-              your fee or what you agree with anyone.
+              Where we show a US or Canadian dollar price in the other of those two currencies, it
+              is a guide worked out from a published exchange rate and marked as approximate. It
+              does not change your listing, your fee or what you agree with anyone.
             </p>
           ),
         },

@@ -35,7 +35,7 @@ import { getDb } from "@/db";
 import { formatDate, formatKg, publicName, timeAgo } from "@/lib/format";
 import { listingValueMinor } from "@/lib/fees";
 import { getExchangeRate } from "@/server/payments/pricing-settings";
-import { convertMinor, otherCurrency, type SupportedCurrency } from "@/lib/currency";
+import { convertMinor, otherCurrency, type RatedCurrency } from "@/lib/currency";
 import { formatMoney } from "@/lib/listing-rules";
 import { pageMetadata } from "@/lib/seo";
 import { getCurrentUser } from "@/server/auth";
@@ -118,7 +118,7 @@ async function Listing({
   const approxPrice =
     other &&
     formatMoney(
-      convertMinor(listing.pricePerKgMinor, listing.currencyCode as SupportedCurrency, other, rate),
+      convertMinor(listing.pricePerKgMinor, listing.currencyCode as RatedCurrency, other, rate),
       other,
       2,
     );

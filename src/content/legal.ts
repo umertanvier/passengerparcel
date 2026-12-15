@@ -128,6 +128,10 @@ const UPDATED: Partial<Record<LegalSlug, LegalDate>> = {
   // Optional Google Analytics, and how we ask for consent.
   privacy: { iso: "2026-12-14", label: "14 December 2026" },
   cookies: { iso: "2026-12-14", label: "14 December 2026" },
+  // British pounds added as a listing and fee currency.
+  terms: { iso: "2026-12-15", label: "15 December 2026" },
+  fees: { iso: "2026-12-15", label: "15 December 2026" },
+  "listing-rules": { iso: "2026-12-15", label: "15 December 2026" },
 };
 
 export function legalDoc(slug: LegalSlug) {

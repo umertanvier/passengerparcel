@@ -54,7 +54,7 @@ async function EditListing({ params }: { params: Promise<{ id: string }> }) {
     feeConfig && !trial
       ? allCurrencies.filter((c) => feeConfig.currencyRules[c.code] || c.code === own)
       : allCurrencies;
-  // Listings from before we settled on USD and CAD are never converted. A live
+  // Listings in a currency we no longer offer are never converted. A live
   // one keeps its currency; an unpublished one has to be priced again.
   const oldCurrency = isSupportedCurrency(own) ? null : own;
   if (oldCurrency && coreLocked) {
@@ -94,8 +94,8 @@ async function EditListing({ params }: { params: Promise<{ id: string }> }) {
       {editable && oldCurrency && !coreLocked && (
         <FormAlert tone="info">
           This listing was priced at {listing.values.pricePerKg} {oldCurrency} per kg. New listings
-          use US or Canadian dollars, and we don’t convert prices for you. Please enter your price
-          per kg again in one of them.
+          use US dollars, Canadian dollars or British pounds, and we don’t convert prices for you.
+          Please enter your price per kg again in one of them.
         </FormAlert>
       )}
       {editable ? (
