@@ -1,0 +1,49 @@
+# PassengerParcel
+
+> PassengerParcel is a global marketplace for unused luggage space. Travellers list the spare checked-baggage allowance they won't use on a specific flight, with the route, departure date, kilograms available and an asking price per kg. Other people search those listings by route and date and contact the traveller directly.
+
+PassengerParcel only publishes listings and helps people find them. It is not an airline, courier, freight forwarder, customs broker or travel agent. It does not receive, inspect, carry or deliver goods, does not sell airline baggage allowance, and does not hold or transfer money between users. Any arrangement is made directly between the two people involved, who are responsible for following airline, customs and local rules.
+
+How it works:
+
+- Travellers create a free account and publish a listing: route, departure date, available space (0.5 to 100 kg), price per kg in US or Canadian dollars, and the last day for enquiries. They choose how people can contact them: website messages, email, and optionally a phone number. Contact details are shown only with their consent.
+- Travellers pay a one-off fee to publish a listing, shown in full before payment. A free launch trial may apply. Listings expire automatically after the departure date.
+- Searching, viewing listings and the Travel Help Centre are free and need no account. Members can save a search and get an email when a matching listing is published.
+- Listings are open in most countries. Prohibited items, such as drugs, weapons, dangerous goods, cash carried for others and sealed packages, must never be listed or carried.
+
+## Main pages
+
+- [Home](https://www.passengerparcel.com/): What PassengerParcel is, recent listings and how to start
+- [Explore listings](https://www.passengerparcel.com/explore): Search live luggage space listings by route, date, kilograms and price per kg
+- [How it works](https://www.passengerparcel.com/how-it-works): Step-by-step guide for travellers and people looking for space, with common questions
+- [About](https://www.passengerparcel.com/about): Why the marketplace exists and what it does and does not do
+- [Safety guidelines](https://www.passengerparcel.com/safety): What to check before carrying or sending anything, and how to report a listing
+- [Contact and support](https://www.passengerparcel.com/contact): Questions, reports and complaints, answered by the team
+
+## Travel Help
+
+- [Travel Help Centre](https://www.passengerparcel.com/help): Baggage allowance, weight limits, customs basics, delayed luggage, a packing checklist and checked emergency numbers for each country, with links to official sources
+- [Carrying items for others](https://www.passengerparcel.com/help/carrying-items-for-others): What to check before carrying anything for another person
+- [Entry, customs and travel advice](https://www.passengerparcel.com/help/entry-customs-and-travel-advice): Where to find official entry and customs rules
+- [Pre-flight checklist](https://www.passengerparcel.com/help/pre-flight-checklist): Baggage rules, timings and things that are easy to forget
+- [Travel document checklist](https://www.passengerparcel.com/help/travel-document-checklist): Passports, visas, insurance details and copies
+- [Lost or delayed baggage](https://www.passengerparcel.com/help/lost-or-delayed-baggage): How to report a missing bag and claim
+- [Airline and airport help](https://www.passengerparcel.com/help/airline-and-airport-help): Delays, cancellations and help at the airport
+- [In an emergency abroad](https://www.passengerparcel.com/help/in-an-emergency): What to do first and how an embassy can help
+- [Travel safety](https://www.passengerparcel.com/help/travel-safety): Everyday precautions and common scams
+- [Travel insurance](https://www.passengerparcel.com/help/travel-insurance): What to check in a policy
+
+## Policies
+
+- [Legal Centre](https://www.passengerparcel.com/legal): All policies in one place
+- [Terms and Conditions](https://www.passengerparcel.com/legal/terms): The agreement for using the service
+- [Listing Rules](https://www.passengerparcel.com/legal/listing-rules): What a listing must include and when it ends
+- [Prohibited Items Policy](https://www.passengerparcel.com/legal/prohibited-items): What must never be listed, requested or carried
+- [Payment and Fees Policy](https://www.passengerparcel.com/legal/fees): How the listing fee works
+- [User Responsibilities](https://www.passengerparcel.com/legal/user-responsibilities): What each side of an arrangement must check
+
+## Optional
+
+- [Privacy Policy](https://www.passengerparcel.com/legal/privacy): What personal information is collected and why
+- [Refund and Cancellation Policy](https://www.passengerparcel.com/legal/refunds): When a listing fee is refunded
+- [Platform Disclaimer](https://www.passengerparcel.com/legal/disclaimer): What the platform does not check or guarantee
