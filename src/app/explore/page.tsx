@@ -12,6 +12,7 @@ import { ExploreFilters } from "@/components/search/explore-filters";
 import { SortSelect } from "@/components/search/sort-select";
 import { SaveSearch } from "@/components/alerts/save-search";
 import { buttonVariants } from "@/components/ui/button";
+import { brand } from "@/config/brand.config";
 import { DEV_AUTH_SECRET, env } from "@/env";
 import { getDb } from "@/db";
 import { addDays } from "@/lib/listing-rules";
@@ -21,6 +22,7 @@ import {
   searchHref,
   type SearchFilters,
 } from "@/lib/search-params";
+import { pageMetadata } from "@/lib/seo";
 import { cn } from "@/lib/utils";
 import { logSearchEvent } from "@/server/listings/analytics";
 import {
@@ -40,14 +42,21 @@ export async function generateMetadata(props: PageProps<"/explore">): Promise<Me
     searchHref({ ...f, sort: "soonest", page: 1 }) !== "/explore" ||
     f.sort !== "soonest" ||
     f.page > 1;
+  if (!filtered) {
+    return pageMetadata({
+      title: "Search available luggage space by route and date",
+      description:
+        "Search luggage space listed by travellers. Filter by departure and arrival city, travel date, kilograms and price per kg, then contact the traveller directly.",
+      path: "/explore",
+    });
+  }
   return {
-    title: route ? `Luggage space ${route}` : "Explore listings",
-    description: route
-      ? `Travellers offering spare luggage space ${route}. Compare dates, space and price per kg.`
-      : "Search travellers' listings by route, departure date and price per kg.",
-    alternates: { canonical: "/explore" },
+    ...pageMetadata({
+      title: route ? `Luggage space ${route}` : "Luggage space search results",
+      description: `Search results for spare luggage space${route && ` ${route}`}. Compare dates, kilograms and price per kg.`,
+    }),
     // Filtered result pages are endless variations: keep only /explore itself in search engines.
-    robots: filtered ? { index: false, follow: true } : undefined,
+    robots: { index: false, follow: true },
   };
 }
 
@@ -56,7 +65,9 @@ export default function ExplorePage({ searchParams }: PageProps<"/explore">) {
     <>
       <div className="bg-navy">
         <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 lg:py-10">
-          <h1 className="mb-5 text-3xl font-bold text-white">Explore listings</h1>
+          <h1 className="mb-5 text-3xl font-bold text-white">
+            Search luggage space by route and date
+          </h1>
           <Suspense fallback={<div className="h-40 rounded-2xl bg-white/10" aria-hidden="true" />}>
             <Filters searchParams={searchParams} />
           </Suspense>
@@ -66,6 +77,7 @@ export default function ExplorePage({ searchParams }: PageProps<"/explore">) {
         <Suspense fallback={<ResultsSkeleton />}>
           <Results searchParams={searchParams} />
         </Suspense>
+        <AboutListings />
       </div>
     </>
   );
@@ -256,15 +268,28 @@ function EmptyState({ filters: f }: { filters: SearchFilters }) {
     suggestions.push({ href: "/explore", label: "See all listings" });
   }
 
+  const searched = suggestions.length > 0;
   return (
     <div className="flex flex-col items-center rounded-3xl border border-dashed border-input bg-muted/60 px-6 py-14 text-center">
       <div className="mb-5 inline-flex size-14 items-center justify-center rounded-2xl bg-white text-navy shadow-sm">
         <SearchXIcon className="size-6" aria-hidden="true" />
       </div>
-      <h2 className="text-xl font-semibold text-navy">No listings match this search</h2>
+      <h2 className="text-xl font-semibold text-navy">
+        {searched ? "No listings match this search" : "No live listings right now"}
+      </h2>
       <p className="mt-2 max-w-md text-muted-foreground">
-        New trips are added all the time. Try widening your search:
+        {searched
+          ? "Try widening your search:"
+          : "No traveller has a live listing at the moment. New ones appear here as soon as they’re published."}
       </p>
+      {!searched && (
+        <Link
+          href="/dashboard/listings/new"
+          className={cn(buttonVariants({ size: "lg" }), "mt-6 h-11 px-5")}
+        >
+          List your spare luggage space
+        </Link>
+      )}
       {suggestions.length > 0 && (
         <ul className="mt-5 flex flex-wrap justify-center gap-2">
           {suggestions.map((s) => (
@@ -293,6 +318,56 @@ function EmptyState({ filters: f }: { filters: SearchFilters }) {
         </div>
       ) : null}
     </div>
+  );
+}
+
+/** Explains the listings above, and is useful on its own when there are none. */
+function AboutListings() {
+  const link = "font-medium text-navy underline decoration-sky underline-offset-4";
+  return (
+    <section aria-labelledby="about-listings" className="mt-16 border-t pt-12">
+      <h2 id="about-listings" className="text-2xl font-semibold text-navy">
+        What a luggage space listing tells you
+      </h2>
+      <dl className="mt-6 grid gap-x-10 gap-y-6 md:grid-cols-3">
+        <div>
+          <dt className="font-semibold text-navy">Route and date</dt>
+          <dd className="mt-1 leading-7 text-muted-foreground">
+            The cities and countries the traveller is flying between, the departure date, and the
+            last day to get in touch.
+          </dd>
+        </div>
+        <div>
+          <dt className="font-semibold text-navy">Space and price</dt>
+          <dd className="mt-1 leading-7 text-muted-foreground">
+            The kilograms on offer and the asking price per kg, in US or Canadian dollars. You agree
+            the final amount with the traveller.
+          </dd>
+        </div>
+        <div>
+          <dt className="font-semibold text-navy">How to get in touch</dt>
+          <dd className="mt-1 leading-7 text-muted-foreground">
+            Only the contact methods the traveller chose to show. {brand.name} doesn’t carry goods
+            or handle payment between you.
+          </dd>
+        </div>
+      </dl>
+      <p className="mt-8 max-w-3xl leading-7 text-muted-foreground">
+        New here? Read{" "}
+        <Link href="/how-it-works" className={link}>
+          how listing and finding space works
+        </Link>
+        , our{" "}
+        <Link href="/safety" className={link}>
+          safety guidelines
+        </Link>{" "}
+        and the{" "}
+        <Link href="/help/entry-customs-and-travel-advice" className={link}>
+          customs rules to check
+        </Link>{" "}
+        before you agree to anything.
+      </p>
+    </section>
   );
 }
 

@@ -61,7 +61,7 @@ test("every in-page link on Travel Help leads somewhere", async ({ page }) => {
 test("emergency numbers show the country, source and review date", async ({ page }) => {
   await page.goto("/help/countries/gb");
   await expect(page.getByText("999").first()).toBeVisible();
-  await expect(page.getByText(/Applies in United Kingdom\. Source:/).first()).toBeVisible();
+  await expect(page.getByText(/Applies in the United Kingdom\. Source:/).first()).toBeVisible();
   await expect(page.getByText(/Last verified/).first()).toBeVisible();
 });
 

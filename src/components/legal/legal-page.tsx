@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
-import { brand } from "@/config/brand.config";
-import { legalDoc, type LegalSlug } from "@/content/legal";
+import { legalDescriptions, legalDoc, type LegalSlug } from "@/content/legal";
+import { pageMetadata } from "@/lib/seo";
 import { TermsContents, type TermsSectionLink } from "./terms-contents";
 import { RelatedPolicies, TermsSection } from "./terms-elements";
 import { TermsHero } from "./terms-hero";
@@ -10,18 +10,11 @@ export type LegalSection = TermsSectionLink & { lead: ReactNode; body: ReactNode
 
 export function legalMetadata(slug: LegalSlug): Metadata {
   const doc = legalDoc(slug);
-  return {
+  return pageMetadata({
     title: doc.title,
-    description: doc.summary,
-    alternates: { canonical: doc.href },
-    openGraph: {
-      type: "website",
-      siteName: brand.name,
-      title: `${doc.title} · ${brand.name}`,
-      description: doc.summary,
-      url: doc.href,
-    },
-  };
+    description: legalDescriptions[slug],
+    path: doc.href,
+  });
 }
 
 /** The frame every legal document shares: title, contents, the text, then related documents. */

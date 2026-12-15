@@ -96,6 +96,33 @@ export const legalGroups = [
 export const legalDocs = legalGroups.flatMap((g) => [...g.docs]);
 export type LegalSlug = (typeof legalDocs)[number]["slug"];
 
+/** What search results say about each document. Not part of the documents themselves. */
+export const legalDescriptions: Record<LegalSlug, string> = {
+  terms:
+    "The terms for using PassengerParcel: what the service is, accounts, listings, fees, contact details, arrangements between users, and responsibility.",
+  "user-responsibilities":
+    "What travellers offering luggage space and people who want something carried must each check: customs, permits, ownership, loss, damage and fraud.",
+  "acceptable-use":
+    "The rules for behaving well on PassengerParcel: how to treat people, what the service is for, what you may post, and what happens if you break them.",
+  "listing-rules":
+    "What a luggage space listing must include: a real route and date, space from 0.5 to 100 kg and a price per kilogram, plus what can change once it’s live.",
+  "prohibited-items":
+    "What must never be listed or carried in shared luggage space, from drugs and weapons to sealed packages, and the goods that need extra care at customs.",
+  fees: "How the fee for publishing a luggage space listing is worked out, what it covers, how the free launch trial works, and why searching is always free.",
+  refunds:
+    "When a PassengerParcel listing fee is refunded in full, when it isn’t, how refunds reach you, and how to cancel a listing or an arrangement.",
+  privacy:
+    "What personal information PassengerParcel collects, why we need it, who handles it, how long we keep it, and the choices and rights you have.",
+  cookies:
+    "Every cookie PassengerParcel sets, by name and purpose, how optional analytics works, and how to change your choice or clear cookies.",
+  disclaimer:
+    "What PassengerParcel does not do, check or guarantee as a listing platform, including goods, travellers, travel information and the website.",
+  liability:
+    "What PassengerParcel is and isn’t responsible for, what we never exclude, and where users answer for their own goods, journeys and dealings.",
+  disputes:
+    "How to settle a problem with another PassengerParcel user, complain about us, or challenge a decision on your listing or account, and where to go next.",
+};
+
 /** Documents whose wording changed after the first publication. */
 const UPDATED: Partial<Record<LegalSlug, LegalDate>> = {
   // Optional Google Analytics, and how we ask for consent.

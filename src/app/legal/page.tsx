@@ -3,14 +3,15 @@ import Link from "next/link";
 import { ArrowRightIcon } from "lucide-react";
 import { brand } from "@/config/brand.config";
 import { LEGAL_PUBLISHED, legalGroups } from "@/content/legal";
+import { pageMetadata } from "@/lib/seo";
 
 const description = `Every policy that applies when you use ${brand.name}, in plain words and in one place.`;
 
-export const metadata: Metadata = {
-  title: "Legal Centre",
-  description,
-  alternates: { canonical: "/legal" },
-};
+export const metadata: Metadata = pageMetadata({
+  title: "Legal Centre: terms, fees, privacy and listing rules",
+  description: `All the policies for using ${brand.name} in one place: terms, listing rules, prohibited items, fees and refunds, privacy, cookies and disputes.`,
+  path: "/legal",
+});
 
 export default function LegalCentrePage() {
   return (

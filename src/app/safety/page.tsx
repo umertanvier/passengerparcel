@@ -3,19 +3,22 @@ import Link from "next/link";
 import { brand } from "@/config/brand.config";
 import { PageHero, Prose } from "@/components/marketing/page-hero";
 import { Section } from "@/components/marketing/section";
+import { pageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
-  title: "Safety guidelines",
-  description: `How to use ${brand.name} safely and responsibly.`,
-};
+export const metadata: Metadata = pageMetadata({
+  title: "Safety guidelines for sharing luggage space",
+  description:
+    "What to check before you carry something for someone, or ask a traveller to: inspecting items, airline and customs rules, warning signs and reporting a listing.",
+  path: "/safety",
+});
 
 export default function SafetyPage() {
   return (
     <>
       <PageHero
         eyebrow="Safety"
-        title="Safety guidelines"
-        description="Read these before you publish a listing or contact a traveller."
+        title="Safety guidelines for sharing luggage space"
+        description="Read these before you list your spare luggage space, carry something for someone else or contact a traveller."
       />
       <Section>
         <Prose>
@@ -36,7 +39,9 @@ export default function SafetyPage() {
             <li>
               <strong>Never carry an item you haven’t inspected</strong> and whose contents and
               applicable rules you don’t fully understand. Never carry sealed packages for someone
-              else.
+              else. Our guide to{" "}
+              <Link href="/help/carrying-items-for-others">carrying items for others</Link> goes
+              through the checks.
             </li>
             <li>
               {brand.name} must not be used to avoid baggage fees, customs duties, inspections,
@@ -48,6 +53,11 @@ export default function SafetyPage() {
             <li>
               A confirmed email address doesn’t confirm someone’s identity or guarantee their
               honesty.
+            </li>
+            <li>
+              Know your part. See{" "}
+              <Link href="/legal/user-responsibilities">what each person must check and do</Link>,
+              and <Link href="/how-it-works">how listings work</Link>.
             </li>
             <li>Keep your own written record of what you discuss and agree.</li>
             <li>

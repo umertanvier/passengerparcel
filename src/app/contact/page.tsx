@@ -4,16 +4,17 @@ import Link from "next/link";
 import { ArrowRightIcon, SirenIcon } from "lucide-react";
 import { SupportForm } from "@/components/support/support-form";
 import { brand } from "@/config/brand.config";
+import { pageMetadata } from "@/lib/seo";
 import { isSupportCategory } from "@/lib/support";
 import { getCurrentUser } from "@/server/auth";
 
-const description = `Ask ${brand.name} a question, report a problem or make a complaint, and follow our reply in one place.`;
-
-export const metadata: Metadata = {
-  title: "Contact and support",
-  description,
-  alternates: { canonical: "/contact" },
-};
+export const metadata: Metadata = pageMetadata({
+  title: `Contact ${brand.name}: questions, reports and complaints`,
+  description:
+    "Send our team a question about a listing, a payment or your account, report a listing, or make a complaint. You get a reference and can follow the reply online.",
+  path: "/contact",
+  branded: true,
+});
 
 const steps = [
   {

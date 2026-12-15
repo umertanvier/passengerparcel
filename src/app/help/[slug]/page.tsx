@@ -6,9 +6,12 @@ import { io } from "next/cache";
 import { ArrowLeftIcon } from "lucide-react";
 import { HelpMarkdown } from "@/components/help/help-markdown";
 import { OfflineReady } from "@/components/help/offline-ready";
+import { RelatedGuides } from "@/components/help/related-guides";
 import { ReportOutdated } from "@/components/help/report-outdated";
 import { reviewDate } from "@/components/help/review-stamp";
+import { articleSeo, relatedArticles } from "@/content/help-seo";
 import { getDb } from "@/db";
+import { pageMetadata } from "@/lib/seo";
 import { getCurrentUser } from "@/server/auth";
 import { getPublishedArticle } from "@/server/help/service";
 
@@ -20,11 +23,7 @@ export async function generateMetadata(props: PageProps<"/help/[slug]">): Promis
   await io();
   const a = await load(slug);
   if (!a) return { title: "Page not found", robots: { index: false } };
-  return {
-    title: a.title,
-    description: a.summary,
-    alternates: { canonical: `/help/${a.slug}` },
-  };
+  return pageMetadata({ ...articleSeo(a), path: `/help/${a.slug}` });
 }
 
 export default function HelpArticlePage(props: PageProps<"/help/[slug]">) {
@@ -56,6 +55,8 @@ async function Article({ params }: { params: PageProps<"/help/[slug]">["params"]
       </div>
       <article className="mx-auto max-w-3xl space-y-10 px-4 py-10 sm:px-6 sm:py-14">
         <HelpMarkdown source={a.body} />
+        {a.slug === "carrying-items-for-others" && <UsingListings />}
+        <RelatedGuides slugs={relatedArticles(a.slug)} />
         <div className="space-y-4 rounded-3xl bg-muted p-6 text-sm text-muted-foreground">
           <p>
             General information, not medical, legal or immigration advice. Last updated{" "}
@@ -69,5 +70,27 @@ async function Article({ params }: { params: PageProps<"/help/[slug]">["params"]
         </div>
       </article>
     </>
+  );
+}
+
+/** From the guide about carrying things to the pages where people arrange it. */
+function UsingListings() {
+  const link = "font-medium text-navy underline decoration-sky underline-offset-4";
+  return (
+    <p className="leading-7 text-foreground/90">
+      Offering or looking for luggage space here? Read{" "}
+      <Link href="/how-it-works" className={link}>
+        how listings work
+      </Link>{" "}
+      and our{" "}
+      <Link href="/safety" className={link}>
+        safety guidelines
+      </Link>{" "}
+      first, then{" "}
+      <Link href="/explore" className={link}>
+        search luggage space by route
+      </Link>
+      .
+    </p>
   );
 }

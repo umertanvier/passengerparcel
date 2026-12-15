@@ -4,6 +4,7 @@ import { Inter, Plus_Jakarta_Sans } from "next/font/google";
 import { brand } from "@/config/brand.config";
 import { CookieConsent } from "@/components/analytics/cookie-consent";
 import { GoogleAnalytics } from "@/components/analytics/google-analytics";
+import { pageMetadata } from "@/lib/seo";
 import { SiteHeader } from "@/components/layout/site-header";
 import { SiteFooter } from "@/components/layout/site-footer";
 import "./globals.css";
@@ -22,12 +23,8 @@ export const metadata: Metadata = {
   title: { default: `${brand.name} · ${brand.tagline}`, template: `%s · ${brand.name}` },
   description: brand.description,
   applicationName: brand.name,
-  openGraph: {
-    type: "website",
-    siteName: brand.name,
-    title: brand.name,
-    description: brand.description,
-  },
+  // Only for pages that don't set their own (sign-in, errors).
+  openGraph: pageMetadata({ title: brand.name, description: brand.description }).openGraph,
 };
 
 export const viewport: Viewport = {

@@ -10,7 +10,7 @@ export const brand = {
   name: "PassengerParcel",
   tagline: "Discover more possibilities in every journey.",
   description:
-    "Search travellers' published listings by route, date and price, and contact them through the methods they choose.",
+    "A marketplace for unused luggage space. Travellers list spare baggage allowance by route, date and price per kg, and you contact them directly.",
   /** Shown in the footer. Replace once the operating company is confirmed. */
   legalEntity: "PassengerParcel",
   colors: {

@@ -50,6 +50,7 @@ import {
 } from "@/content/travel-help";
 import { getDb } from "@/db";
 import { describeServices, URGENT_SERVICES } from "@/lib/help";
+import { pageMetadata } from "@/lib/seo";
 import { cn } from "@/lib/utils";
 import {
   listEmergencyDirectory,
@@ -57,21 +58,12 @@ import {
   listWorldwideLinks,
 } from "@/server/help/service";
 
-const description =
-  "Free travel help: a checklist to tick off, baggage and customs basics, delayed luggage, smart travel tips and links to official sources. No account needed.";
-
-export const metadata: Metadata = {
-  title: "Travel Help Centre",
-  description,
-  alternates: { canonical: "/help" },
-  openGraph: {
-    type: "website",
-    siteName: brand.name,
-    title: `Travel Help Centre · ${brand.name}`,
-    description,
-    url: "/help",
-  },
-};
+export const metadata: Metadata = pageMetadata({
+  title: "Travel help: baggage allowance, customs and emergency numbers",
+  description:
+    "Free travel help: how baggage allowance and weight limits work, customs basics, delayed luggage, a packing checklist and checked emergency numbers by country.",
+  path: "/help",
+});
 
 const shell = "mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8";
 const sectionTitle =

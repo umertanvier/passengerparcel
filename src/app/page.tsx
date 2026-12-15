@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { connection } from "next/server";
@@ -29,7 +30,16 @@ import { buttonVariants } from "@/components/ui/button";
 import { HeroSearch } from "@/components/search/hero-search";
 import { MemberLink } from "@/components/auth/member-link";
 import { Section, SectionHeading } from "@/components/marketing/section";
+import { pageMetadata } from "@/lib/seo";
 import { cn } from "@/lib/utils";
+
+export const metadata: Metadata = pageMetadata({
+  title: `Find or list unused luggage space by route · ${brand.name}`,
+  description:
+    "Find travellers with unused luggage space on your route, or list your own spare baggage allowance. Searching by date, kilograms and price per kg is free.",
+  path: "/",
+  branded: true,
+});
 
 /*
  * Homepage, following the section order in spec §11.2.
@@ -72,12 +82,14 @@ function Hero() {
         className="absolute inset-x-0 bottom-0 -z-10 h-40 bg-gradient-to-t from-navy-deep/80 to-transparent"
       />
       <div className="mx-auto max-w-7xl px-4 pt-20 pb-16 sm:px-6 sm:pt-28 sm:pb-24 lg:px-8">
-        <h1 className="max-w-3xl text-4xl leading-[1.05] font-extrabold sm:text-6xl lg:text-7xl">
-          {brand.tagline}
+        <p className="text-base font-semibold text-sky">{brand.tagline}</p>
+        <h1 className="mt-4 max-w-3xl text-4xl leading-[1.05] font-extrabold sm:text-6xl lg:text-7xl">
+          Find unused luggage space on your route.
         </h1>
         <p className="mt-6 max-w-xl text-lg leading-8 text-white/80">
-          Find travellers who have published their route, dates and available luggage capacity, and
-          contact them using the methods they’ve chosen.
+          {brand.name} is a global marketplace for spare baggage allowance. Travellers list the
+          kilograms they won’t use, with their route, date and price per kg. You search, compare and
+          contact them directly.
         </p>
         <div className="mt-10 max-w-5xl">
           <HeroSearch />
@@ -89,7 +101,7 @@ function Hero() {
             memberHref="/dashboard/listings/new"
             className="font-medium text-white underline-offset-4 hover:underline"
           >
-            Publish your journey
+            List your spare luggage space
           </MemberLink>
         </p>
       </div>
@@ -103,8 +115,8 @@ function RecentListings() {
       <div className="flex flex-col justify-between gap-6 sm:flex-row sm:items-end">
         <SectionHeading
           eyebrow="Recently published"
-          title="Fresh journeys, as they’re posted"
-          description="Listings appear here as soon as travellers publish them."
+          title="Luggage space, as travellers list it"
+          description="Each listing shows the route, departure date, kilograms available and asking price per kg."
         />
         <Link
           href="/explore"
@@ -145,8 +157,8 @@ async function RecentListingCards() {
         </div>
         <h3 className="text-xl font-semibold text-navy">No live listings right now</h3>
         <p className="mt-2 max-w-md text-muted-foreground">
-          Flying soon with spare luggage space? Be one of the first travellers to share your
-          journey.
+          New listings appear here as soon as travellers publish them. Flying soon with luggage
+          space you won’t use? Yours could be the first.
         </p>
         <Link
           href="/dashboard/listings/new"
@@ -174,20 +186,20 @@ function HowItWorks() {
     <Section tone="muted" id="how-it-works">
       <SectionHeading
         eyebrow="How it works"
-        title="Simple for travellers. Easy to search."
+        title="How to list or find spare luggage space"
         description={`${brand.name} connects people through listings. Every arrangement is made directly between users.`}
         align="center"
       />
       <div className="mt-14 grid gap-8 lg:grid-cols-2">
-        <StepsCard title="For travellers" steps={travellerSteps} />
-        <StepsCard title="For searchers" steps={searcherSteps} />
+        <StepsCard title="If you have luggage space to spare" steps={travellerSteps} />
+        <StepsCard title="If you’re looking for luggage space" steps={searcherSteps} />
       </div>
       <div className="mt-10 text-center">
         <Link
           href="/how-it-works"
           className="inline-flex items-center gap-1.5 font-semibold text-navy underline-offset-4 hover:underline"
         >
-          Read the full guide <ArrowRightIcon className="size-4" aria-hidden="true" />
+          Read how it works, step by step <ArrowRightIcon className="size-4" aria-hidden="true" />
         </Link>
       </div>
     </Section>
@@ -234,6 +246,7 @@ function Boundaries() {
   const doesNot = [
     "Receive, inspect, store, carry or deliver any goods or baggage",
     "Act as an airline, courier, freight forwarder, customs broker or travel agent",
+    "Sell airline tickets or extra baggage allowance for your own flight",
     "Hold payments between users or guarantee any arrangement",
     "Verify identities, flights or baggage allowances unless clearly stated",
   ];
@@ -334,7 +347,17 @@ function TravelHelpFeature() {
     { icon: PlaneIcon, label: "Airline & airport links", href: "/help/airline-and-airport-help" },
     { icon: InboxIcon, label: "Lost or delayed baggage", href: "/help/lost-or-delayed-baggage" },
     { icon: BookOpenCheckIcon, label: "Pre-flight checklists", href: "/help/pre-flight-checklist" },
+    {
+      icon: LuggageIcon,
+      label: "Carrying items for others",
+      href: "/help/carrying-items-for-others",
+    },
     { icon: ShieldCheckIcon, label: "Travel safety", href: "/help/travel-safety" },
+    {
+      icon: BuildingIcon,
+      label: "Customs & entry rules",
+      href: "/help/entry-customs-and-travel-advice",
+    },
   ];
   return (
     <Section>
@@ -428,7 +451,7 @@ function SafetySection() {
           href="/legal/prohibited-items"
           className={cn(buttonVariants({ variant: "outline", size: "lg" }), "h-11 px-5")}
         >
-          Prohibited content
+          Prohibited items policy
         </Link>
       </div>
     </Section>

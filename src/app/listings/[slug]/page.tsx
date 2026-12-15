@@ -37,6 +37,7 @@ import { listingValueMinor } from "@/lib/fees";
 import { getExchangeRate } from "@/server/payments/pricing-settings";
 import { convertMinor, otherCurrency, type SupportedCurrency } from "@/lib/currency";
 import { formatMoney } from "@/lib/listing-rules";
+import { pageMetadata } from "@/lib/seo";
 import { getCurrentUser } from "@/server/auth";
 import { logSearchClick } from "@/server/listings/analytics";
 import { getListingBySlug, type ListingDetail } from "@/server/listings/search";
@@ -65,7 +66,7 @@ export async function generateMetadata(props: PageProps<"/listings/[slug]">): Pr
   const l = await loadPublic(slug);
   if (!l) return { title: "Listing not found", robots: { index: false } };
 
-  const title = `${routeTitle(l)}, ${formatDate(l.departureDate)}`;
+  const title = `Luggage space ${routeTitle(l)}, ${formatDate(l.departureDate)}`;
   const description =
     `${formatKg(l.capacityKg)} of luggage space from ${l.originCity}, ${l.originCountry} to ` +
     `${l.destinationCity}, ${l.destinationCountry}, departing ${formatDate(l.departureDate, "long")}, ` +
@@ -73,12 +74,8 @@ export async function generateMetadata(props: PageProps<"/listings/[slug]">): Pr
     `Contact the traveller directly on ${brand.name}.`;
   const indexable = l.visibility === "live" && !l.isDemo;
   return {
-    title,
-    description,
-    alternates: { canonical: `/listings/${l.slug}` },
+    ...pageMetadata({ title, description, path: `/listings/${l.slug}` }),
     robots: indexable ? undefined : { index: false, follow: false },
-    openGraph: { title, description, type: "website", url: `/listings/${l.slug}` },
-    twitter: { card: "summary", title, description },
   };
 }
 

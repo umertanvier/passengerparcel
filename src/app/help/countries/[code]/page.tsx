@@ -6,11 +6,14 @@ import { io } from "next/cache";
 import { ArrowLeftIcon, ExternalLinkIcon, PhoneIcon, ShieldAlertIcon } from "lucide-react";
 import { HelpLinkList } from "@/components/help/help-link-list";
 import { OfflineReady } from "@/components/help/offline-ready";
+import { RelatedGuides } from "@/components/help/related-guides";
 import { ReportOutdated } from "@/components/help/report-outdated";
 import { ReviewStamp } from "@/components/help/review-stamp";
 import { brand } from "@/config/brand.config";
+import { COUNTRY_RELATED } from "@/content/help-seo";
 import { getDb } from "@/db";
 import { describeServices, isUnified, SERVICE_LABELS, telHref } from "@/lib/help";
+import { countryHelpText, countryInText, pageMetadata } from "@/lib/seo";
 import { getCurrentUser } from "@/server/auth";
 import { getCountryHelp } from "@/server/help/service";
 
@@ -23,14 +26,11 @@ export async function generateMetadata(
   await io();
   const data = await load(code);
   if (!data) return { title: "Country not found", robots: { index: false } };
-  const name = data.country.name;
-  const main = data.numbers[0];
   return {
-    title: `Emergency numbers and travel help: ${name}`,
-    description: main
-      ? `Emergency numbers for ${name} (${data.numbers.map((n) => n.number).join(", ")}), with official sources and review dates, plus official travel advice links.`
-      : `Travel help for ${name}: where to find official emergency numbers, travel advice and embassy help.`,
-    alternates: { canonical: `/help/countries/${data.country.code.toLowerCase()}` },
+    ...pageMetadata({
+      ...countryHelpText(data.country.name, data.numbers),
+      path: `/help/countries/${data.country.code.toLowerCase()}`,
+    }),
     // Pages without reviewed information aren't worth indexing.
     robots: data.numbers.length || data.links.length ? undefined : { index: false },
   };
@@ -51,6 +51,7 @@ async function CountryHelp({ params }: { params: PageProps<"/help/countries/[cod
   if (!data) notFound();
   const now = new Date();
   const { country, numbers, links, worldwide } = data;
+  const place = countryInText(country.name);
 
   return (
     <>
@@ -66,7 +67,7 @@ async function CountryHelp({ params }: { params: PageProps<"/help/countries/[cod
           >
             <ArrowLeftIcon className="size-4" aria-hidden="true" /> Travel Help Centre
           </Link>
-          <h1 className="mt-4 text-3xl font-bold sm:text-5xl">Emergency help in {country.name}</h1>
+          <h1 className="mt-4 text-3xl font-bold sm:text-5xl">Emergency help in {place}</h1>
           <p className="mt-4 max-w-2xl text-lg leading-8 text-white/75">
             If someone is in danger, call the local emergency number now. {brand.name} doesn’t
             dispatch emergency services: contact the local authorities directly.
@@ -80,13 +81,13 @@ async function CountryHelp({ params }: { params: PageProps<"/help/countries/[cod
             <h2 id="numbers-title" className="text-2xl font-semibold text-navy">
               Emergency numbers
             </h2>
-            <OfflineReady label={numbers.length ? `${country.name}’s numbers` : "this page"} />
+            <OfflineReady label={numbers.length ? `${place}’s numbers` : "this page"} />
           </div>
 
           {numbers.length === 0 ? (
             <div className="rounded-3xl border border-amber-300 bg-amber-50 p-6 text-amber-950">
               <p className="font-semibold">
-                We haven’t verified emergency numbers for {country.name} yet.
+                We haven’t verified emergency numbers for {place} yet.
               </p>
               <p className="mt-2 text-sm leading-6">
                 We only show numbers that someone has checked against an official source. Before you
@@ -140,7 +141,7 @@ async function CountryHelp({ params }: { params: PageProps<"/help/countries/[cod
                   )}
                   <div className="mt-auto space-y-1 border-t pt-3">
                     <p className="text-xs text-muted-foreground">
-                      Applies in {country.name}. Source:{" "}
+                      Applies in {place}. Source:{" "}
                       <a
                         href={n.sourceUrl}
                         target="_blank"
@@ -166,7 +167,7 @@ async function CountryHelp({ params }: { params: PageProps<"/help/countries/[cod
         {links.length > 0 && (
           <section aria-labelledby="links-title" className="space-y-4">
             <h2 id="links-title" className="text-2xl font-semibold text-navy">
-              Official information for {country.name}
+              Official information for {place}
             </h2>
             <HelpLinkList links={links} now={now} />
           </section>
@@ -184,6 +185,8 @@ async function CountryHelp({ params }: { params: PageProps<"/help/countries/[cod
             <HelpLinkList links={worldwide} now={now} />
           </section>
         )}
+
+        <RelatedGuides slugs={COUNTRY_RELATED} />
 
         <section className="space-y-4 rounded-3xl bg-muted p-6 sm:p-8">
           <p className="text-sm text-muted-foreground">

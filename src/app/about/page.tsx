@@ -7,22 +7,15 @@ import { Suitcase } from "@/components/about/suitcase";
 import { MemberLink } from "@/components/auth/member-link";
 import { brand } from "@/config/brand.config";
 import { photos } from "@/config/media";
+import { pageMetadata } from "@/lib/seo";
 import { cn } from "@/lib/utils";
 
-const description = `${brand.name} connects travellers who have spare luggage space with people looking for it. See the idea, how it works, and what we do and don’t do.`;
-
-export const metadata: Metadata = {
-  title: "About",
-  description,
-  alternates: { canonical: "/about" },
-  openGraph: {
-    type: "website",
-    siteName: brand.name,
-    title: `About ${brand.name}`,
-    description,
-    url: "/about",
-  },
-};
+export const metadata: Metadata = pageMetadata({
+  title: `About ${brand.name}, the marketplace for unused luggage space`,
+  description: `Why ${brand.name} exists, who it’s for, and how travellers with spare luggage space meet people looking for it. Not an airline, not a courier: a place to list and search.`,
+  path: "/about",
+  branded: true,
+});
 
 /** Scroll motion lives in globals.css (`about-*`). Without it, everything is simply in place. */
 export default function AboutPage() {
@@ -65,8 +58,8 @@ function Hero() {
         </h1>
         <div className="mt-8 flex flex-col gap-8 lg:mt-10 xl:flex-row xl:items-end xl:justify-between">
           <p className="max-w-lg text-lg leading-8 text-white/85 sm:text-xl sm:leading-9">
-            {brand.name} connects travellers who have spare luggage space with people looking for
-            it.
+            {brand.name} is a global marketplace for unused luggage space. Travellers list what they
+            won’t use, and people who need space on that route find them.
           </p>
           <Actions />
         </div>
@@ -384,14 +377,15 @@ function Places() {
       </div>
       <div className="flex flex-col justify-center px-4 pt-4 pb-24 sm:px-6 lg:col-start-2 lg:row-start-1 lg:py-24 lg:pr-12 lg:pl-4">
         <h2 id="places-title" className={cn(headline, "lg:text-6xl/[0.98] xl:text-7xl/[0.98]")}>
-          Made for the world. Opened route by route.
+          Made for the world. One route at a time.
         </h2>
         <p className="mt-8 max-w-lg text-lg leading-8 text-white/85">
-          {brand.name} is built for travellers everywhere. We open countries and routes only after
-          reviewing the rules that apply to them, so some may not be available yet.
+          {brand.name} is built for travellers everywhere. Most countries are open for listings, and
+          a few are not. Airline and customs rules differ on every route, so check them before you
+          agree to anything.
         </p>
         <TextLink href="/explore" className="mt-6 text-white">
-          See which routes are listed
+          Search luggage space by route
         </TextLink>
       </div>
     </section>
