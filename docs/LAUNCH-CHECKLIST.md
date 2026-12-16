@@ -31,7 +31,7 @@ payment, privacy and security items needing professional review.
 
 ## Payments (accountant and payment provider)
 
-- [ ] Launch trial dates checked under Admin → Settings (13 to 18 December
+- [ ] Launch trial dates checked under Admin → Settings (13 to 24 December
       2026 by default). PayPal live keys in place before it ends, so people
       can keep publishing. `FREE_LISTINGS_UNTIL` in Vercel is no longer used.
 - [ ] CAD fee limits and the USD–CAD rate checked under Admin → Settings.

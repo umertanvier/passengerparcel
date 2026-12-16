@@ -3,6 +3,7 @@
  * (sign-in, dashboard, admin, support tickets, unsubscribe links…) are never
  * reported. Query strings are never read: only the pathname is ever used.
  */
+import { GUIDES_PATH, guideList, routeList } from "@/content/guides";
 import { legalDocs } from "@/content/legal";
 
 export type PublicPage = { path: string; title: string };
@@ -17,6 +18,8 @@ const PAGES = new Map<string, string>([
   ["/contact", "Contact and support"],
   ["/safety", "Safety guidelines"],
   ["/legal", "Legal Centre"],
+  [GUIDES_PATH, "Guides"],
+  ...[...guideList, ...routeList].map((g) => [g.path, g.heading] as const),
   ...legalDocs.map((d) => [`/legal/${d.slug}`, d.title] as const),
   ["/help/airline-and-airport-help", "Airline and airport help"],
   ["/help/carrying-items-for-others", "Carrying items for others"],

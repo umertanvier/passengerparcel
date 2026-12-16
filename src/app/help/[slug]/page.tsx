@@ -10,8 +10,11 @@ import { RelatedGuides } from "@/components/help/related-guides";
 import { ReportOutdated } from "@/components/help/report-outdated";
 import { reviewDate } from "@/components/help/review-stamp";
 import { articleSeo, relatedArticles } from "@/content/help-seo";
+import { guides } from "@/content/guides";
 import { getDb } from "@/db";
+import { JsonLd } from "@/components/seo/json-ld";
 import { pageMetadata } from "@/lib/seo";
+import { breadcrumbs } from "@/lib/structured-data";
 import { getCurrentUser } from "@/server/auth";
 import { getPublishedArticle } from "@/server/help/service";
 
@@ -41,6 +44,12 @@ async function Article({ params }: { params: PageProps<"/help/[slug]">["params"]
   if (!a) notFound();
   return (
     <>
+      <JsonLd
+        data={breadcrumbs([
+          { name: "Travel Help", path: "/help" },
+          { name: a.title, path: `/help/${a.slug}` },
+        ])}
+      />
       <div className="bg-navy text-white">
         <div className="mx-auto max-w-3xl px-4 py-12 sm:px-6 sm:py-16">
           <Link
@@ -82,9 +91,13 @@ function UsingListings() {
       <Link href="/how-it-works" className={link}>
         how listings work
       </Link>{" "}
-      and our{" "}
+      , our{" "}
       <Link href="/safety" className={link}>
         safety guidelines
+      </Link>{" "}
+      and{" "}
+      <Link href={guides.airlineRules.path} className={link}>
+        what airlines say about it
       </Link>{" "}
       first, then{" "}
       <Link href="/explore" className={link}>

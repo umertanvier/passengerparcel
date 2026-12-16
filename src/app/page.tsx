@@ -30,13 +30,16 @@ import { buttonVariants } from "@/components/ui/button";
 import { HeroSearch } from "@/components/search/hero-search";
 import { MemberLink } from "@/components/auth/member-link";
 import { Section, SectionHeading } from "@/components/marketing/section";
+import { JsonLd } from "@/components/seo/json-ld";
+import { GUIDES_PATH, guideList, routeList } from "@/content/guides";
 import { pageMetadata } from "@/lib/seo";
+import { siteGraph } from "@/lib/structured-data";
 import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = pageMetadata({
-  title: `Find or list unused luggage space by route · ${brand.name}`,
+  title: `Find a traveller with luggage space on your route · ${brand.name}`,
   description:
-    "Find travellers with unused luggage space on your route, or list your own spare baggage allowance. Searching by date, kilograms and price per kg is free.",
+    "Need to send something small abroad? See who’s flying your route, how many kilos they have spare and their price per kg. Or list your own unused luggage space.",
   path: "/",
   branded: true,
 });
@@ -50,9 +53,11 @@ export const metadata: Metadata = pageMetadata({
 export default function HomePage() {
   return (
     <>
+      <JsonLd data={siteGraph()} />
       <Hero />
       <RecentListings />
       <HowItWorks />
+      <GuidesFeature />
       <Boundaries />
       <AlertsPromo />
       <TravelHelpFeature />
@@ -81,17 +86,17 @@ function Hero() {
         aria-hidden="true"
         className="absolute inset-x-0 bottom-0 -z-10 h-40 bg-gradient-to-t from-navy-deep/80 to-transparent"
       />
-      <div className="mx-auto max-w-7xl px-4 pt-20 pb-16 sm:px-6 sm:pt-28 sm:pb-24 lg:px-8">
+      <div className="mx-auto max-w-7xl px-4 pt-10 pb-16 sm:px-6 sm:pt-28 sm:pb-24 lg:px-8">
         <p className="text-base font-semibold text-sky">{brand.tagline}</p>
         <h1 className="mt-4 max-w-3xl text-4xl leading-[1.05] font-extrabold sm:text-6xl lg:text-7xl">
-          Find unused luggage space on your route.
+          Find a traveller with luggage space on your route.
         </h1>
-        <p className="mt-6 max-w-xl text-lg leading-8 text-white/80">
-          {brand.name} is a global marketplace for spare baggage allowance. Travellers list the
-          kilograms they won’t use, with their route, date and price per kg. You search, compare and
-          contact them directly.
+        <p className="mt-5 max-w-xl text-base leading-7 text-white/80 sm:mt-6 sm:text-lg sm:leading-8">
+          Need to send something small abroad? {brand.name} shows you who’s flying your route, when,
+          and the unused luggage space they’ve listed. It’s free to search, and you deal with the
+          traveller directly.
         </p>
-        <div className="mt-10 max-w-5xl">
+        <div className="mt-7 max-w-5xl sm:mt-10">
           <HeroSearch />
         </div>
         <p className="mt-4 text-sm text-white/60">
@@ -233,6 +238,43 @@ function StepsCard({
         ))}
       </ol>
     </div>
+  );
+}
+
+/** Into the sourced guides and route pages. */
+function GuidesFeature() {
+  return (
+    <Section>
+      <div className="flex flex-col justify-between gap-6 sm:flex-row sm:items-end">
+        <SectionHeading
+          eyebrow="Know before you send or carry"
+          title="Rules and options, with sources"
+          description="Some airlines don’t allow passengers to carry items for other people. Check yours, and compare every way to send something."
+        />
+        <Link
+          href={GUIDES_PATH}
+          className={cn(buttonVariants({ variant: "outline", size: "lg" }), "h-11 px-5")}
+        >
+          All guides <ArrowRightIcon data-icon="inline-end" />
+        </Link>
+      </div>
+      <ul className="mt-10 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {[...guideList, ...routeList].map((g) => (
+          <li key={g.path}>
+            <Link
+              href={g.path}
+              className="group flex h-full items-center gap-3 rounded-2xl border bg-card px-5 py-4 font-semibold text-navy transition-colors hover:border-sky hover:bg-sky-mist/50"
+            >
+              <span className="flex-1">{g.heading}</span>
+              <ArrowRightIcon
+                className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5"
+                aria-hidden="true"
+              />
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </Section>
   );
 }
 

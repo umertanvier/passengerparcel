@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { brand } from "@/config/brand.config";
 import { photos } from "@/config/media";
+import { guides } from "@/content/guides";
 import { searcherSteps, travellerSteps } from "@/content/how-it-works";
 import { ArrowRightIcon } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
@@ -13,14 +14,41 @@ import { pageMetadata } from "@/lib/seo";
 import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = pageMetadata({
-  title: "How to list or find unused luggage space",
-  description: `List your unused baggage allowance in a few steps, or search for a traveller with space on your route. What ${brand.name} does, what it costs and what to check.`,
+  title: "How to send an item with a traveller, or list luggage space",
+  description: `How to find a traveller with space on your route, or list your unused luggage allowance in a few steps. What ${brand.name} does, what it costs and what to check.`,
   path: "/how-it-works",
 });
 
 const textLink = "font-medium text-navy underline decoration-sky underline-offset-4";
 
 const faqs: { q: string; a: ReactNode }[] = [
+  {
+    q: "How do I send something with a traveller?",
+    a: (
+      <>
+        <Link href="/explore" className={textLink}>
+          Search your route
+        </Link>
+        , pick a trip with a suitable date and enough space, and message the traveller with exactly
+        what the item is. If you both agree, hand it over in person, unsealed, so they can open and
+        check it. The traveller’s airline has to allow it, and the item has to meet customs rules at
+        both ends.
+      </>
+    ),
+  },
+  {
+    q: "Do airlines allow passengers to carry items for other people?",
+    a: (
+      <>
+        Not always. Emirates, Air Arabia and KLM are among those that tell passengers not to accept
+        items from anyone else. See{" "}
+        <Link href={guides.airlineRules.path} className={textLink}>
+          what each airline says
+        </Link>{" "}
+        before you list space or ask a traveller.
+      </>
+    ),
+  },
   {
     q: "What is unused luggage allowance?",
     a: "Many airline tickets include checked baggage, limited by weight, by number of bags, or both. When a traveller packs less than that, the rest goes unused. Here they can list that spare space, in kilograms, for one route and one departure date.",

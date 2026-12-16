@@ -42,6 +42,8 @@ export const footerNav: readonly { title: string; items: readonly NavItem[] }[] 
     items: [
       { label: "Explore Listings", href: "/explore" },
       { label: "How It Works", href: "/how-it-works" },
+      { label: "Canada to Pakistan", href: "/routes/canada-to-pakistan" },
+      { label: "UK to Pakistan", href: "/routes/uk-to-pakistan" },
       { label: "About", href: "/about" },
       { label: "Contact & Support", href: "/contact" },
     ],
@@ -50,6 +52,8 @@ export const footerNav: readonly { title: string; items: readonly NavItem[] }[] 
     title: "Travel Help",
     items: [
       { label: "Help Centre", href: "/help" },
+      { label: "Guides", href: "/guides" },
+      { label: "Airline rules", href: "/guides/carrying-items-for-others-airline-rules" },
       { label: "Emergency numbers", href: "/help#emergency-numbers" },
       { label: "Safety guidelines", href: "/safety" },
       { label: "Report a listing", href: "/contact?topic=report" },

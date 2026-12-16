@@ -148,8 +148,8 @@ See [`.env.example`](.env.example). They are validated at startup in [`src/env.t
 - **Edge cases are flagged, never silently charged:** paying twice, or paying after the listing
   was removed or the trip date passed, records a note on the payment for a refund. These appear
   under **Admin → Revenue → Payments needing attention**.
-- **Launch trial:** free publishing from 13 to 18 December 2026 (five whole days; it expires on
-  18 December at 00:00 UTC). Change the dates, time zone or switch it off under **Admin →
+- **Launch trial:** free publishing from 13 to 24 December 2026 (it expires on 25 December at
+  00:00 UTC, unless an admin has changed it). Change the dates, time zone or switch it off under **Admin →
   Settings → Launch trial**. While it runs, the pay page shows **Publish free**; listings still
   go through the same checks and risk review, and no payment record is made. When it ends, fees
   apply by themselves. Without PayPal keys in production, listings can then be saved but not

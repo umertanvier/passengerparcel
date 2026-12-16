@@ -1,4 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
+import { guidePaths } from "../src/content/guides";
 import { legalDocs } from "../src/content/legal";
 import { expect, signIn, test, type AccountKey } from "./helpers";
 
@@ -17,6 +18,8 @@ const PUBLIC = [
   "/about",
   "/contact",
   "/safety",
+  "/guides",
+  ...guidePaths.map((g) => g.path),
   "/help",
   "/help/countries/gb",
   "/legal",

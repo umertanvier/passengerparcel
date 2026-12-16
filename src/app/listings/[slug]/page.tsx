@@ -408,7 +408,7 @@ async function Listing({
               {[
                 `${brand.name} only lists trips. We don’t handle items, payments or deliveries, and we haven’t checked this traveller’s identity.`,
                 "Travellers should inspect everything they carry, and can say no to anything.",
-                "Follow airline, customs and local rules. Some items are banned or need declaring.",
+                "Check the airline’s rules first: some don’t allow passengers to carry items for other people. Customs and local rules apply too.",
               ].map((text) => (
                 <li key={text} className="flex gap-3">
                   <CheckIcon className="mt-1 size-4 shrink-0 text-amber-600" aria-hidden="true" />

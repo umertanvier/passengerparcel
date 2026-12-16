@@ -23,6 +23,7 @@
     "seed:demo": "tsx scripts/seed-demo.ts",
     "db:reset": "tsx scripts/db-reset.ts",
     "fees": "tsx scripts/fees.ts",
+    "seo:indexnow": "tsx scripts/indexnow.ts",
     "jobs:expire": "tsx scripts/jobs-expire.ts",
     "jobs:alerts": "tsx scripts/jobs-alerts.ts",
     "e2e:server": "tsx scripts/e2e-prepare.ts && next build && next start -p 3100",
