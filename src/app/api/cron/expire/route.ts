@@ -2,7 +2,6 @@ import { connection } from "next/server";
 import { getDb } from "@/db";
 import { env } from "@/env";
 import { submitToIndexNow } from "@/lib/indexnow";
-import { routeList } from "@/content/guides";
 import { isAuthorisedCronRequest } from "@/server/cron";
 import { pruneAnalytics } from "@/server/admin/analytics";
 import { getPublicListingSlugs } from "@/server/listings/search";
@@ -32,7 +31,6 @@ async function announceChanges(db: ReturnType<typeof getDb>) {
   return submitToIndexNow(env.NEXT_PUBLIC_SITE_URL, [
     "/",
     "/explore",
-    ...routeList.map((r) => r.path),
     ...changed.map((l) => `/listings/${l.slug}`),
   ]);
 }

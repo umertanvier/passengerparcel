@@ -26,7 +26,6 @@ import {
   SparklesIcon,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { guides } from "@/content/guides";
 import { FormAlert, FormField } from "@/components/forms/form-field";
 import { CityCombobox, type CityOption } from "@/components/listings/city-combobox";
 import { CONTACT_ICONS } from "@/components/listings/contact-method-icons";
@@ -707,17 +706,6 @@ export function ListingForm({
                 onChange={(e) => set("airlineName", e.target.value)}
                 error={errors.airlineName}
               />
-              <p className="-mt-2 text-sm leading-6 text-muted-foreground">
-                Some airlines, including Emirates, don’t allow you to carry items for other people.{" "}
-                <Link
-                  href={guides.airlineRules.path}
-                  target="_blank"
-                  className="font-medium text-navy underline underline-offset-4"
-                >
-                  Check yours
-                </Link>{" "}
-                before you publish.
-              </p>
               <TextAreaField
                 label="Description (optional)"
                 value={values.description ?? ""}

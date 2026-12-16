@@ -37,7 +37,9 @@ import { listingValueMinor } from "@/lib/fees";
 import { getExchangeRate } from "@/server/payments/pricing-settings";
 import { convertMinor, otherCurrency, type RatedCurrency } from "@/lib/currency";
 import { formatMoney } from "@/lib/listing-rules";
+import { JsonLd } from "@/components/seo/json-ld";
 import { pageMetadata } from "@/lib/seo";
+import { breadcrumbs } from "@/lib/structured-data";
 import { getCurrentUser } from "@/server/auth";
 import { logSearchClick } from "@/server/listings/analytics";
 import { getListingBySlug, type ListingDetail } from "@/server/listings/search";
@@ -162,6 +164,12 @@ async function Listing({
 
   return (
     <div className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 lg:px-8 lg:py-12">
+      <JsonLd
+        data={breadcrumbs([
+          { name: "Explore listings", path: "/explore" },
+          { name: routeTitle(listing), path: `/listings/${listing.slug}` },
+        ])}
+      />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <BackToResults />
         <ShareButton
@@ -408,7 +416,7 @@ async function Listing({
               {[
                 `${brand.name} only lists trips. We don’t handle items, payments or deliveries, and we haven’t checked this traveller’s identity.`,
                 "Travellers should inspect everything they carry, and can say no to anything.",
-                "Check the airline’s rules first: some don’t allow passengers to carry items for other people. Customs and local rules apply too.",
+                "Follow airline, customs and local rules. Some items are banned or need declaring.",
               ].map((text) => (
                 <li key={text} className="flex gap-3">
                   <CheckIcon className="mt-1 size-4 shrink-0 text-amber-600" aria-hidden="true" />

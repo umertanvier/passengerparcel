@@ -1,5 +1,4 @@
 import type { MetadataRoute } from "next";
-import { guidePaths } from "@/content/guides";
 import { legalDocs } from "@/content/legal";
 
 /** Public, indexable pages. Travel Help articles and country pages are added from the database. */
@@ -12,11 +11,8 @@ export const STATIC_PATHS = [
   "/contact",
   "/safety",
   "/legal",
-  ...guidePaths.map((g) => g.path),
   ...legalDocs.map((d) => `/legal/${d.slug}`),
 ];
-
-const CHECKED = new Map(guidePaths.map((g) => [g.path, g.checked]));
 
 export function buildSitemap(
   siteUrl: string,
@@ -27,17 +23,12 @@ export function buildSitemap(
   },
 ): MetadataRoute.Sitemap {
   return [
-    ...STATIC_PATHS.map((path) => {
-      const checked = CHECKED.get(path);
-      const daily = path === "/" || path === "/explore" || path.startsWith("/routes/");
-      return {
-        url: new URL(path, siteUrl).toString(),
-        // Only where we know it: a made-up date teaches search engines to ignore them all.
-        ...(checked && { lastModified: new Date(`${checked}T00:00:00Z`) }),
-        changeFrequency: daily ? ("daily" as const) : ("monthly" as const),
-        priority: path === "/" ? 1 : checked ? 0.8 : 0.6,
-      };
-    }),
+    ...STATIC_PATHS.map((path) => ({
+      url: new URL(path, siteUrl).toString(),
+      changeFrequency:
+        path === "/" || path === "/explore" ? ("daily" as const) : ("monthly" as const),
+      priority: path === "/" ? 1 : 0.6,
+    })),
     ...listings.map((l) => ({
       url: new URL(`/listings/${l.slug}`, siteUrl).toString(),
       lastModified: l.updatedAt,

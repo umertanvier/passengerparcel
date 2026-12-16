@@ -9,11 +9,13 @@ import { OfflineReady } from "@/components/help/offline-ready";
 import { RelatedGuides } from "@/components/help/related-guides";
 import { ReportOutdated } from "@/components/help/report-outdated";
 import { ReviewStamp } from "@/components/help/review-stamp";
+import { JsonLd } from "@/components/seo/json-ld";
 import { brand } from "@/config/brand.config";
 import { COUNTRY_RELATED } from "@/content/help-seo";
 import { getDb } from "@/db";
 import { describeServices, isUnified, SERVICE_LABELS, telHref } from "@/lib/help";
 import { countryHelpText, countryInText, pageMetadata } from "@/lib/seo";
+import { breadcrumbs } from "@/lib/structured-data";
 import { getCurrentUser } from "@/server/auth";
 import { getCountryHelp } from "@/server/help/service";
 
@@ -55,6 +57,12 @@ async function CountryHelp({ params }: { params: PageProps<"/help/countries/[cod
 
   return (
     <>
+      <JsonLd
+        data={breadcrumbs([
+          { name: "Travel Help", path: "/help" },
+          { name: country.name, path: `/help/countries/${country.code.toLowerCase()}` },
+        ])}
+      />
       <div className="relative overflow-hidden bg-navy text-white">
         <div
           aria-hidden="true"

@@ -44,9 +44,9 @@ export async function generateMetadata(props: PageProps<"/explore">): Promise<Me
     f.page > 1;
   if (!filtered) {
     return pageMetadata({
-      title: "Travellers with spare luggage space, by route and date",
+      title: "Search available luggage space by route and date",
       description:
-        "See who’s flying your route and how much luggage space they have spare. Filter by city, travel date, kilograms and price per kg, then message the traveller.",
+        "Search extra luggage space listed by travellers worldwide. Filter by departure and arrival city, date, kilograms and price per kg, then contact the traveller.",
       path: "/explore",
     });
   }

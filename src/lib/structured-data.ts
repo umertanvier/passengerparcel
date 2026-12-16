@@ -17,13 +17,14 @@ export function siteGraph() {
         ...ORGANISATION,
         name: brand.name,
         url: absolute("/"),
-        logo: absolute("/share.png"),
+        logo: absolute("/apple-icon.png"),
         description: brand.description,
       },
       {
         "@type": "WebSite",
         "@id": absolute("/#website"),
         name: brand.name,
+        alternateName: "Passenger Parcel",
         url: absolute("/"),
         inLanguage: "en",
         publisher: ORGANISATION,
@@ -44,27 +45,5 @@ export function breadcrumbs(crumbs: readonly Crumb[]) {
       name: c.name,
       item: absolute(c.path),
     })),
-  };
-}
-
-export function article(a: {
-  title: string;
-  description: string;
-  path: string;
-  published: string;
-  updated: string;
-}) {
-  return {
-    "@context": "https://schema.org",
-    "@type": "Article",
-    headline: a.title,
-    description: a.description,
-    mainEntityOfPage: absolute(a.path),
-    image: absolute("/share.png"),
-    datePublished: a.published,
-    dateModified: a.updated,
-    inLanguage: "en",
-    author: { "@type": "Organization", name: brand.name, url: absolute("/about") },
-    publisher: { "@type": "Organization", ...ORGANISATION, name: brand.name },
   };
 }

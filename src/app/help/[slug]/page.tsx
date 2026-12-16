@@ -10,7 +10,6 @@ import { RelatedGuides } from "@/components/help/related-guides";
 import { ReportOutdated } from "@/components/help/report-outdated";
 import { reviewDate } from "@/components/help/review-stamp";
 import { articleSeo, relatedArticles } from "@/content/help-seo";
-import { guides } from "@/content/guides";
 import { getDb } from "@/db";
 import { JsonLd } from "@/components/seo/json-ld";
 import { pageMetadata } from "@/lib/seo";
@@ -91,13 +90,9 @@ function UsingListings() {
       <Link href="/how-it-works" className={link}>
         how listings work
       </Link>{" "}
-      , our{" "}
+      and our{" "}
       <Link href="/safety" className={link}>
         safety guidelines
-      </Link>{" "}
-      and{" "}
-      <Link href={guides.airlineRules.path} className={link}>
-        what airlines say about it
       </Link>{" "}
       first, then{" "}
       <Link href="/explore" className={link}>

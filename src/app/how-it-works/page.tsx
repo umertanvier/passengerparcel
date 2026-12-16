@@ -4,7 +4,6 @@ import Image from "next/image";
 import Link from "next/link";
 import { brand } from "@/config/brand.config";
 import { photos } from "@/config/media";
-import { guides } from "@/content/guides";
 import { searcherSteps, travellerSteps } from "@/content/how-it-works";
 import { ArrowRightIcon } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
@@ -14,8 +13,8 @@ import { pageMetadata } from "@/lib/seo";
 import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = pageMetadata({
-  title: "How to send an item with a traveller, or list luggage space",
-  description: `How to find a traveller with space on your route, or list your unused luggage allowance in a few steps. What ${brand.name} does, what it costs and what to check.`,
+  title: "Luggage sharing: how to list or find unused luggage space",
+  description: `How luggage sharing works on ${brand.name}: list your unused baggage allowance, or find a traveller with space on any route. What it costs and what to check.`,
   path: "/how-it-works",
 });
 
@@ -23,31 +22,8 @@ const textLink = "font-medium text-navy underline decoration-sky underline-offse
 
 const faqs: { q: string; a: ReactNode }[] = [
   {
-    q: "How do I send something with a traveller?",
-    a: (
-      <>
-        <Link href="/explore" className={textLink}>
-          Search your route
-        </Link>
-        , pick a trip with a suitable date and enough space, and message the traveller with exactly
-        what the item is. If you both agree, hand it over in person, unsealed, so they can open and
-        check it. The traveller’s airline has to allow it, and the item has to meet customs rules at
-        both ends.
-      </>
-    ),
-  },
-  {
-    q: "Do airlines allow passengers to carry items for other people?",
-    a: (
-      <>
-        Not always. Emirates, Air Arabia and KLM are among those that tell passengers not to accept
-        items from anyone else. See{" "}
-        <Link href={guides.airlineRules.path} className={textLink}>
-          what each airline says
-        </Link>{" "}
-        before you list space or ask a traveller.
-      </>
-    ),
+    q: "What is luggage sharing?",
+    a: "It’s when a traveller with spare room in their checked baggage lets someone else use it. The traveller lists the route, date and kilograms they have free, and someone who needs space on that route gets in touch. The two of them agree the details directly.",
   },
   {
     q: "What is unused luggage allowance?",
@@ -68,7 +44,7 @@ const faqs: { q: string; a: ReactNode }[] = [
     ),
   },
   {
-    q: "Can I sell my unused baggage allowance?",
+    q: "Can I sell my unused luggage space?",
     a: (
       <>
         You can list space that your airline allows you to use in this way, and set your own asking
@@ -81,6 +57,27 @@ const faqs: { q: string; a: ReactNode }[] = [
         explain what a listing needs.
       </>
     ),
+  },
+  {
+    q: "How do I send something with a traveller?",
+    a: (
+      <>
+        <Link href="/explore" className={textLink}>
+          Search your route
+        </Link>
+        , choose a trip with a suitable date and enough space, and tell the traveller exactly what
+        the item is. If you both agree, let them open and check it before they take it. Their
+        airline must allow it, and it has to meet customs rules at both ends. Read our{" "}
+        <Link href="/safety" className={textLink}>
+          safety guidelines
+        </Link>{" "}
+        first.
+      </>
+    ),
+  },
+  {
+    q: "Which countries and routes can I use?",
+    a: "Most of them. Listings are open in most countries, and you can search by city or by country. It isn’t limited to particular routes.",
   },
   {
     q: "Can I look for luggage space on one particular route?",
