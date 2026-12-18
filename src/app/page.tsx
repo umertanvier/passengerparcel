@@ -32,6 +32,8 @@ import { MemberLink } from "@/components/auth/member-link";
 import { Section, SectionHeading } from "@/components/marketing/section";
 import { pageMetadata } from "@/lib/seo";
 import { cn } from "@/lib/utils";
+import { RouteTicket } from "@/components/routes/route-ticket";
+import { listRoutes } from "@/server/routes/service";
 
 export const metadata: Metadata = pageMetadata({
   title: `Find or list unused luggage space by route · ${brand.name}`,
@@ -42,16 +44,15 @@ export const metadata: Metadata = pageMetadata({
 });
 
 /*
- * Homepage, following the section order in spec §11.2.
- * "Popular destinations or routes" (§11.2.3) is intentionally not rendered:
- * the spec allows it only when real listing data supports it. It returns in
- * M4 once listings exist.
+ * Homepage, following the section order in spec §11.2. "Popular routes"
+ * (§11.2.3) only shows routes with written guidance or real live listings.
  */
 export default function HomePage() {
   return (
     <>
       <Hero />
       <RecentListings />
+      <PopularRoutes />
       <HowItWorks />
       <Boundaries />
       <AlertsPromo />
@@ -137,6 +138,53 @@ function RecentListings() {
         <RecentListingCards />
       </Suspense>
     </Section>
+  );
+}
+
+function PopularRoutes() {
+  return (
+    <Section tone="muted" className="[--ticket-notch:var(--muted)]">
+      <div className="flex flex-col justify-between gap-6 sm:flex-row sm:items-end">
+        <SectionHeading
+          eyebrow="Popular routes"
+          title="Where travellers are flying"
+          description="Trips, alerts and the rules to check, gathered for each route."
+        />
+        <Link
+          href="/routes"
+          className={cn(buttonVariants({ variant: "outline", size: "lg" }), "h-11 px-5")}
+        >
+          All routes <ArrowRightIcon data-icon="inline-end" />
+        </Link>
+      </div>
+      <Suspense
+        fallback={
+          <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3" aria-hidden="true">
+            {[0, 1, 2].map((i) => (
+              <div key={i} className="h-52 animate-pulse rounded-3xl bg-white" />
+            ))}
+          </div>
+        }
+      >
+        <PopularRouteTickets />
+      </Suspense>
+    </Section>
+  );
+}
+
+async function PopularRouteTickets() {
+  await connection();
+  const routes = await listRoutes(getDb(), { includeDemo: env.APP_ENV !== "production" });
+  // Routes with trips first, then the guides.
+  const shown = [...routes].sort((a, b) => Number(b.live > 0) - Number(a.live > 0)).slice(0, 6);
+  return (
+    <ul className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+      {shown.map((r) => (
+        <li key={r.path} className="route-reveal">
+          <RouteTicket route={r} />
+        </li>
+      ))}
+    </ul>
   );
 }
 

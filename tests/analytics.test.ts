@@ -24,6 +24,11 @@ describe("pages Google Analytics may be told about", () => {
     }
     expect(publicPage("/help/countries/gb")?.path).toBe("/help/countries/gb");
     expect(publicPage("/about/")?.path).toBe("/about");
+    // Anything can be typed after /routes/, so every route is reported under one name.
+    expect(publicPage("/routes/canada-to-pakistan")).toEqual({
+      path: "/routes/route",
+      title: "Route",
+    });
   });
 
   it("never reports private pages", () => {

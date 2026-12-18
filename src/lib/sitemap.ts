@@ -5,6 +5,7 @@ import { legalDocs } from "@/content/legal";
 export const STATIC_PATHS = [
   "/",
   "/explore",
+  "/routes",
   "/how-it-works",
   "/help",
   "/about",
@@ -21,6 +22,8 @@ export function buildSitemap(
     articles: [],
     countries: [],
   },
+  /** Route pages search engines may index, e.g. "/routes/canada-to-pakistan". */
+  routes: string[] = [],
 ): MetadataRoute.Sitemap {
   return [
     ...STATIC_PATHS.map((path) => ({
@@ -28,6 +31,11 @@ export function buildSitemap(
       changeFrequency:
         path === "/" || path === "/explore" ? ("daily" as const) : ("monthly" as const),
       priority: path === "/" ? 1 : 0.6,
+    })),
+    ...routes.map((path) => ({
+      url: new URL(path, siteUrl).toString(),
+      changeFrequency: "daily" as const,
+      priority: 0.8,
     })),
     ...listings.map((l) => ({
       url: new URL(`/listings/${l.slug}`, siteUrl).toString(),

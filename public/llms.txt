@@ -15,6 +15,7 @@ How it works:
 
 - [Home](https://www.passengerparcel.com/): What PassengerParcel is, recent listings and how to start
 - [Explore listings](https://www.passengerparcel.com/explore): Search live luggage space listings by route, date, kilograms and price per kg
+- [Routes](https://www.passengerparcel.com/routes): One page per pair of countries, such as Canada to Pakistan, with live listings, trip alerts and links to official customs rules
 - [How it works](https://www.passengerparcel.com/how-it-works): Step-by-step guide for travellers and people looking for space, with common questions
 - [About](https://www.passengerparcel.com/about): Why the marketplace exists and what it does and does not do
 - [Safety guidelines](https://www.passengerparcel.com/safety): What to check before carrying or sending anything, and how to report a listing

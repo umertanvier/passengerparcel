@@ -16,6 +16,9 @@ import { describeServices, isUnified, SERVICE_LABELS, telHref } from "@/lib/help
 import { countryHelpText, countryInText, pageMetadata } from "@/lib/seo";
 import { getCurrentUser } from "@/server/auth";
 import { getCountryHelp } from "@/server/help/service";
+import { RouteTicket } from "@/components/routes/route-ticket";
+import { env } from "@/env";
+import { listRoutes } from "@/server/routes/service";
 
 const load = cache((code: string) => getCountryHelp(getDb(), code));
 
@@ -47,7 +50,11 @@ export default function CountryHelpPage(props: PageProps<"/help/countries/[code]
 async function CountryHelp({ params }: { params: PageProps<"/help/countries/[code]">["params"] }) {
   const { code } = await params;
   await io();
-  const [data, viewer] = await Promise.all([load(code), getCurrentUser()]);
+  const [data, viewer, allRoutes] = await Promise.all([
+    load(code),
+    getCurrentUser(),
+    listRoutes(getDb(), { includeDemo: env.APP_ENV !== "production" }),
+  ]);
   if (!data) notFound();
   const now = new Date();
   const { country, numbers, links, worldwide } = data;
@@ -186,6 +193,21 @@ async function CountryHelp({ params }: { params: PageProps<"/help/countries/[cod
           </section>
         )}
 
+        {routes(allRoutes, data.country.code).length > 0 && (
+          <section aria-labelledby="routes-title" className="space-y-4">
+            <h2 id="routes-title" className="text-2xl font-semibold text-navy">
+              Travelling to or from {place}
+            </h2>
+            <ul className="grid gap-4 sm:grid-cols-2">
+              {routes(allRoutes, data.country.code).map((r) => (
+                <li key={r.path}>
+                  <RouteTicket route={r} />
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
         <RelatedGuides slugs={COUNTRY_RELATED} />
 
         <section className="space-y-4 rounded-3xl bg-muted p-6 sm:p-8">
@@ -211,4 +233,12 @@ async function CountryHelp({ params }: { params: PageProps<"/help/countries/[cod
       </div>
     </>
   );
+}
+
+/** Route pages that arrive in or leave from this country, arrivals first. */
+function routes(all: Awaited<ReturnType<typeof listRoutes>>, code: string) {
+  return [
+    ...all.filter((r) => r.to.code === code),
+    ...all.filter((r) => r.from.code === code),
+  ].slice(0, 4);
 }

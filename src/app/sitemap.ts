@@ -4,6 +4,7 @@ import { getDb } from "@/db";
 import { buildSitemap } from "@/lib/sitemap";
 import { listPublishedHelpPaths } from "@/server/help/service";
 import { getPublicListingSlugs } from "@/server/listings/search";
+import { listRoutes } from "@/server/routes/service";
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
 
@@ -11,9 +12,15 @@ const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   await connection();
   const db = getDb();
-  const [listings, help] = await Promise.all([
+  const [listings, help, routes] = await Promise.all([
     getPublicListingSlugs(db),
     listPublishedHelpPaths(db),
+    listRoutes(db, { includeDemo: false }),
   ]);
-  return buildSitemap(siteUrl, listings, help);
+  return buildSitemap(
+    siteUrl,
+    listings,
+    help,
+    routes.filter((r) => r.visibility === "index").map((r) => r.path),
+  );
 }

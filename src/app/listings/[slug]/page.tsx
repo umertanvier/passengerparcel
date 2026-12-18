@@ -38,6 +38,8 @@ import { getExchangeRate } from "@/server/payments/pricing-settings";
 import { convertMinor, otherCurrency, type RatedCurrency } from "@/lib/currency";
 import { formatMoney } from "@/lib/listing-rules";
 import { pageMetadata } from "@/lib/seo";
+import { launchRoute } from "@/content/routes";
+import { routePath } from "@/lib/routes";
 import { getCurrentUser } from "@/server/auth";
 import { logSearchClick } from "@/server/listings/analytics";
 import { getListingBySlug, type ListingDetail } from "@/server/listings/search";
@@ -222,6 +224,21 @@ async function Listing({
                 {listing.departureTime && <> · {listing.departureTime}</>}
               </HeroChip>
               <HeroChip icon={ScaleIcon}>{formatKg(listing.capacityKg)} available</HeroChip>
+              {(listing.visibility === "live" ||
+                launchRoute(listing.originCountryCode, listing.destinationCountryCode)) && (
+                <li>
+                  <Link
+                    href={routePath(
+                      { code: listing.originCountryCode, name: listing.originCountry },
+                      { code: listing.destinationCountryCode, name: listing.destinationCountry },
+                    )}
+                    className="inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 font-medium text-sky ring-1 ring-sky/40 transition-colors hover:bg-sky/15 hover:text-white"
+                  >
+                    More trips {listing.originCountry} to {listing.destinationCountry}
+                    <ChevronRightIcon className="size-4" aria-hidden="true" />
+                  </Link>
+                </li>
+              )}
             </ul>
           </div>
         </header>

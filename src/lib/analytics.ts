@@ -11,6 +11,7 @@ export type PageView = { location: string; title: string; referrer: string };
 const PAGES = new Map<string, string>([
   ["/", "Home"],
   ["/explore", "Explore listings"],
+  ["/routes", "Routes"],
   ["/how-it-works", "How it works"],
   ["/help", "Travel Help Centre"],
   ["/about", "About"],
@@ -39,6 +40,7 @@ export function publicPage(pathname: string): PublicPage | null {
   const title = PAGES.get(path);
   if (title) return { path, title };
   if (/^\/listings\/[^/]+$/.test(path)) return { path: "/listings", title: "Listing" };
+  if (/^\/routes\/[^/]+$/.test(path)) return { path: "/routes/route", title: "Route" };
   if (/^\/help\/countries\/[a-z]{2}$/.test(path)) return { path, title: "Travel Help: country" };
   if (/^\/help\/[^/]+$/.test(path)) return { path: "/help/article", title: "Travel Help: article" };
   return null;

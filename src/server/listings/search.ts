@@ -531,3 +531,43 @@ export async function getListingCurrencies(
     .where(and(...publicConditions(now, includeDemo)))
     .orderBy(asc(currency.code));
 }
+
+/** Live listings between two countries, soonest departure first. Same rules as Explore. */
+export async function getRouteListings(
+  db: Database,
+  route: { from: string; to: string },
+  {
+    now = new Date(),
+    includeDemo,
+    limit = 24,
+  }: { now?: Date; includeDemo: boolean; limit?: number },
+) {
+  const rows = await baseQuery(db)
+    .where(
+      and(
+        ...publicConditions(now, includeDemo),
+        eq(listing.originCountry, route.from),
+        eq(listing.destinationCountry, route.to),
+      ),
+    )
+    .orderBy(asc(listing.departureDate), asc(listing.id))
+    .limit(limit);
+  return withContactMethods(db, rows);
+}
+
+/** How many live listings each country pair has. Same rules as Explore. */
+export async function getLiveRouteCounts(
+  db: Database,
+  { now = new Date(), includeDemo }: { now?: Date; includeDemo: boolean },
+) {
+  const rows = await db
+    .select({
+      from: listing.originCountry,
+      to: listing.destinationCountry,
+      live: count(),
+    })
+    .from(listing)
+    .where(and(...publicConditions(now, includeDemo)))
+    .groupBy(listing.originCountry, listing.destinationCountry);
+  return rows.map((r) => ({ ...r, live: Number(r.live) }));
+}

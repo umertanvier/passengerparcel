@@ -267,6 +267,7 @@ function EmptyState({ filters: f }: { filters: SearchFilters }) {
   if (f.from || f.to || hasRefinements(f)) {
     suggestions.push({ href: "/explore", label: "See all listings" });
   }
+  if (f.from || f.to) suggestions.push({ href: "/routes", label: "Browse popular routes" });
 
   const searched = suggestions.length > 0;
   return (

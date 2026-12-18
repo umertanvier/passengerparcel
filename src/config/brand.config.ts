@@ -42,6 +42,7 @@ export const footerNav: readonly { title: string; items: readonly NavItem[] }[] 
     items: [
       { label: "Explore Listings", href: "/explore" },
       { label: "How It Works", href: "/how-it-works" },
+      { label: "Popular routes", href: "/routes" },
       { label: "About", href: "/about" },
       { label: "Contact & Support", href: "/contact" },
     ],
