@@ -457,7 +457,7 @@ describe("payment results", () => {
 });
 
 describe("free launch period", () => {
-  const until = new Date("2027-01-20T23:59:59.999Z");
+  const until = { endsAt: new Date("2027-01-20T23:59:59.999Z") };
 
   it("publishes without a payment record", async () => {
     const id = await newListing();
@@ -500,6 +500,14 @@ describe("free launch period", () => {
     });
     expect((await publishFreeListing(conn.db, "alice", id, null, NOW)).ok).toBe(false);
     expect((await getListing(id)).status).toBe("pending_payment");
+  });
+
+  it("keeps publishing free, years later, while the offer has no end date", async () => {
+    const id = await newListing();
+    const later = new Date("2027-01-15T00:00:00Z");
+    const res = await publishFreeListing(conn.db, "alice", id, { endsAt: null }, later);
+    expect(res.ok).toBe(true);
+    expect((await getListing(id)).status).toBe("published");
   });
 
   it("refuses someone else's listing, live listings and disabled routes", async () => {

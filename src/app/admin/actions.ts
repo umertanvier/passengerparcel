@@ -295,7 +295,7 @@ export async function updateTrialAction(fd: FormData): Promise<StaffActionResult
   const res = await updateLaunchTrial(getDb(), staff, {
     enabled: fd.get("enabled") === "on",
     startDate: text(fd, "startDate"),
-    endDate: text(fd, "endDate"),
+    endDate: text(fd, "endDate") || null,
     timeZone: text(fd, "timeZone"),
     note: text(fd, "reason"),
   });

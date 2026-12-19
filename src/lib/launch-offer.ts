@@ -1,25 +1,27 @@
 /**
- * The launch trial: for a few days, listings are published without a fee.
- * Pure functions only. The dates live in platform settings (Admin → Settings),
+ * The launch offer: while it runs, listings are published without a fee.
+ * Pure functions only. The settings live in platform settings (Admin → Settings),
  * and fall back to LAUNCH_TRIAL until an admin changes them.
  *
- * A trial runs from the start of `startDate` to the start of `endDate`, both
- * in `timeZone`. So `endDate` is the first day fees apply: 13 to 25 December
- * is twelve whole days, 13 to 24 December.
+ * It runs from the start of `startDate`, in `timeZone`. With no `endDate` it
+ * runs until an admin changes it, and the site never shows an end date. With
+ * an `endDate`, it ends at the start of that day: 13 to 25 December is twelve
+ * whole days, 13 to 24 December.
  */
 export type LaunchTrial = {
   enabled: boolean;
   /** YYYY-MM-DD: the first free day. */
   startDate: string;
-  /** YYYY-MM-DD: the day the trial expires, at 00:00. */
-  endDate: string;
+  /** YYYY-MM-DD: the day the trial expires, at 00:00. Null: no end date. */
+  endDate: string | null;
   timeZone: string;
 };
 
 export const LAUNCH_TRIAL: LaunchTrial = {
   enabled: true,
   startDate: "2026-12-13",
-  endDate: "2026-12-25",
+  // Free until the owner decides to introduce fees (decided 19 December 2026).
+  endDate: null,
   timeZone: "UTC",
 };
 
@@ -79,7 +81,8 @@ export function startOfDay(date: string, timeZone: string): Date {
 export function trialWindow(trial: LaunchTrial) {
   return {
     startsAt: startOfDay(trial.startDate, trial.timeZone),
-    endsAt: startOfDay(trial.endDate, trial.timeZone),
+    /** Null: the offer has no end date. */
+    endsAt: trial.endDate ? startOfDay(trial.endDate, trial.timeZone) : null,
   };
 }
 
@@ -89,10 +92,12 @@ export function trialPhase(trial: LaunchTrial, now: Date): TrialPhase {
   if (!trial.enabled) return "off";
   const { startsAt, endsAt } = trialWindow(trial);
   if (now < startsAt) return "upcoming";
-  return now < endsAt ? "active" : "ended";
+  return !endsAt || now < endsAt ? "active" : "ended";
 }
 
+/** Whole free days, or null when the offer has no end date. */
 export function trialDays(trial: Pick<LaunchTrial, "startDate" | "endDate">) {
+  if (!trial.endDate) return null;
   return Math.round((Date.parse(trial.endDate) - Date.parse(trial.startDate)) / DAY);
 }
 
@@ -100,10 +105,12 @@ export function trialDays(trial: Pick<LaunchTrial, "startDate" | "endDate">) {
 export function validateTrial(t: LaunchTrial): Record<string, string> {
   const problems: Record<string, string> = {};
   if (!isRealDate(t.startDate)) problems.startDate = "Enter a date.";
-  if (!isRealDate(t.endDate)) problems.endDate = "Enter a date.";
+  if (t.endDate !== null && !isRealDate(t.endDate))
+    problems.endDate = "Enter a date, or leave it empty.";
   if (!TRIAL_TIME_ZONES.some((z) => z.id === t.timeZone)) problems.timeZone = "Choose a time zone.";
   if (!Object.keys(problems).length) {
     const days = trialDays(t);
+    if (days === null) return problems;
     if (days < 1) problems.endDate = "The trial must end after it starts.";
     else if (days > 366) problems.endDate = "Keep the trial to a year or less.";
   }
@@ -124,13 +131,20 @@ export function zoneLabel(timeZone: string) {
   return TRIAL_TIME_ZONES.find((z) => z.id === timeZone)?.label ?? timeZone;
 }
 
-/** "18 December 2026 at 00:00 UTC" */
+/** "18 December 2026 at 00:00 UTC", or null with no end date. For staff pages only. */
 export function trialEndLabel(trial: LaunchTrial) {
+  if (!trial.endDate) return null;
   return `${formatTrialDate(trial.endDate)} at 00:00 ${zoneLabel(trial.timeZone)}`;
 }
 
-/** "17 December 2026" */
+/** "17 December 2026", or null with no end date. For staff pages only. */
 export function trialLastDayLabel(trial: LaunchTrial) {
+  if (!trial.endDate) return null;
   const before = new Date(Date.parse(`${trial.endDate}T00:00:00Z`) - DAY);
   return formatTrialDate(before.toISOString().slice(0, 10));
 }
+
+/** What the public site says while the offer runs. Never a date. */
+export const LAUNCH_OFFER_HEADLINE = "Free during our launch period";
+export const LAUNCH_OFFER_TEXT =
+  "Free during our launch period. We’re making it easier for travellers and senders to discover PassengerParcel and get started.";

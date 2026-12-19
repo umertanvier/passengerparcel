@@ -38,19 +38,19 @@ export default function FeesPage() {
         },
         {
           id: "trial",
-          title: "Free launch trial",
-          lead: "During the trial you can publish without a fee, and we do not ask for payment details.",
+          title: "Free launch period",
+          lead: "During the launch period you can publish without a fee, and we do not ask for payment details.",
           body: (
             <>
               <Suspense fallback={<div className="min-h-60" aria-busy="true" />}>
                 <TrialStatus />
               </Suspense>
               <TermsList>
-                <li>A listing published during the trial stays live until its departure date.</li>
+                <li>A listing published free stays live until its departure date.</li>
                 <li>We never charge for it later, and nothing renews or turns into a paid plan.</li>
                 <li>
-                  What counts is when you publish. A listing that was only saved during the trial
-                  needs the fee if you publish it afterwards.
+                  What counts is when you publish. If the listing fee is introduced, a listing that
+                  was only saved before then needs the fee if you publish it afterwards.
                 </li>
               </TermsList>
             </>

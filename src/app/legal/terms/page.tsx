@@ -276,7 +276,7 @@ export default function TermsPage() {
           />
           <PanelLinks
             links={[
-              { href: "/legal/fees", label: "Current fees and free trial" },
+              { href: "/legal/fees", label: "Current fees and free launch period" },
               { href: "/legal/refunds", label: "Refunds and cancellation" },
             ]}
           />

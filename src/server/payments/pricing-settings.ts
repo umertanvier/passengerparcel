@@ -5,8 +5,6 @@ import { platformSetting } from "@/db/schema";
 import { DEFAULT_EXCHANGE_RATE, parseRate, type ExchangeRate } from "@/lib/currency";
 import {
   LAUNCH_TRIAL,
-  trialEndLabel,
-  trialLastDayLabel,
   trialPhase,
   trialWindow,
   validateTrial,
@@ -25,7 +23,11 @@ const trialSchema = z
   .object({
     enabled: z.boolean(),
     startDate: z.string(),
-    endDate: z.string(),
+    // Older saved settings always have a date; null or missing means no end date.
+    endDate: z
+      .string()
+      .nullish()
+      .transform((v) => v || null),
     timeZone: z.string(),
   })
   .refine((t) => Object.keys(validateTrial(t)).length === 0);
@@ -64,21 +66,15 @@ export async function getExchangeRate(db: Reader): Promise<ExchangeRate> {
   return parsed.success ? parsed.data : DEFAULT_EXCHANGE_RATE;
 }
 
+/** A running offer. Public pages never show its end: only staff pages read the dates. */
 export type ActiveTrial = {
-  endsAt: Date;
-  /** "18 December 2026 at 00:00 UTC" */
-  endLabel: string;
-  /** "17 December 2026" */
-  lastDay: string;
+  /** Null: no end date, free until an admin changes it. */
+  endsAt: Date | null;
 };
 
 /** The trial, if it's running right now. Null once fees apply (or before it starts). */
 export async function getActiveTrial(db: Reader, now = new Date()): Promise<ActiveTrial | null> {
   const trial = await getLaunchTrial(db);
   if (trialPhase(trial, now) !== "active") return null;
-  return {
-    endsAt: trialWindow(trial).endsAt,
-    endLabel: trialEndLabel(trial),
-    lastDay: trialLastDayLabel(trial),
-  };
+  return { endsAt: trialWindow(trial).endsAt };
 }

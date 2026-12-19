@@ -79,7 +79,7 @@ async function MyListings({
       {query.created === "1" && (
         <FormAlert tone="success">
           {free
-            ? "Listing saved. Click “Publish free” to put it live. There’s no fee during our launch trial."
+            ? "Listing saved. Click “Publish free” to put it live. It’s free during our launch period."
             : paymentsOpen
               ? "Listing saved. It goes live once the listing fee is paid."
               : "Listing saved. It can’t be published yet because we don’t take payments at the moment. You haven’t been charged, and we’ll keep it here for you."}

@@ -72,7 +72,8 @@ const faqs: { q: string; a: ReactNode }[] = [
     a: (
       <>
         No. Searching, viewing listings and the Travel Help Centre are free. Travellers pay one fee
-        to publish a listing, shown in full before payment, except during a free trial. See{" "}
+        to publish a listing, shown in full before payment. Publishing is free during our launch
+        period. See{" "}
         <Link href="/legal/fees" className={textLink}>
           how the listing fee works
         </Link>

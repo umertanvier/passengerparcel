@@ -75,7 +75,8 @@ export default function RefundsPage() {
                 If it is live, it disappears from search straight away. The fee is not returned.
               </li>
               <li>
-                Listings published in the free trial cost nothing, so there is nothing to refund.
+                Listings published free during the launch period cost nothing, so there is nothing
+                to refund.
               </li>
               <li>Tell anyone you have made an arrangement with that your plans have changed.</li>
             </TermsList>

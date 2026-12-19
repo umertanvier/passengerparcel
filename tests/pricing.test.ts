@@ -12,6 +12,7 @@ import {
 } from "@/lib/currency";
 import { computeFee } from "@/lib/fees";
 import {
+  LAUNCH_OFFER_TEXT,
   LAUNCH_TRIAL,
   startOfDay,
   trialDays,
@@ -35,19 +36,35 @@ const admin: Staff = { id: "ada", email: "ada@example.com", role: "admin" };
 const moderator: Staff = { id: "mo", email: "mo@example.com", role: "moderator" };
 const at = (iso: string) => new Date(iso);
 
-describe("the launch trial", () => {
-  it("is twelve whole days, 13 to 24 December 2026, and expires on the 25th", () => {
-    expect(trialDays(LAUNCH_TRIAL)).toBe(12);
+describe("the launch offer", () => {
+  const dated = { ...LAUNCH_TRIAL, endDate: "2026-12-25" };
+
+  it("has no end date by default, so it never expires on its own", () => {
+    expect(LAUNCH_TRIAL.endDate).toBeNull();
+    expect(trialDays(LAUNCH_TRIAL)).toBeNull();
     expect(trialWindow(LAUNCH_TRIAL)).toEqual({
+      startsAt: at("2026-12-13T00:00:00Z"),
+      endsAt: null,
+    });
+    expect(trialEndLabel(LAUNCH_TRIAL)).toBeNull();
+    for (const iso of ["2026-12-25T00:00:00Z", "2027-06-01T00:00:00Z", "2030-01-01T00:00:00Z"]) {
+      expect(trialPhase(LAUNCH_TRIAL, at(iso)), iso).toBe("active");
+    }
+    expect(LAUNCH_OFFER_TEXT).not.toMatch(/\d/); // Never a date.
+  });
+
+  it("can still be given an end date by an admin", () => {
+    expect(trialDays(dated)).toBe(12);
+    expect(trialWindow(dated)).toEqual({
       startsAt: at("2026-12-13T00:00:00Z"),
       endsAt: at("2026-12-25T00:00:00Z"),
     });
-    expect(trialEndLabel(LAUNCH_TRIAL)).toBe("25 December 2026 at 00:00 UTC");
-    expect(trialLastDayLabel(LAUNCH_TRIAL)).toBe("24 December 2026");
+    expect(trialEndLabel(dated)).toBe("25 December 2026 at 00:00 UTC");
+    expect(trialLastDayLabel(dated)).toBe("24 December 2026");
   });
 
   it("starts and stops at the exact moment", () => {
-    const phase = (iso: string) => trialPhase(LAUNCH_TRIAL, at(iso));
+    const phase = (iso: string) => trialPhase(dated, at(iso));
     expect(phase("2026-12-12T23:59:59.999Z")).toBe("upcoming");
     expect(phase("2026-12-13T00:00:00Z")).toBe("active");
     expect(phase("2026-12-24T23:59:59.999Z")).toBe("active");
@@ -67,6 +84,7 @@ describe("the launch trial", () => {
 
   it("refuses impossible dates", () => {
     expect(validateTrial(LAUNCH_TRIAL)).toEqual({});
+    expect(validateTrial({ ...LAUNCH_TRIAL, endDate: "2026-12-25" })).toEqual({});
     expect(validateTrial({ ...LAUNCH_TRIAL, endDate: "2026-12-13" })).toHaveProperty("endDate");
     expect(validateTrial({ ...LAUNCH_TRIAL, startDate: "2026-02-30" })).toHaveProperty("startDate");
     expect(validateTrial({ ...LAUNCH_TRIAL, timeZone: "Mars/Base" })).toHaveProperty("timeZone");
@@ -144,12 +162,18 @@ describe("admin settings", () => {
     await conn.db.delete(auditLog);
   });
 
-  it("uses the launch dates until an admin changes them", async () => {
+  it("stays free with no end date until an admin changes it", async () => {
     expect(await getLaunchTrial(conn.db)).toEqual(LAUNCH_TRIAL);
-    expect(await getActiveTrial(conn.db, at("2026-12-13T12:00:00Z"))).toMatchObject({
-      endsAt: at("2026-12-25T00:00:00Z"),
-    });
+    expect(await getActiveTrial(conn.db, at("2026-12-13T12:00:00Z"))).toEqual({ endsAt: null });
+    expect(await getActiveTrial(conn.db, at("2026-12-25T00:00:00Z"))).toEqual({ endsAt: null });
+    expect(await getActiveTrial(conn.db, at("2028-01-01T00:00:00Z"))).toEqual({ endsAt: null });
+
+    // A setting saved before end dates became optional still reads correctly.
+    await conn.db
+      .insert(platformSetting)
+      .values({ key: "launch_trial", value: { ...LAUNCH_TRIAL, endDate: "2026-12-25" } });
     expect(await getActiveTrial(conn.db, at("2026-12-25T00:00:00Z"))).toBeNull();
+    await conn.db.delete(platformSetting);
 
     const next = { ...LAUNCH_TRIAL, endDate: "2026-12-27", note: "Extended by two days" };
     expect(await updateLaunchTrial(conn.db, moderator, next)).toMatchObject({ ok: false });
@@ -161,6 +185,12 @@ describe("admin settings", () => {
     ).toMatchObject({ fieldErrors: { endDate: expect.any(String) } });
     expect(await updateLaunchTrial(conn.db, admin, next)).toEqual({ ok: true });
     expect(await getActiveTrial(conn.db, at("2026-12-25T00:00:00Z"))).not.toBeNull();
+    expect(await getActiveTrial(conn.db, at("2026-12-27T00:00:00Z"))).toBeNull();
+    // Clearing the end date makes it open-ended again.
+    expect(
+      await updateLaunchTrial(conn.db, admin, { ...next, endDate: null, note: "No end date" }),
+    ).toEqual({ ok: true });
+    expect(await getActiveTrial(conn.db, at("2027-06-01T00:00:00Z"))).toEqual({ endsAt: null });
     const [entry] = await conn.db.select().from(auditLog);
     expect(entry).toMatchObject({ action: "trial.update", reason: "Extended by two days" });
   });

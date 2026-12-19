@@ -47,7 +47,7 @@ export const legalGroups = [
       {
         slug: "fees",
         title: "Payment and Fees Policy",
-        summary: "The one fee we charge, how it’s worked out and the free trial.",
+        summary: "The one fee we charge, how it’s worked out and the free launch period.",
       },
       {
         slug: "refunds",
@@ -108,7 +108,7 @@ export const legalDescriptions: Record<LegalSlug, string> = {
     "What a luggage space listing must include: a real route and date, space from 0.5 to 100 kg and a price per kilogram, plus what can change once it’s live.",
   "prohibited-items":
     "What must never be listed or carried in shared luggage space, from drugs and weapons to sealed packages, and the goods that need extra care at customs.",
-  fees: "How the fee for publishing a luggage space listing is worked out, what it covers, how the free launch trial works, and why searching is always free.",
+  fees: "How the fee for publishing a luggage space listing is worked out, what it covers, how the free launch period works, and why searching is always free.",
   refunds:
     "When a PassengerParcel listing fee is refunded in full, when it isn’t, how refunds reach you, and how to cancel a listing or an arrangement.",
   privacy:
@@ -130,8 +130,10 @@ const UPDATED: Partial<Record<LegalSlug, LegalDate>> = {
   cookies: { iso: "2026-12-14", label: "14 December 2026" },
   // British pounds added as a listing and fee currency.
   terms: { iso: "2026-12-15", label: "15 December 2026" },
-  fees: { iso: "2026-12-15", label: "15 December 2026" },
   "listing-rules": { iso: "2026-12-15", label: "15 December 2026" },
+  // Free launch period with no end date; notice on the Fees page before any fee applies.
+  fees: { iso: "2026-12-19", label: "19 December 2026" },
+  refunds: { iso: "2026-12-19", label: "19 December 2026" },
 };
 
 export function legalDoc(slug: LegalSlug) {

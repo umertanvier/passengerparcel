@@ -195,7 +195,7 @@ export function freeListingLiveEmail(
     subject: `Your listing is live: ${opts.title}`,
     ...layout({
       heading: "Your listing is live",
-      intro: `${opts.title} is now live, free of charge during our launch trial. People can now find it in search.`,
+      intro: `${opts.title} is now live, free of charge during our launch period. People can now find it in search.`,
       cta: { label: "View your listing", url: opts.listingUrl },
       outro: "Your listing ends automatically after the departure date.",
     }),

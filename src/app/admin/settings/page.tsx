@@ -83,8 +83,8 @@ async function Settings() {
       />
 
       <Section
-        title="Launch trial"
-        description="While the trial runs, publishing a listing is free and no payment details are asked for. When it ends, the listing fee applies to anything published after that. Listings published free stay free."
+        title="Launch offer"
+        description="While the offer runs, publishing a listing is free and no payment details are asked for. With no end date it runs until you change it, and the site never shows an end date. If you set one, the listing fee applies to anything published after it. Listings published free stay free."
       >
         <div className="space-y-3 rounded-2xl border bg-white p-4 text-sm text-navy">
           <p className="flex flex-wrap items-center gap-2">
@@ -92,12 +92,15 @@ async function Settings() {
               {{ active: "Running", upcoming: "Not started", ended: "Ended", off: "Off" }[phase]}
             </Pill>
             <span>
-              {trialDays(trial)} days: {formatTrialDate(trial.startDate)} to{" "}
-              {trialLastDayLabel(trial)}
+              {trial.endDate
+                ? `${trialDays(trial)} days: ${formatTrialDate(trial.startDate)} to ${trialLastDayLabel(trial)}`
+                : `From ${formatTrialDate(trial.startDate)}, with no end date`}
             </span>
           </p>
           <p className="text-muted-foreground">
-            Expires {trialEndLabel(trial)}. Fees apply from that moment.
+            {trial.endDate
+              ? `Expires ${trialEndLabel(trial)}. Fees apply from that moment.`
+              : "Free until you change this setting. No fee is taken."}
           </p>
           {!paymentsOpen && (
             <p className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-amber-950">
@@ -128,12 +131,11 @@ async function Settings() {
               />
             </label>
             <label className="space-y-1 text-xs font-medium text-navy">
-              Expires at 00:00 on
+              Expires at 00:00 on (leave empty for no end date)
               <input
                 type="date"
                 name="endDate"
-                required
-                defaultValue={trial.endDate}
+                defaultValue={trial.endDate ?? ""}
                 className={fieldClass}
               />
             </label>

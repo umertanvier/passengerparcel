@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { LAUNCH_OFFER_HEADLINE, LAUNCH_OFFER_TEXT } from "@/lib/launch-offer";
 import { Suspense } from "react";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
@@ -80,10 +81,10 @@ async function Pay({
             usualFeeMinor={quote?.feeMinor}
           />
           <div className="mt-5 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-emerald-950">
-            <p className="font-semibold">Publishing is free during our launch trial</p>
+            <p className="font-semibold">{LAUNCH_OFFER_HEADLINE}</p>
             <p className="mt-1 text-sm">
-              Publishing is free until {trial.endLabel} (last free day: {trial.lastDay}). You won’t
-              be asked for payment details now, and we won’t charge you later for this listing.
+              {LAUNCH_OFFER_TEXT} You won’t be asked for payment details now, and we won’t charge
+              you later for this listing.
             </p>
           </div>
         </section>

@@ -14,6 +14,7 @@ import { formatMoney } from "@/lib/listing-rules";
 import { getPaymentProvider } from "@/server/payments";
 import { getActiveFeeConfig } from "@/server/payments/fee-config";
 import { getLaunchTrial } from "@/server/payments/pricing-settings";
+import { LAUNCH_OFFER_TEXT } from "@/lib/launch-offer";
 
 const NAMES = { USD: "US dollars", CAD: "Canadian dollars", GBP: "British pounds" } as const;
 const EXAMPLE = { capacityKg: 20, pricePerKgMinor: 4000 };
@@ -67,13 +68,25 @@ export async function CurrentFees() {
   );
 }
 
-/** The free trial: its dates, and whether it's running. */
+/** The launch offer, and whether it's running. With no end date, no date is shown. */
 export async function TrialStatus() {
   await io();
   const trial = await getLaunchTrial(getDb());
   const phase = trialPhase(trial, new Date());
-  if (phase === "off") return <p>There is no free trial at the moment. The listing fee applies.</p>;
+  if (phase === "off") {
+    return <p>There is no free launch period at the moment. The listing fee applies.</p>;
+  }
   const days = trialDays(trial);
+  if (days === null) {
+    return (
+      <Panel statement={LAUNCH_OFFER_TEXT}>
+        <PanelBand title="How long it lasts">
+          There is no end date. If we decide to introduce the listing fee, we will say so on this
+          page before it applies. Listings published free stay free.
+        </PanelBand>
+      </Panel>
+    );
+  }
   return (
     <Panel
       statement={

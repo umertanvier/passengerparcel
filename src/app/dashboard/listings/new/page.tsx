@@ -103,7 +103,7 @@ async function NewListing({
             mode="create"
             countries={countries}
             currencies={currencies}
-            freeUntilLabel={trial && trial.endLabel}
+            free={Boolean(trial)}
             feeConfig={feeConfig}
             initial={initial}
             initialCities={

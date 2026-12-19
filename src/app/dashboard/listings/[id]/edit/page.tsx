@@ -104,7 +104,7 @@ async function EditListing({ params }: { params: Promise<{ id: string }> }) {
           listingId={id}
           countries={countries}
           currencies={currencies}
-          freeUntilLabel={trial && trial.endLabel}
+          free={Boolean(trial)}
           initial={initial}
           initialCities={{
             origin: { id: listing.values.originCityId as number, name: listing.cityNames.origin },

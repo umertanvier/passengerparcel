@@ -1,5 +1,6 @@
 "use client";
 
+import { LAUNCH_OFFER_TEXT } from "@/lib/launch-offer";
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { useAction } from "@/lib/use-action";
 import Link from "next/link";
@@ -174,7 +175,7 @@ export function ListingForm({
   initialCities,
   coreLocked = false,
   feeConfig = null,
-  freeUntilLabel = null,
+  free = false,
 }: {
   mode: "create" | "edit";
   listingId?: string;
@@ -186,8 +187,8 @@ export function ListingForm({
   coreLocked?: boolean;
   /** Active fee rules, for the live fee preview. */
   feeConfig?: FeeConfig | null;
-  /** Free launch period end, e.g. "18 December 2026 at 00:00 UTC". Null once fees apply. */
-  freeUntilLabel?: string | null;
+  /** The launch offer is running, so publishing is free. */
+  free?: boolean;
 }) {
   const uid = useId();
   const router = useRouter();
@@ -433,16 +434,14 @@ export function ListingForm({
     contacts: activeContacts,
   };
   const feeNote =
-    !coreLocked && freeUntilLabel ? (
+    !coreLocked && free ? (
       <div className="flex gap-3 rounded-2xl border border-emerald-200 bg-linear-to-br from-emerald-50 to-white p-4 text-emerald-950">
         <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-xl bg-emerald-100 text-emerald-700">
           <SparklesIcon className="size-4" aria-hidden="true" />
         </span>
         <div>
           <p className="text-sm font-semibold">Listing fee: free</p>
-          <p className="mt-0.5 text-sm">
-            Publishing is free during our launch trial, until {freeUntilLabel}.
-          </p>
+          <p className="mt-0.5 text-sm">{LAUNCH_OFFER_TEXT}</p>
         </div>
       </div>
     ) : (
@@ -896,7 +895,7 @@ export function ListingForm({
               </div>
               {mode === "create" && (
                 <p className="text-xs text-muted-foreground">
-                  {freeUntilLabel
+                  {free
                     ? "Next, you’ll publish it for free. Most listings go live straight away; some are checked by our team first."
                     : "Next, you’ll see the listing fee and pay it. Most listings go live as soon as they’re paid; some are checked by our team first."}
                 </p>

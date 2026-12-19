@@ -65,9 +65,7 @@ test("the trial is free while it runs, and the fee applies once it ends", async 
   await signIn(page, "publisher");
   await saveListing(page, "CAD");
   const payUrl = page.url();
-  await expect(
-    page.getByText("Publishing is free during our launch trial", { exact: true }),
-  ).toBeVisible();
+  await expect(page.getByText("Free during our launch period", { exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: /Publish free/ })).toBeVisible();
 
   // It ends while the page is still open: the old button can't publish for free.

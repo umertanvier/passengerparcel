@@ -424,10 +424,11 @@ export async function publishFreeListing(
   db: Database,
   userId: string,
   listingId: string,
-  freeUntil: Date | null,
+  /** The running launch offer, or null when fees apply. */
+  trial: { endsAt: Date | null } | null,
   now = new Date(),
 ): Promise<ActionResult<FreePublishResult>> {
-  if (!freeUntil || now.getTime() >= freeUntil.getTime()) {
+  if (!trial || (trial.endsAt && now.getTime() >= trial.endsAt.getTime())) {
     return fail(
       "The free trial has ended, so this listing wasn’t published. Refresh the page to see the listing fee.",
     );

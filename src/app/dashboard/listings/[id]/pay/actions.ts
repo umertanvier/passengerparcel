@@ -33,12 +33,7 @@ export async function publishFreeAction(listingId: string): Promise<ActionResult
   if (!user) return { ok: false, formError: "Your session has ended. Please sign in again." };
   if (!user.emailVerified) return { ok: false, formError: "Please confirm your email first." };
   const trial = await getActiveTrial(getDb());
-  const result = await publishFreeListing(
-    getDb(),
-    user.id,
-    String(listingId),
-    trial?.endsAt ?? null,
-  );
+  const result = await publishFreeListing(getDb(), user.id, String(listingId), trial);
   if (!result.ok) return result;
   after(() => notifyAfterFreePublish(user.email, result.data));
   return {
