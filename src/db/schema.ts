@@ -450,6 +450,8 @@ export type SavedFilters = {
   after?: string;
   before?: string;
   minKg?: number;
+  /** Parcel request searches: requests up to this weight. */
+  maxKg?: number;
   minPrice?: string;
   maxPrice?: string;
   currency?: string;
@@ -464,6 +466,8 @@ export const savedSearch = pgTable(
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
     name: text("name").notNull(),
+    /** Which side of the marketplace this search follows: luggage space or parcel requests. */
+    kind: listingKind("kind").notNull().default("space"),
     filters: jsonb("filters").$type<SavedFilters>().notNull(),
     /** Also match departures this many days either side of the chosen date(s). */
     flexDays: integer("flex_days").notNull().default(0),

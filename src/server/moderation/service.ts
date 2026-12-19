@@ -391,6 +391,8 @@ type ListingNotice = {
   slug: string;
   label: string;
   publisherEmail: string;
+  /** Luggage space listing or parcel request, for the email's wording and links. */
+  kind: "space" | "request";
   /** True when this approval made the listing live for the first time. */
   firstPublish: boolean;
 };
@@ -400,6 +402,7 @@ async function lockListing(tx: Tx, listingId: string) {
     .select({
       id: listing.id,
       slug: listing.slug,
+      kind: listing.kind,
       status: listing.status,
       publishedAt: listing.publishedAt,
       departureDate: listingDate,
@@ -477,6 +480,7 @@ export async function approveListing(
         slug: l.slug,
         label: routeLabel(l),
         publisherEmail: l.publisherEmail,
+        kind: l.kind,
         firstPublish: !l.publishedAt,
       },
     };
@@ -562,6 +566,7 @@ export async function rejectListing(
       slug: l.slug,
       label: routeLabel(l),
       publisherEmail: l.publisherEmail,
+      kind: l.kind,
       firstPublish: false,
       ...refunds,
     },
@@ -716,6 +721,7 @@ export async function adminListingAction(
         slug: l.slug,
         label: routeLabel(l),
         publisherEmail: l.publisherEmail,
+        kind: l.kind,
         firstPublish: false,
         to,
       },

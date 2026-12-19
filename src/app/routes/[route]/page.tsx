@@ -11,12 +11,15 @@ import {
   FileCheck2Icon,
   HandshakeIcon,
   LuggageIcon,
+  PackageIcon,
+  PackagePlusIcon,
   PhoneCallIcon,
   ShieldBanIcon,
 } from "lucide-react";
 import { SaveSearch } from "@/components/alerts/save-search";
 import { MemberLink } from "@/components/auth/member-link";
 import { ListingCard } from "@/components/listings/listing-card";
+import { ParcelCard } from "@/components/parcels/parcel-card";
 import { RouteArc } from "@/components/routes/route-arc";
 import { RouteTicket } from "@/components/routes/route-ticket";
 import { buttonVariants } from "@/components/ui/button";
@@ -30,6 +33,8 @@ import { priceRanges } from "@/lib/routes";
 import { countryInText, pageMetadata } from "@/lib/seo";
 import { cn } from "@/lib/utils";
 import { getSaveStates } from "@/server/listings/save-state";
+import { searchParcelRequests } from "@/server/parcels/search";
+import { parcelsHref } from "@/lib/parcel-search-params";
 import { getRoute, listRoutes } from "@/server/routes/service";
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
@@ -68,10 +73,23 @@ async function Route({ params }: { params: PageProps<"/routes/[route]">["params"
 
   const { from, to, listings, launch } = route;
   const now = new Date();
-  const [saveState, others] = await Promise.all([
+  const [saveState, others, parcels] = await Promise.all([
     getSaveStates(listings, `${route.path}#trips`),
     listRoutes(getDb(), { includeDemo, now }),
+    searchParcelRequests(
+      getDb(),
+      { from: from.name, to: to.name, sort: "needed_soonest", page: 1 },
+      { now, includeDemo },
+    ),
   ]);
+  const requests = parcels.requests.slice(0, 3);
+  const requestSave = await getSaveStates(requests, `${route.path}#requests`);
+  const requestsHref = parcelsHref({
+    from: from.name,
+    to: to.name,
+    sort: "needed_soonest",
+    page: 1,
+  });
   const related = [
     ...others.filter((r) => r.from.code === to.code && r.to.code === from.code),
     ...others.filter(
@@ -327,6 +345,62 @@ async function Route({ params }: { params: PageProps<"/routes/[route]">["params"
               </MemberLink>
             </div>
           </div>
+
+          {/* The other side of the marketplace: things people need carried on this route */}
+          <section id="requests" aria-labelledby="requests-title" className="mt-16 scroll-mt-24">
+            <div className="flex flex-col justify-between gap-6 sm:flex-row sm:items-end">
+              <div className="max-w-2xl">
+                <p className="flex items-center gap-2 text-sm font-semibold tracking-[0.14em] text-amber-800 uppercase">
+                  <PackageIcon className="size-4" aria-hidden="true" /> Parcel requests
+                </p>
+                <h2 id="requests-title" className="mt-2 text-3xl font-bold text-navy">
+                  {parcels.total > 0
+                    ? `Things people need carried from ${fromIn} to ${toIn}`
+                    : `Need something taken from ${fromIn} to ${toIn}?`}
+                </h2>
+                <p className="mt-3 leading-7 text-muted-foreground">
+                  {parcels.total > 0
+                    ? "Travelling this way? These senders are looking for someone on this route. Each request lists what it is, its weight and when it’s needed."
+                    : "Post a free parcel request. Travellers flying this route can find it and get in touch with you directly."}
+                </p>
+              </div>
+              <div className="flex flex-wrap gap-3">
+                {parcels.total > 0 && (
+                  <Link
+                    href={requestsHref}
+                    className={cn(buttonVariants({ variant: "outline", size: "lg" }), "h-11 px-5")}
+                  >
+                    {parcels.total > requests.length
+                      ? `See all ${parcels.total} requests`
+                      : "Browse requests"}{" "}
+                    <ArrowRightIcon data-icon="inline-end" />
+                  </Link>
+                )}
+                <Link
+                  href="/dashboard/parcels/new"
+                  className={cn(buttonVariants({ size: "lg" }), "h-11 gap-2 px-5")}
+                >
+                  <PackagePlusIcon aria-hidden="true" /> Post a parcel request
+                </Link>
+              </div>
+            </div>
+            <div className="mt-6">
+              <SaveSearch
+                kind="request"
+                filters={{ from: from.name, to: to.name }}
+                defaultName={`Requests: ${from.name} → ${to.name}`}
+              />
+            </div>
+            {requests.length > 0 && (
+              <ul className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+                {requests.map((r) => (
+                  <li key={r.id} className="route-reveal">
+                    <ParcelCard request={r} now={now} save={requestSave(r.id)} />
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
         </div>
       </section>
 

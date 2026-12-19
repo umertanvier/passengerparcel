@@ -18,6 +18,8 @@ import { cn } from "@/lib/utils";
 export type AlertCardData = {
   id: string;
   name: string;
+  /** Luggage space listings or parcel requests. */
+  kind: "space" | "request";
   filters: SavedFilters;
   flexDays: number;
   frequency: "instant" | "daily";
@@ -56,6 +58,19 @@ export function AlertCard({ alert, currencies }: { alert: AlertCardData; currenc
     e.preventDefault();
     const fd = new FormData(e.currentTarget);
     const get = (k: string) => String(fd.get(k) ?? "").trim();
+    if (alert.kind === "request") {
+      run(
+        () =>
+          updateSavedSearchAction(alert.id, {
+            name: get("name"),
+            filters: { from: get("from"), to: get("to"), date: get("date"), maxKg: get("maxKg") },
+            frequency: get("frequency"),
+            flexDays: 0,
+          }),
+        () => setEditing(false),
+      );
+      return;
+    }
     const earliest = get("after");
     const latest = get("before");
     const filters: Record<string, string> = {
@@ -85,6 +100,8 @@ export function AlertCard({ alert, currencies }: { alert: AlertCardData; currenc
   }
 
   const f = alert.filters;
+  const request = alert.kind === "request";
+  const noun = request ? "request" : "listing";
   // Keep a saved currency selectable even if it's no longer offered.
   const currencyOptions =
     f.currency && !currencies.includes(f.currency) ? [...currencies, f.currency] : currencies;
@@ -119,12 +136,12 @@ export function AlertCard({ alert, currencies }: { alert: AlertCardData; currenc
 
       <p className="mt-3 text-sm text-muted-foreground">
         {alert.matches === 0
-          ? "No new matching listings yet."
-          : `${alert.matches} matching ${alert.matches === 1 ? "listing" : "listings"} so far${alert.lastMatchLabel ? `, latest ${alert.lastMatchLabel}` : ""}.`}
+          ? `No new matching ${noun}s yet.`
+          : `${alert.matches} matching ${alert.matches === 1 ? noun : `${noun}s`} so far${alert.lastMatchLabel ? `, latest ${alert.lastMatchLabel}` : ""}.`}
       </p>
       {alert.datesPassed && (
         <p className="mt-2 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">
-          The dates in this search have passed, so it won’t match new listings. Edit the dates or
+          The dates in this search have passed, so it won’t match new {noun}s. Edit the dates or
           delete it.
         </p>
       )}
@@ -134,90 +151,128 @@ export function AlertCard({ alert, currencies }: { alert: AlertCardData; currenc
           <Field label="Name">
             <input name="name" defaultValue={alert.name} maxLength={60} className={inputClass} />
           </Field>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <PlaceInput
-              name="from"
-              label="From"
-              defaultValue={f.from ?? ""}
-              placeholder="City or country"
-              labelClassName="text-sm font-medium text-navy"
-              inputClassName={inputClass}
-            />
-            <PlaceInput
-              name="to"
-              label="To"
-              defaultValue={f.to ?? ""}
-              placeholder="City or country"
-              labelClassName="text-sm font-medium text-navy"
-              inputClassName={inputClass}
-            />
-            <Field label="Earliest departure">
-              <input
-                type="date"
-                name="after"
-                defaultValue={f.date ?? f.after ?? ""}
-                className={inputClass}
+          {request ? (
+            <div className="grid gap-4 sm:grid-cols-2">
+              <PlaceInput
+                name="from"
+                label="From"
+                defaultValue={f.from ?? ""}
+                placeholder="City or country"
+                labelClassName="text-sm font-medium text-navy"
+                inputClassName={inputClass}
               />
-            </Field>
-            <Field label="Latest departure">
-              <input
-                type="date"
-                name="before"
-                defaultValue={f.date ?? f.before ?? ""}
-                className={inputClass}
+              <PlaceInput
+                name="to"
+                label="To"
+                defaultValue={f.to ?? ""}
+                placeholder="City or country"
+                labelClassName="text-sm font-medium text-navy"
+                inputClassName={inputClass}
               />
-            </Field>
-            <Field label="Minimum space (kg)">
-              <input
-                type="number"
-                name="minKg"
-                min={0}
-                max={100}
-                step="0.5"
-                defaultValue={f.minKg ?? ""}
-                className={inputClass}
-              />
-            </Field>
-            <Field label="Airline">
-              <input
-                name="airline"
-                defaultValue={f.airline ?? ""}
-                maxLength={80}
-                className={inputClass}
-              />
-            </Field>
-            <Field label="Currency">
-              <select name="currency" defaultValue={f.currency ?? ""} className={inputClass}>
-                <option value="">Any</option>
-                {currencyOptions.map((c) => (
-                  <option key={c} value={c}>
-                    {c}
-                  </option>
-                ))}
-              </select>
-            </Field>
-            <div className="grid grid-cols-2 gap-3">
-              <Field label="Min price/kg">
-                <input
-                  name="minPrice"
-                  inputMode="decimal"
-                  defaultValue={f.minPrice ?? ""}
-                  className={inputClass}
-                />
+              <Field label="Your travel date">
+                <input type="date" name="date" defaultValue={f.date ?? ""} className={inputClass} />
               </Field>
-              <Field label="Max price/kg">
+              <Field label="Most you can carry (kg)">
                 <input
-                  name="maxPrice"
-                  inputMode="decimal"
-                  defaultValue={f.maxPrice ?? ""}
+                  type="number"
+                  name="maxKg"
+                  min={0}
+                  max={32}
+                  step="0.5"
+                  defaultValue={f.maxKg ?? ""}
                   className={inputClass}
                 />
               </Field>
             </div>
-          </div>
-          <p className="text-xs text-muted-foreground">
-            Price limits only apply when a currency is chosen. Leave both dates empty for any date.
-          </p>
+          ) : (
+            <>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <PlaceInput
+                  name="from"
+                  label="From"
+                  defaultValue={f.from ?? ""}
+                  placeholder="City or country"
+                  labelClassName="text-sm font-medium text-navy"
+                  inputClassName={inputClass}
+                />
+                <PlaceInput
+                  name="to"
+                  label="To"
+                  defaultValue={f.to ?? ""}
+                  placeholder="City or country"
+                  labelClassName="text-sm font-medium text-navy"
+                  inputClassName={inputClass}
+                />
+                <Field label="Earliest departure">
+                  <input
+                    type="date"
+                    name="after"
+                    defaultValue={f.date ?? f.after ?? ""}
+                    className={inputClass}
+                  />
+                </Field>
+                <Field label="Latest departure">
+                  <input
+                    type="date"
+                    name="before"
+                    defaultValue={f.date ?? f.before ?? ""}
+                    className={inputClass}
+                  />
+                </Field>
+                <Field label="Minimum space (kg)">
+                  <input
+                    type="number"
+                    name="minKg"
+                    min={0}
+                    max={100}
+                    step="0.5"
+                    defaultValue={f.minKg ?? ""}
+                    className={inputClass}
+                  />
+                </Field>
+                <Field label="Airline">
+                  <input
+                    name="airline"
+                    defaultValue={f.airline ?? ""}
+                    maxLength={80}
+                    className={inputClass}
+                  />
+                </Field>
+                <Field label="Currency">
+                  <select name="currency" defaultValue={f.currency ?? ""} className={inputClass}>
+                    <option value="">Any</option>
+                    {currencyOptions.map((c) => (
+                      <option key={c} value={c}>
+                        {c}
+                      </option>
+                    ))}
+                  </select>
+                </Field>
+                <div className="grid grid-cols-2 gap-3">
+                  <Field label="Min price/kg">
+                    <input
+                      name="minPrice"
+                      inputMode="decimal"
+                      defaultValue={f.minPrice ?? ""}
+                      className={inputClass}
+                    />
+                  </Field>
+                  <Field label="Max price/kg">
+                    <input
+                      name="maxPrice"
+                      inputMode="decimal"
+                      defaultValue={f.maxPrice ?? ""}
+                      className={inputClass}
+                    />
+                  </Field>
+                </div>
+              </div>
+              <p className="text-xs text-muted-foreground">
+                Price limits only apply when a currency is chosen. Leave both dates empty for any
+                date.
+              </p>
+            </>
+          )}
           <fieldset className="space-y-2">
             <legend className="text-sm font-medium text-navy">How often</legend>
             <label className="flex items-center gap-2 text-sm">
@@ -241,15 +296,17 @@ export function AlertCard({ alert, currencies }: { alert: AlertCardData; currenc
               Once a day, in one email
             </label>
           </fieldset>
-          <label className="flex items-start gap-2 text-sm">
-            <input
-              type="checkbox"
-              name="flex"
-              defaultChecked={alert.flexDays > 0}
-              className="mt-0.5 size-4 accent-navy"
-            />
-            Include trips up to 3 days either side of my dates
-          </label>
+          {!request && (
+            <label className="flex items-start gap-2 text-sm">
+              <input
+                type="checkbox"
+                name="flex"
+                defaultChecked={alert.flexDays > 0}
+                className="mt-0.5 size-4 accent-navy"
+              />
+              Include trips up to 3 days either side of my dates
+            </label>
+          )}
           <div className="flex gap-2">
             <Button type="submit" disabled={pending} className="rounded-xl">
               {pending && <LoaderIcon className="size-4 animate-spin" aria-hidden="true" />}
@@ -271,7 +328,7 @@ export function AlertCard({ alert, currencies }: { alert: AlertCardData; currenc
             href={alert.resultsHref}
             className={cn(buttonVariants({ size: "sm" }), "rounded-lg")}
           >
-            See listings
+            {request ? "See requests" : "See listings"}
           </Link>
           <Button
             variant="outline"

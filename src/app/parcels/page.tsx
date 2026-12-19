@@ -10,6 +10,7 @@ import {
   SearchXIcon,
   ShieldCheckIcon,
 } from "lucide-react";
+import { SaveSearch } from "@/components/alerts/save-search";
 import { ParcelCard } from "@/components/parcels/parcel-card";
 import { ParcelFiltersForm, ParcelSortSelect } from "@/components/parcels/parcel-filters";
 import { buttonVariants } from "@/components/ui/button";
@@ -118,7 +119,22 @@ async function Results({ searchParams }: Pick<PageProps<"/parcels">, "searchPara
             </p>
           )}
         </div>
-        {result.total > 1 && <ParcelSortSelect filters={filters} />}
+        <div className="flex flex-wrap items-center gap-3">
+          {(filters.from || filters.to) && (
+            <SaveSearch
+              key={parcelsHref(filters)}
+              kind="request"
+              filters={{
+                from: filters.from,
+                to: filters.to,
+                date: filters.date,
+                maxKg: filters.maxKg,
+              }}
+              defaultName={`${filters.from ?? "Anywhere"} → ${filters.to ?? "Anywhere"}`}
+            />
+          )}
+          {result.total > 1 && <ParcelSortSelect filters={filters} />}
+        </div>
       </div>
 
       {result.total === 0 ? (

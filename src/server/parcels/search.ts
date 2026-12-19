@@ -279,3 +279,28 @@ export async function getRecentParcelRequests(
     .limit(limit);
   return toCards(db, rows);
 }
+
+/** Whether one live request matches saved parcel request filters (for email alerts). */
+export async function parcelRequestMatches(
+  db: Database,
+  listingId: string,
+  filters: Omit<ParcelFilters, "sort" | "page">,
+  now = new Date(),
+) {
+  const [row] = await db
+    .select({ id: listing.id })
+    .from(listing)
+    .innerJoin(originCity, eq(originCity.id, listing.originCityId))
+    .innerJoin(destinationCity, eq(destinationCity.id, listing.destinationCityId))
+    .innerJoin(originCountry, eq(originCountry.code, listing.originCountry))
+    .innerJoin(destinationCountry, eq(destinationCountry.code, listing.destinationCountry))
+    .where(
+      and(
+        eq(listing.id, listingId),
+        ...publicConditions(now, false, "request"),
+        ...filterConditions(filters),
+      ),
+    )
+    .limit(1);
+  return Boolean(row);
+}

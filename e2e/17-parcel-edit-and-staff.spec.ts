@@ -66,3 +66,36 @@ test("an edit that needs a check is held, and staff see it as a parcel request",
   await expect(staffRow.locator('a[href^="/parcels/"]')).toHaveCount(0);
   await admin.close();
 });
+
+test("travellers can get email alerts for new requests on their route", async ({ page }) => {
+  await signIn(page, "publisher");
+  await page.goto("/parcels?to=Nigeria");
+  await page.getByRole("button", { name: "Save search & get alerts" }).click();
+  await expect(page.getByText(/when a new parcel request matches/)).toBeVisible();
+  await page.getByRole("button", { name: "Save search", exact: true }).click();
+  await expect(page.getByText(/new matching parcel requests/)).toBeVisible();
+
+  await page.goto("/dashboard/alerts");
+  const card = page
+    .getByRole("listitem")
+    .filter({ hasText: "Parcel requests · From anywhere · To Nigeria" });
+  await expect(card).toBeVisible();
+  await expect(card.getByRole("link", { name: "See requests" })).toHaveAttribute(
+    "href",
+    /^\/parcels\?to=Nigeria/,
+  );
+});
+
+test("route pages show parcel requests on the route, with a way to post one", async ({ page }) => {
+  await page.goto("/routes/united-kingdom-to-nigeria");
+  const section = page.locator("#requests");
+  await expect(section.getByRole("heading", { level: 2 })).toHaveText(
+    "Things people need carried from the United Kingdom to Nigeria",
+  );
+  await expect(section.getByRole("heading", { name: "Children’s clothing" })).toBeVisible();
+  await expect(section.getByRole("link", { name: /Post a parcel request/ })).toHaveAttribute(
+    "href",
+    "/dashboard/parcels/new",
+  );
+  await expect(section.getByRole("button", { name: "Save search & get alerts" })).toBeVisible();
+});

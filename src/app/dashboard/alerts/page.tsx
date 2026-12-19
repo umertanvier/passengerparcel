@@ -7,16 +7,15 @@ import { AlertCard } from "@/components/alerts/alert-card";
 import { PageSkeleton } from "@/components/dashboard/page-skeleton";
 import { buttonVariants } from "@/components/ui/button";
 import { getDb } from "@/db";
-import { searchHref } from "@/lib/search-params";
 import { timeAgo } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { requireUser } from "@/server/auth";
 import {
   datesHavePassed,
   describeFilters,
+  savedSearchHref,
   listSavedSearches,
   MAX_SAVED_SEARCHES,
-  withFlexDates,
 } from "@/server/alerts/service";
 import { getActiveFeeConfig } from "@/server/payments/fee-config";
 
@@ -77,16 +76,13 @@ async function Alerts() {
                 alert={{
                   id: s.id,
                   name: s.name,
+                  kind: s.kind,
                   filters: s.filters,
                   flexDays: s.flexDays,
                   frequency: s.frequency,
                   alertsPaused: s.alertsPaused,
-                  description: describeFilters(s.filters, s.flexDays),
-                  resultsHref: searchHref({
-                    ...withFlexDates(s.filters, s.flexDays),
-                    sort: "newest",
-                    page: 1,
-                  }),
+                  description: describeFilters(s.filters, s.flexDays, s.kind),
+                  resultsHref: savedSearchHref(s.kind, s.filters, s.flexDays),
                   matches: s.matches,
                   lastMatchLabel: s.lastMatchAt ? timeAgo(new Date(s.lastMatchAt), now) : null,
                   datesPassed: datesHavePassed(s.filters, s.flexDays, today),

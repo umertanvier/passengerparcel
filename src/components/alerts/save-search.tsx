@@ -20,12 +20,18 @@ export function SaveSearch({
   filters,
   defaultName,
   prominent = false,
+  kind = "space",
 }: {
   filters: SavedFilters;
   defaultName: string;
   /** Larger call to action, used when a search has no results. */
   prominent?: boolean;
+  /** Follow luggage space listings (default) or parcel requests. */
+  kind?: "space" | "request";
 }) {
+  const request = kind === "request";
+  // Its own anchor, so a page can offer both kinds without clashing.
+  const anchor = request ? "save-request-search" : ANCHOR;
   const router = useRouter();
   const id = useId();
   const [openState, setOpen] = useState<boolean | null>(null);
@@ -35,12 +41,13 @@ export function SaveSearch({
   const [name, setName] = useState(defaultName);
   const [frequency, setFrequency] = useState<"instant" | "daily">("instant");
   const [flex, setFlex] = useState(false);
-  const hasDates = Boolean(filters.date || filters.after || filters.before);
+  // Flexible dates are only offered for trips.
+  const hasDates = !request && Boolean(filters.date || filters.after || filters.before);
 
   // Back from signing in (URL ends #save-search): start with the panel open.
   const returnedFromSignIn = useSyncExternalStore(
     noopSubscribe,
-    () => window.location.hash === `#${ANCHOR}`,
+    () => window.location.hash === `#${anchor}`,
     () => false,
   );
   const open = openState ?? returnedFromSignIn;
@@ -49,6 +56,7 @@ export function SaveSearch({
     setError(undefined);
     startTransition(async () => {
       const res = await saveSearchAction({
+        kind,
         name,
         filters,
         frequency,
@@ -59,7 +67,7 @@ export function SaveSearch({
         return;
       }
       if (res.needsSignIn) {
-        const here = `${window.location.pathname}${window.location.search}#${ANCHOR}`;
+        const here = `${window.location.pathname}${window.location.search}#${anchor}`;
         router.push(`/sign-in?next=${encodeURIComponent(here)}`);
         return;
       }
@@ -76,8 +84,8 @@ export function SaveSearch({
         <CheckCircle2Icon className="size-4" aria-hidden="true" />
         <span>
           Saved. We’ll email you{" "}
-          {frequency === "daily" ? "a daily summary of" : "as soon as there are"} new matching
-          listings.
+          {frequency === "daily" ? "a daily summary of" : "as soon as there are"} new matching{" "}
+          {request ? "parcel requests" : "listings"}.
         </span>
         <Link href="/dashboard/alerts" className="font-semibold underline">
           Manage alerts
@@ -89,21 +97,25 @@ export function SaveSearch({
   if (!open) {
     return (
       <Button
-        id={ANCHOR}
+        id={anchor}
         variant={prominent ? "default" : "outline"}
         size={prominent ? "lg" : "sm"}
         className="rounded-xl"
         onClick={() => setOpen(true)}
       >
         <BellPlusIcon className="size-4" aria-hidden="true" />
-        {prominent ? "Email me when a listing matches" : "Save search & get alerts"}
+        {prominent
+          ? request
+            ? "Email me about new requests"
+            : "Email me when a listing matches"
+          : "Save search & get alerts"}
       </Button>
     );
   }
 
   return (
     <div
-      id={ANCHOR}
+      id={anchor}
       className={cn(
         "w-full max-w-md space-y-4 rounded-2xl border bg-white p-4 text-left shadow-sm sm:p-5",
       )}
@@ -111,7 +123,8 @@ export function SaveSearch({
       <div>
         <p className="font-semibold text-navy">Get email alerts for this search</p>
         <p className="text-sm text-muted-foreground">
-          We’ll email you when a new listing matches. You can pause or delete it any time.
+          We’ll email you when a new {request ? "parcel request" : "listing"} matches. You can pause
+          or delete it any time.
         </p>
       </div>
       <div className="space-y-1.5">

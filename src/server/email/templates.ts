@@ -142,6 +142,8 @@ export function listingLiveEmail(
 export function alertEmail(
   to: string,
   opts: {
+    /** Luggage space listings (default) or parcel requests. */
+    kind?: "space" | "request";
     searchName: string;
     criteria: string;
     digest: boolean;
@@ -156,7 +158,14 @@ export function alertEmail(
   },
 ): EmailMessage {
   const n = opts.listings.length + opts.moreCount;
-  const noun = n === 1 ? "listing" : "listings";
+  const request = opts.kind === "request";
+  const noun = request
+    ? n === 1
+      ? "parcel request"
+      : "parcel requests"
+    : n === 1
+      ? "listing"
+      : "listings";
   const { html, text } = layout({
     heading: `${n} new ${noun} for “${opts.searchName}”`,
     intro: `${opts.digest ? "Today’s" : "New"} ${noun} matching your saved search: ${opts.criteria}.`,
@@ -165,8 +174,9 @@ export function alertEmail(
       label: opts.moreCount ? `See all ${n} ${noun}` : "Open this search",
       url: opts.searchUrl,
     },
-    outro:
-      "Contact travellers through the methods on their listing. Never send money in advance, and only carry what you can inspect.",
+    outro: request
+      ? "Contact senders through the methods on their request. Inspect everything before you agree, never carry a sealed package, and check what your airline and ticket allow."
+      : "Contact travellers through the methods on their listing. Never send money in advance, and only carry what you can inspect.",
     footer: `<p style="font-size:12px;color:#8391a3">You’re getting this because you saved this search on ${escape(brand.name)}. <a href="${escape(opts.manageUrl)}" style="color:#8391a3">Manage alerts</a> · <a href="${escape(opts.unsubscribeUrl)}" style="color:#8391a3">Stop these alerts</a> · <a href="${escape(opts.unsubscribeAllUrl)}" style="color:#8391a3">Stop all alerts</a></p>`,
   });
   return {
@@ -241,6 +251,8 @@ export function listingDecisionEmail(
   opts: {
     title: string;
     approved: boolean;
+    /** Defaults to a luggage space listing. */
+    kind?: "space" | "request";
     reason?: string;
     listingUrl: string;
     dashboardUrl: string;
@@ -249,21 +261,24 @@ export function listingDecisionEmail(
     refundDue?: boolean;
   },
 ): EmailMessage {
+  const noun = opts.kind === "request" ? "parcel request" : "listing";
   return {
     to,
     subject: opts.approved
-      ? `Your listing is live: ${opts.title}`
-      : `We couldn’t publish your listing: ${opts.title}`,
+      ? `Your ${noun} is live: ${opts.title}`
+      : `We couldn’t publish your ${noun}: ${opts.title}`,
     ...layout({
-      heading: opts.approved ? "Your listing is live" : "We couldn’t publish your listing",
+      heading: opts.approved ? `Your ${noun} is live` : `We couldn’t publish your ${noun}`,
       intro: opts.approved
         ? `We’ve reviewed ${opts.title} and it’s now live. People can find it in search.`
         : `We’ve reviewed ${opts.title} and can’t publish it.${opts.reason ? ` Reason: ${opts.reason}` : ""}`,
       cta: opts.approved
-        ? { label: "View your listing", url: opts.listingUrl }
-        : { label: "See your listings", url: opts.dashboardUrl },
+        ? { label: `View your ${noun}`, url: opts.listingUrl }
+        : { label: `See your ${noun}s`, url: opts.dashboardUrl },
       outro: opts.approved
-        ? "Your listing ends automatically after the departure date."
+        ? opts.kind === "request"
+          ? "Your request ends automatically after the date you need the item by."
+          : "Your listing ends automatically after the departure date."
         : opts.refunded
           ? `We’ve refunded your listing fee of ${opts.refunded}. It can take 5–10 days to appear on your statement.`
           : opts.refundDue
@@ -275,17 +290,17 @@ export function listingDecisionEmail(
 
 export function listingRemovedEmail(
   to: string,
-  opts: { title: string; reason: string; dashboardUrl: string },
+  opts: { title: string; reason: string; dashboardUrl: string; kind?: "space" | "request" },
 ): EmailMessage {
+  const noun = opts.kind === "request" ? "parcel request" : "listing";
   return {
     to,
-    subject: `Your listing was removed: ${opts.title}`,
+    subject: `Your ${noun} was removed: ${opts.title}`,
     ...layout({
-      heading: "We removed your listing",
+      heading: `We removed your ${noun}`,
       intro: `We removed ${opts.title} because it doesn’t meet our rules. Reason: ${opts.reason}`,
-      cta: { label: "See your listings", url: opts.dashboardUrl },
-      outro:
-        "If you think this is a mistake, contact us through the contact page and include the listing details.",
+      cta: { label: `See your ${noun}s`, url: opts.dashboardUrl },
+      outro: `If you think this is a mistake, contact us through the contact page and include the ${noun} details.`,
     }),
   };
 }

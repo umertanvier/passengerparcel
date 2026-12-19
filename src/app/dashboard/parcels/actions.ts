@@ -1,8 +1,11 @@
 "use server";
 
+import { after } from "next/server";
 import { and, eq } from "drizzle-orm";
 import { getDb } from "@/db";
 import { listing } from "@/db/schema";
+import { getAlertDeps } from "@/server/alerts";
+import { alertForNewListing } from "@/server/alerts/service";
 import { getCurrentUser } from "@/server/auth";
 import { getListingDeps } from "@/server/listings";
 import { changeListingStatus, type ActionResult } from "@/server/listings/service";
@@ -25,7 +28,20 @@ export async function createParcelRequestAction(
   const user = await getCurrentUser();
   if (!user) return signedOut;
   if (!user.emailVerified) return { ok: false, formError: "Please confirm your email first." };
-  return createParcelRequest(getListingDeps(), user.id, input);
+  const res = await createParcelRequest(getListingDeps(), user.id, input);
+  // Live straight away: tell travellers who saved a matching search. Held
+  // requests get their alerts when staff approve them.
+  if (res.ok && !res.data.heldForReview) {
+    const id = res.data.id;
+    after(async () => {
+      try {
+        await alertForNewListing(getAlertDeps(), id);
+      } catch (err) {
+        console.error("[parcels] alerts for a new request failed:", err);
+      }
+    });
+  }
+  return res;
 }
 
 export async function updateParcelRequestAction(

@@ -24,8 +24,11 @@ import {
   type SavedFilters,
 } from "@/db/schema";
 import { addDays, formatMoney } from "@/lib/listing-rules";
+import { parcelsHref, parseParcelParams } from "@/lib/parcel-search-params";
+import type { ListingKind } from "@/lib/listing-kind";
 import { parseSearchParams, searchHref } from "@/lib/search-params";
 import { listingMatches } from "@/server/listings/search";
+import { parcelRequestMatches } from "@/server/parcels/search";
 import type { EmailSender } from "@/server/email/send";
 import { alertEmail } from "@/server/email/templates";
 import { signUnsubscribe, type UnsubscribeTarget } from "./tokens";
@@ -47,12 +50,19 @@ type Ok<T = object> = { ok: true } & T;
 // ---------------------------------------------------------------------------
 
 /** Cleans filters the same lenient way the search page does. */
-export function normaliseSavedFilters(raw: unknown): SavedFilters {
+export function normaliseSavedFilters(raw: unknown, kind: ListingKind = "space"): SavedFilters {
   const params = new URLSearchParams();
   if (raw && typeof raw === "object") {
     for (const [k, v] of Object.entries(raw)) {
       if (typeof v === "string" || typeof v === "number") params.set(k, String(v));
     }
+  }
+  if (kind === "request") {
+    // Parcel request searches: route, the day the traveller flies, and the most they can take.
+    const { from, to, date, maxKg } = parseParcelParams(params);
+    return Object.fromEntries(
+      Object.entries({ from, to, date, maxKg }).filter(([, v]) => v !== undefined && v !== ""),
+    ) as SavedFilters;
   }
   const parsed: Partial<ReturnType<typeof parseSearchParams>> = parseSearchParams(params);
   delete parsed.sort;
@@ -83,6 +93,21 @@ export function datesHavePassed(f: SavedFilters, flexDays: number, today: string
   return Boolean(last && addDays(last, flexDays) < today);
 }
 
+/** Where a saved search's results are, on the page for its kind. */
+export function savedSearchHref(kind: ListingKind, f: SavedFilters, flexDays = 0) {
+  if (kind === "request") {
+    return parcelsHref({
+      from: f.from,
+      to: f.to,
+      date: f.date,
+      maxKg: f.maxKg,
+      sort: "newest",
+      page: 1,
+    });
+  }
+  return searchHref({ ...withFlexDates(f, flexDays), sort: "newest", page: 1 });
+}
+
 export function defaultSearchName(f: SavedFilters) {
   return `${f.from ?? "Anywhere"} → ${f.to ?? "Anywhere"}`.slice(0, 60);
 }
@@ -96,8 +121,18 @@ const shortDate = (iso: string) =>
   });
 
 /** Plain-language summary, e.g. "From Karachi · To UK · 20 Jan 2027 (±3 days) · 5+ kg". */
-export function describeFilters(f: SavedFilters, flexDays = 0): string {
+export function describeFilters(
+  f: SavedFilters,
+  flexDays = 0,
+  kind: ListingKind = "space",
+): string {
   const parts = [`From ${f.from ?? "anywhere"}`, `To ${f.to ?? "anywhere"}`];
+  if (kind === "request") {
+    parts.unshift("Parcel requests");
+    parts.push(f.date ? `Still needed on ${shortDate(f.date)}` : "Any date");
+    if (f.maxKg) parts.push(`Up to ${f.maxKg} kg`);
+    return parts.join(" · ");
+  }
   const flex = flexDays ? ` (±${flexDays} days)` : "";
   if (f.date) parts.push(`${shortDate(f.date)}${flex}`);
   else if (f.after && f.before) parts.push(`${shortDate(f.after)} – ${shortDate(f.before)}${flex}`);
@@ -120,6 +155,7 @@ export function describeFilters(f: SavedFilters, flexDays = 0): string {
 // ---------------------------------------------------------------------------
 
 const inputSchema = z.object({
+  kind: z.enum(["space", "request"]).default("space"),
   name: z.string().trim().max(60, "Keep the name under 60 characters.").optional().default(""),
   filters: z.record(z.string(), z.unknown()),
   frequency: z.enum(["instant", "daily"]).default("instant"),
@@ -138,15 +174,20 @@ function prepare(
     for (const i of parsed.error.issues) fieldErrors[i.path.join(".") || "form"] ??= i.message;
     return { ok: false, formError: "Please check the highlighted fields.", fieldErrors };
   }
-  const cleaned = normaliseSavedFilters(parsed.data.filters);
+  const cleaned = normaliseSavedFilters(parsed.data.filters, parsed.data.kind);
   if (!cleaned.from && !cleaned.to) {
     return {
       ok: false,
-      formError: "Add where you’re sending from or to, so the alert isn’t for every listing.",
+      formError:
+        parsed.data.kind === "request"
+          ? "Add where you’re flying from or to, so the alert isn’t for every request."
+          : "Add where you’re sending from or to, so the alert isn’t for every listing.",
       fieldErrors: { "filters.from": "Add a place", "filters.to": "Add a place" },
     };
   }
-  return { ok: true, value: { ...parsed.data, cleaned } };
+  // Flexible dates are for trips; a request's date is already "needed by or later".
+  const flexDays = parsed.data.kind === "request" ? 0 : parsed.data.flexDays;
+  return { ok: true, value: { ...parsed.data, flexDays, cleaned } };
 }
 
 export async function createSavedSearch(
@@ -156,7 +197,7 @@ export async function createSavedSearch(
 ): Promise<Fail | Ok<{ id: string }>> {
   const prepared = prepare(raw);
   if (!prepared.ok) return prepared;
-  const { cleaned, name, frequency, flexDays } = prepared.value;
+  const { cleaned, name, frequency, flexDays, kind } = prepared.value;
 
   const [{ total }] = await db
     .select({ total: count() })
@@ -170,11 +211,17 @@ export async function createSavedSearch(
   }
   // Saving the same search twice just returns the existing one.
   const existing = await db
-    .select({ id: savedSearch.id, filters: savedSearch.filters, flexDays: savedSearch.flexDays })
+    .select({
+      id: savedSearch.id,
+      kind: savedSearch.kind,
+      filters: savedSearch.filters,
+      flexDays: savedSearch.flexDays,
+    })
     .from(savedSearch)
     .where(eq(savedSearch.userId, userId));
   const same = existing.find(
     (s) =>
+      s.kind === kind &&
       s.flexDays === flexDays &&
       JSON.stringify(sortKeys(s.filters)) === JSON.stringify(sortKeys(cleaned)),
   );
@@ -184,6 +231,7 @@ export async function createSavedSearch(
     .insert(savedSearch)
     .values({
       userId,
+      kind,
       name: name || defaultSearchName(cleaned),
       filters: cleaned,
       frequency,
@@ -203,7 +251,14 @@ export async function updateSavedSearch(
   id: string,
   raw: unknown,
 ): Promise<Fail | Ok> {
-  const prepared = prepare(raw);
+  const [current] = await db
+    .select({ kind: savedSearch.kind })
+    .from(savedSearch)
+    .where(and(eq(savedSearch.id, id), eq(savedSearch.userId, userId)));
+  if (!current) return { ok: false, formError: "Saved search not found." };
+  // A saved search keeps its kind; only its filters, name and timing change.
+  const input = raw && typeof raw === "object" ? { ...raw, kind: current.kind } : raw;
+  const prepared = prepare(input);
   if (!prepared.ok) return prepared;
   const { cleaned, name, frequency, flexDays } = prepared.value;
   const updated = await db
@@ -299,6 +354,7 @@ export async function matchListing(db: Database, listingId: string, now = new Da
     .select({
       id: listing.id,
       publisherId: listing.publisherId,
+      kind: listing.kind,
       publishedAt: listing.publishedAt,
       isDemo: listing.isDemo,
       status: listing.status,
@@ -316,12 +372,18 @@ export async function matchListing(db: Database, listingId: string, now = new Da
       .where(
         and(
           eq(savedSearch.alertsPaused, false),
+          // Luggage space searches hear about trips; parcel request searches about requests.
+          eq(savedSearch.kind, l.kind),
           ne(savedSearch.userId, l.publisherId),
           lte(savedSearch.createdAt, l.publishedAt),
         ),
       );
     for (const c of candidates) {
-      if (await listingMatches(db, l.id, withFlexDates(c.filters, c.flexDays), now)) {
+      const matches =
+        l.kind === "request"
+          ? await parcelRequestMatches(db, l.id, c.filters, now)
+          : await listingMatches(db, l.id, withFlexDates(c.filters, c.flexDays), now);
+      if (matches) {
         const inserted = await db
           .insert(alertMatch)
           .values({ savedSearchId: c.id, listingId: l.id, matchedAt: now })
@@ -380,6 +442,7 @@ export async function sendPendingAlerts(
       matchId: alertMatch.id,
       searchId: savedSearch.id,
       searchName: savedSearch.name,
+      searchKind: savedSearch.kind,
       filters: savedSearch.filters,
       flexDays: savedSearch.flexDays,
       frequency: savedSearch.frequency,
@@ -394,6 +457,9 @@ export async function sendPendingAlerts(
       originCity: originCity.name,
       destinationCity: destinationCity.name,
       departureDate: listing.departureDate,
+      itemName: listing.itemName,
+      neededByDate: listing.neededByDate,
+      budgetMinor: listing.budgetMinor,
       capacityKg: listing.capacityKg,
       pricePerKgMinor: listing.pricePerKgMinor,
       currencyCode: listing.currencyCode,
@@ -408,7 +474,8 @@ export async function sendPendingAlerts(
     .innerJoin(currency, eq(currency.code, listing.currencyCode))
     .where(
       and(
-        eq(listing.kind, "space"),
+        // A search only ever matches its own kind; this keeps an email to one kind.
+        eq(listing.kind, savedSearch.kind),
         isNull(alertMatch.emailedAt),
         isNull(alertMatch.skippedReason),
         eq(savedSearch.alertsPaused, false),
@@ -417,7 +484,7 @@ export async function sendPendingAlerts(
         opts.onlySearchIds?.length ? inArray(savedSearch.id, opts.onlySearchIds) : undefined,
       ),
     )
-    .orderBy(asc(listing.departureDate));
+    .orderBy(asc(sql`coalesce(${listing.departureDate}, ${listing.neededByDate})`));
 
   // Drop matches whose listing is no longer live.
   const ended = rows.filter((r) => r.status !== "published" || r.expiresAt <= now);
@@ -450,17 +517,30 @@ export async function sendPendingAlerts(
   let failed = 0;
   for (const [searchId, matches] of groups) {
     const first = matches[0];
-    const searchUrl = `${deps.siteUrl}${searchHref({ ...withFlexDates(first.filters, first.flexDays), sort: "newest", page: 1 })}`;
+    const kind = first.searchKind;
+    const searchUrl = `${deps.siteUrl}${savedSearchHref(kind, first.filters, first.flexDays)}`;
     const message = alertEmail(first.email, {
+      kind,
       searchName: first.searchName,
-      criteria: describeFilters(first.filters, first.flexDays),
+      criteria: describeFilters(first.filters, first.flexDays, kind),
       digest: first.frequency === "daily",
-      // Only luggage space matches reach here (see the query above), so trip fields are set.
-      listings: matches.slice(0, MAX_LISTINGS_PER_EMAIL).map((m) => ({
-        title: `${m.originCity} → ${m.destinationCity}`,
-        detail: `${shortDate(m.departureDate ?? "")} · ${m.capacityKg} kg · ${formatMoney(m.pricePerKgMinor ?? 0, m.currencyCode, m.minorUnits)} per kg`,
-        url: `${deps.siteUrl}/listings/${m.slug}`,
-      })),
+      listings: matches.slice(0, MAX_LISTINGS_PER_EMAIL).map((m) =>
+        kind === "request"
+          ? {
+              title: `${m.itemName ?? "Parcel request"}: ${m.originCity} → ${m.destinationCity}`,
+              detail: `Needed by ${shortDate(m.neededByDate ?? "")} · about ${m.capacityKg} kg · ${
+                m.budgetMinor !== null
+                  ? `${formatMoney(m.budgetMinor, m.currencyCode, m.minorUnits)} budget`
+                  : "open to offers"
+              }`,
+              url: `${deps.siteUrl}/parcels/${m.slug}`,
+            }
+          : {
+              title: `${m.originCity} → ${m.destinationCity}`,
+              detail: `${shortDate(m.departureDate ?? "")} · ${m.capacityKg} kg · ${formatMoney(m.pricePerKgMinor ?? 0, m.currencyCode, m.minorUnits)} per kg`,
+              url: `${deps.siteUrl}/listings/${m.slug}`,
+            },
+      ),
       moreCount: Math.max(0, matches.length - MAX_LISTINGS_PER_EMAIL),
       searchUrl,
       manageUrl: `${deps.siteUrl}/dashboard/alerts`,

@@ -105,6 +105,7 @@ export async function listingAction(
       notifyListingRemoved({
         label: res.data.label,
         publisherEmail: res.data.publisherEmail,
+        kind: res.data.kind,
         reason: reason.trim(),
       }),
     );
