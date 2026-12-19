@@ -14,6 +14,7 @@ import {
   sql,
   type SQL,
 } from "drizzle-orm";
+import { asSpace, type ListingKind } from "@/lib/listing-kind";
 import type { Database } from "@/db/create-db";
 import { city, country, currency, listing, listingContact, savedListing, user } from "@/db/schema";
 import {
@@ -104,9 +105,17 @@ export function publisherNotSuspended(now: Date) {
   return sql`not exists (select 1 from "user" su where su.id = "listing"."publisher_id" and su.banned = true and (su.ban_expires is null or su.ban_expires > ${now.toISOString()}))`;
 }
 
-/** Listings anyone can see: live, not past their departure, and no sample data in production. */
-export function publicConditions(now: Date, includeDemo: boolean) {
+/**
+ * Listings anyone can see: live, not past their departure, and no sample data
+ * in production. Luggage space unless another kind is asked for.
+ */
+export function publicConditions(
+  now: Date,
+  includeDemo: boolean,
+  kind: ListingKind | "any" = "space",
+) {
   const conditions = [
+    ...(kind === "any" ? [] : [eq(listing.kind, kind)]),
     eq(listing.status, "published"),
     gt(listing.expiresAt, now),
     publisherNotSuspended(now),
@@ -153,14 +162,16 @@ function baseQuery(db: Database) {
     .innerJoin(user, eq(user.id, listing.publisherId));
 }
 
-type CardRow = Awaited<ReturnType<ReturnType<typeof baseQuery>["execute"]>>[number];
+type RawCardRow = Awaited<ReturnType<ReturnType<typeof baseQuery>["execute"]>>[number];
+type CardRow = ReturnType<typeof asSpace<RawCardRow>>;
 export type ListingCard = CardRow & {
   contactMethods: ContactMethod[];
 };
 
 /** Adds each listing's selected contact methods (never the values). */
-async function withContactMethods(db: Database, rows: CardRow[]): Promise<ListingCard[]> {
-  if (rows.length === 0) return [];
+async function withContactMethods(db: Database, raw: RawCardRow[]): Promise<ListingCard[]> {
+  if (raw.length === 0) return [];
+  const rows = raw.map((r) => asSpace(r));
   const contacts = await db
     .select({
       listingId: listingContact.listingId,
@@ -355,7 +366,11 @@ export async function getSavedListings(
   userId: string,
   { now = new Date(), includeDemo }: { now?: Date; includeDemo: boolean },
 ): Promise<SavedListingCard[]> {
-  const conditions = [inArray(listing.status, VISIBLE_STATUSES), publisherNotSuspended(now)];
+  const conditions = [
+    eq(listing.kind, "space"),
+    inArray(listing.status, VISIBLE_STATUSES),
+    publisherNotSuspended(now),
+  ];
   if (!includeDemo) conditions.push(eq(listing.isDemo, false));
   const rows = await baseQuery(db)
     .innerJoin(
@@ -407,7 +422,9 @@ export async function getListingBySlug(
     includeDemo,
   }: { now?: Date; viewerId?: string; includeDemo: boolean },
 ): Promise<ListingDetail | null> {
-  const [row] = await baseQuery(db).where(eq(listing.slug, slug)).limit(1);
+  const [row] = await baseQuery(db)
+    .where(and(eq(listing.slug, slug), eq(listing.kind, "space")))
+    .limit(1);
   if (!row) return null;
   if (row.isDemo && !includeDemo) return null;
 

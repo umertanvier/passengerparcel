@@ -24,10 +24,13 @@ export function MessageTraveller({
   listingId,
   travellerName,
   state,
+  noun = "listing",
 }: {
   listingId: string;
   travellerName: string;
   state: MessageBoxState;
+  /** What the page is: "listing" or "request". */
+  noun?: "listing" | "request";
 }) {
   const router = useRouter();
   const [body, setBody] = useState("");
@@ -64,14 +67,14 @@ export function MessageTraveller({
       {state.kind === "own" &&
         note(
           <>
-            People can message you about this listing. Replies go to{" "}
+            People can message you about this {noun}. Replies go to{" "}
             <Link href="/dashboard/messages" className="font-medium text-sky-ink hover:underline">
               Messages
             </Link>
             .
           </>,
         )}
-      {state.kind === "sample" && note("This is a sample listing, so there’s no one to message.")}
+      {state.kind === "sample" && note(`This is a sample ${noun}, so there’s no one to message.`)}
       {state.kind === "blocked" && note("You can’t message this member.")}
       {state.kind === "unverified_email" &&
         note("Confirm your email address first. Check your inbox for the link we sent.")}
@@ -94,7 +97,11 @@ export function MessageTraveller({
             value={body}
             maxLength={MESSAGE_MAX_LENGTH}
             onChange={(e) => setBody(e.target.value)}
-            placeholder="Hi, I’d like to send a small parcel on this trip. What can you carry?"
+            placeholder={
+              noun === "request"
+                ? "Hi, I’m flying this route and could carry this. When and where could we meet?"
+                : "Hi, I’d like to send a small parcel on this trip. What can you carry?"
+            }
             className="w-full rounded-xl border border-input bg-white px-3.5 py-2.5 text-[15px] shadow-xs outline-none placeholder:text-muted-foreground focus-visible:border-sky focus-visible:ring-3 focus-visible:ring-sky/25"
           />
           <Button
@@ -115,8 +122,10 @@ export function MessageTraveller({
             </p>
           )}
           <p className="text-xs leading-5 text-muted-foreground">
-            Describe what you want to send. Never pay in advance, and never share one-time codes or
-            ID documents in messages.
+            {noun === "request"
+              ? "Say when you’re travelling, and ask anything you need to know about the contents."
+              : "Describe what you want to send."}{" "}
+            Never pay in advance, and never share one-time codes or ID documents in messages.
           </p>
         </form>
       )}

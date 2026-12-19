@@ -66,7 +66,8 @@ function money(
 export async function getAdminOverview(db: Database, now = new Date()) {
   const since30 = new Date(now.getTime() - 30 * DAY);
   const since12w = new Date(now.getTime() - 84 * DAY);
-  const notDemo = eq(listing.isDemo, false);
+  // Luggage space listings only, as before parcel requests existed.
+  const notDemo = and(eq(listing.isDemo, false), eq(listing.kind, "space"));
 
   const [
     [users],
@@ -312,6 +313,7 @@ export async function getDemandAnalytics(db: Database, opts: { days: number; now
       .where(
         and(
           eq(listing.isDemo, false),
+          eq(listing.kind, "space"),
           eq(listing.status, "published"),
           sql`${listing.expiresAt} > ${now.toISOString()}`,
           publisherNotSuspended(now),

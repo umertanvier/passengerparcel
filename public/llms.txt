@@ -1,6 +1,6 @@
 # PassengerParcel
 
-> PassengerParcel is a global marketplace for unused luggage space. Travellers list the spare checked-baggage allowance they won't use on a specific flight, with the route, departure date, kilograms available and an asking price per kg. Other people search those listings by route and date and contact the traveller directly.
+> PassengerParcel is a global marketplace for unused luggage space. Travellers list the spare checked-baggage allowance they won't use on a specific flight, with the route, departure date, kilograms available and an asking price per kg. People who need something carried can search those listings by route and date, or post a free parcel request that travellers on the route can find. Both sides contact each other directly.
 
 PassengerParcel only publishes listings and helps people find them. It is not an airline, courier, freight forwarder, customs broker or travel agent. It does not receive, inspect, carry or deliver goods, does not sell airline baggage allowance, and does not hold or transfer money between users. Any arrangement is made directly between the two people involved, who are responsible for following airline, customs and local rules.
 
@@ -8,13 +8,15 @@ How it works:
 
 - Travellers create a free account and publish a listing: route, departure date, available space (0.5 to 100 kg), price per kg in US dollars, Canadian dollars or British pounds, and the last day for enquiries. They choose how people can contact them: website messages, email, and optionally a phone number. Contact details are shown only with their consent.
 - Travellers pay a one-off fee to publish a listing, shown in full before payment. A free launch trial may apply. Listings expire automatically after the departure date.
-- Searching, viewing listings and the Travel Help Centre are free and need no account. Members can save a search and get an email when a matching listing is published.
-- Listings are open in most countries. Prohibited items, such as drugs, weapons, dangerous goods, cash carried for others and sealed packages, must never be listed or carried.
+- Senders can post a parcel request for free: what the item is, everything in it, its approximate weight (up to 32 kg, PassengerParcel's own limit, not an airline allowance), the route, the date it's needed by and an optional budget. Each request includes declarations that the contents are described in full, are not prohibited, are not sealed and may be inspected by the traveller.
+- Searching, viewing listings and requests, and the Travel Help Centre are free and need no account. Members can save a search and get an email when a matching listing is published.
+- Listings are open in most countries. Prohibited items, such as drugs, weapons, dangerous goods, cash carried for others and sealed packages, must never be listed, requested or carried.
 
 ## Main pages
 
-- [Home](https://www.passengerparcel.com/): What PassengerParcel is, recent listings and how to start
+- [Home](https://www.passengerparcel.com/): What PassengerParcel is, recent listings and parcel requests, and how to start
 - [Explore listings](https://www.passengerparcel.com/explore): Search live luggage space listings by route, date, kilograms and price per kg
+- [Parcel requests](https://www.passengerparcel.com/parcels): Browse things people need carried, by route, needed-by date and weight
 - [Routes](https://www.passengerparcel.com/routes): One page per pair of countries, such as Canada to Pakistan, with live listings, trip alerts and links to official customs rules
 - [How it works](https://www.passengerparcel.com/how-it-works): Step-by-step guide for travellers and people looking for space, with common questions
 - [About](https://www.passengerparcel.com/about): Why the marketplace exists and what it does and does not do

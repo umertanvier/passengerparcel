@@ -47,7 +47,7 @@ export async function setListingSaved(
   const [row] = await db
     .select({ publisherId: listing.publisherId })
     .from(listing)
-    .where(and(eq(listing.id, listingId), ...publicConditions(now, includeDemo)))
+    .where(and(eq(listing.id, listingId), ...publicConditions(now, includeDemo, "any")))
     .limit(1);
   if (!row) return { ok: false, error: "This listing is no longer available." };
   if (row.publisherId === userId) return { ok: false, error: "You can’t save your own listing." };

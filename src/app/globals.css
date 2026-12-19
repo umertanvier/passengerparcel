@@ -371,3 +371,32 @@
     transform: translateY(2.5rem) scale(0.97);
   }
 }
+
+/*
+ * Parcel requests. The hero panel eases in when a journey is chosen, the plane
+ * on a request page drifts gently along its route. Content is never hidden:
+ * without motion everything is simply in place.
+ */
+@media (prefers-reduced-motion: no-preference) {
+  .journey-panel {
+    animation: journey-in 0.4s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  .parcel-plane {
+    animation: parcel-drift 3.6s ease-in-out infinite;
+  }
+}
+@keyframes journey-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.5rem);
+  }
+}
+@keyframes parcel-drift {
+  0%,
+  100% {
+    transform: translateX(-4px) rotate(-4deg);
+  }
+  50% {
+    transform: translateX(4px) rotate(4deg);
+  }
+}

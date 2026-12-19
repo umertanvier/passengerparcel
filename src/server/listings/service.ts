@@ -1,4 +1,5 @@
 import { randomBytes } from "node:crypto";
+import { asSpace } from "@/lib/listing-kind";
 import {
   aliasedTable,
   and,
@@ -294,7 +295,13 @@ export async function createListing(
     const [{ value: open }] = await tx
       .select({ value: count() })
       .from(listing)
-      .where(and(eq(listing.publisherId, userId), notInArray(listing.status, [...ENDED_STATUSES])));
+      .where(
+        and(
+          eq(listing.publisherId, userId),
+          eq(listing.kind, "space"),
+          notInArray(listing.status, [...ENDED_STATUSES]),
+        ),
+      );
     if (open >= LISTING_LIMITS.maxOpenListingsPerUser) {
       return fail(
         `You can have up to ${LISTING_LIMITS.maxOpenListingsPerUser} open listings. Remove or wait for older ones to end.`,
@@ -362,11 +369,14 @@ export async function updateListing(
   now = new Date(),
 ): Promise<ActionResult> {
   const { db, cipher } = deps;
-  const [existing] = await db
+  const [found] = await db
     .select()
     .from(listing)
-    .where(and(eq(listing.id, listingId), eq(listing.publisherId, userId)));
-  if (!existing) return fail("Listing not found.");
+    .where(
+      and(eq(listing.id, listingId), eq(listing.publisherId, userId), eq(listing.kind, "space")),
+    );
+  if (!found) return fail("Listing not found.");
+  const existing = asSpace(found);
   if (!EDITABLE_STATUSES.includes(existing.status)) {
     return fail("This listing can no longer be edited.");
   }
@@ -530,11 +540,11 @@ export async function getMyListings(db: Database, userId: string, now = new Date
     .innerJoin(originCountryT, eq(originCountryT.code, listing.originCountry))
     .innerJoin(destinationCountryT, eq(destinationCountryT.code, listing.destinationCountry))
     .innerJoin(currency, eq(currency.code, listing.currencyCode))
-    .where(eq(listing.publisherId, userId))
+    .where(and(eq(listing.publisherId, userId), eq(listing.kind, "space")))
     .orderBy(asc(listing.departureDate));
 
   // The expiry job (M5) flips statuses; until it runs, show the true state.
-  return rows.map((r) => ({
+  return rows.map(asSpace).map((r) => ({
     ...r,
     status:
       r.expiresAt <= now && !ENDED_STATUSES.includes(r.status) ? ("expired" as const) : r.status,
@@ -557,7 +567,9 @@ export async function getListingForEdit(deps: ListingDeps, userId: string, listi
     .innerJoin(currency, eq(currency.code, listing.currencyCode))
     .innerJoin(originCity, eq(originCity.id, listing.originCityId))
     .innerJoin(destinationCity, eq(destinationCity.id, listing.destinationCityId))
-    .where(and(eq(listing.id, listingId), eq(listing.publisherId, userId)));
+    .where(
+      and(eq(listing.id, listingId), eq(listing.publisherId, userId), eq(listing.kind, "space")),
+    );
   if (!row) return null;
 
   const contactRows = await db
@@ -578,7 +590,7 @@ export async function getListingForEdit(deps: ListingDeps, userId: string, listi
     }),
   ) as ListingInput["contacts"];
 
-  const l = row.listing;
+  const l = asSpace(row.listing);
   const shownPhone = contactRows.find((c) => c.method === "phone")?.valueEncrypted;
   const phone = shownPhone ?? l.privatePhoneEncrypted;
   const values: ListingInput = {

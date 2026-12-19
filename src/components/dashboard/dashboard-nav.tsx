@@ -8,6 +8,7 @@ import {
   LifeBuoyIcon,
   LuggageIcon,
   MessagesSquareIcon,
+  PackageIcon,
   ReceiptIcon,
   ShieldIcon,
   StarIcon,
@@ -18,6 +19,7 @@ import { cn } from "@/lib/utils";
 const items = [
   { href: "/dashboard", label: "Overview", icon: LayoutDashboardIcon },
   { href: "/dashboard/listings", label: "My listings", icon: LuggageIcon },
+  { href: "/dashboard/parcels", label: "My parcel requests", icon: PackageIcon },
   { href: "/dashboard/messages", label: "Messages", icon: MessagesSquareIcon },
   { href: "/dashboard/saved", label: "Saved", icon: StarIcon },
   { href: "/dashboard/alerts", label: "Alerts", icon: BellIcon },

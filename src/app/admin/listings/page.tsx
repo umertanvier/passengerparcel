@@ -88,7 +88,9 @@ async function Listings({
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div className="min-w-0">
                   <p className="font-medium text-navy">
-                    {l.origin} → {l.destination} · {dateOnly.format(new Date(l.departureDate))}
+                    {l.kind === "request" && <>Parcel request · </>}
+                    {l.origin} → {l.destination} · {l.kind === "request" && "needed by "}
+                    {dateOnly.format(new Date(l.departureDate))}
                   </p>
                   <p className="truncate text-sm text-muted-foreground">
                     {l.capacityKg} kg ·{" "}
@@ -115,7 +117,7 @@ async function Listings({
               <div className="flex flex-wrap items-start gap-2">
                 {["published", "paused", "expired"].includes(l.status) && (
                   <Link
-                    href={`/listings/${l.slug}`}
+                    href={`${l.kind === "request" ? "/parcels" : "/listings"}/${l.slug}`}
                     className="inline-flex h-7 items-center rounded-lg border px-2.5 text-sm hover:bg-muted"
                   >
                     View public page

@@ -36,4 +36,21 @@ describe("sitemap", () => {
       lastModified: updatedAt,
     });
   });
+
+  it("adds live parcel requests with their last update", () => {
+    const updatedAt = new Date("2027-01-02T00:00:00Z");
+    const entries = buildSitemap(
+      "https://example.com",
+      [],
+      undefined,
+      [],
+      [{ slug: "parcel-london-to-lagos-x", updatedAt }],
+    );
+    expect(entries).toContainEqual(
+      expect.objectContaining({
+        url: "https://example.com/parcels/parcel-london-to-lagos-x",
+        lastModified: updatedAt,
+      }),
+    );
+  });
 });

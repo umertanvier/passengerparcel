@@ -29,7 +29,8 @@ export type NavItem = { label: string; href: string };
 
 /** Primary navigation (spec §10). */
 export const mainNav: readonly NavItem[] = [
-  { label: "Explore Listings", href: "/explore" },
+  { label: "Find Space", href: "/explore" },
+  { label: "Find Parcels", href: "/parcels" },
   { label: "How It Works", href: "/how-it-works" },
   { label: "Travel Help", href: "/help" },
   { label: "About", href: "/about" },
@@ -40,7 +41,8 @@ export const footerNav: readonly { title: string; items: readonly NavItem[] }[] 
   {
     title: "Platform",
     items: [
-      { label: "Explore Listings", href: "/explore" },
+      { label: "Find luggage space", href: "/explore" },
+      { label: "Find parcel requests", href: "/parcels" },
       { label: "How It Works", href: "/how-it-works" },
       { label: "Popular routes", href: "/routes" },
       { label: "About", href: "/about" },

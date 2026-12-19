@@ -12,6 +12,9 @@ import {
   FlagIcon,
   InboxIcon,
   LuggageIcon,
+  PackageIcon,
+  PackagePlusIcon,
+  PackageSearchIcon,
   PhoneCallIcon,
   PlaneIcon,
   ShieldAlertIcon,
@@ -24,6 +27,8 @@ import { getDb } from "@/db";
 import { ListingCard } from "@/components/listings/listing-card";
 import { getSaveStates } from "@/server/listings/save-state";
 import { getRecentListings } from "@/server/listings/search";
+import { getRecentParcelRequests } from "@/server/parcels/search";
+import { ParcelCard } from "@/components/parcels/parcel-card";
 import { photos } from "@/config/media";
 import { searcherSteps, travellerSteps } from "@/content/how-it-works";
 import { buttonVariants } from "@/components/ui/button";
@@ -36,9 +41,9 @@ import { RouteTicket } from "@/components/routes/route-ticket";
 import { listRoutes } from "@/server/routes/service";
 
 export const metadata: Metadata = pageMetadata({
-  title: `Find or list unused luggage space by route · ${brand.name}`,
+  title: `Find luggage space or post a parcel request · ${brand.name}`,
   description:
-    "Find travellers with unused luggage space on your route, or list your own spare baggage allowance. Searching by date, kilograms and price per kg is free.",
+    "Find travellers with spare luggage space on your route, or post a free parcel request for travellers flying your way. Travelling? List your spare baggage allowance.",
   path: "/",
   branded: true,
 });
@@ -51,7 +56,9 @@ export default function HomePage() {
   return (
     <>
       <Hero />
+      <TwoWays />
       <RecentListings />
+      <RecentParcelRequests />
       <PopularRoutes />
       <HowItWorks />
       <Boundaries />
@@ -82,19 +89,17 @@ function Hero() {
         aria-hidden="true"
         className="absolute inset-x-0 bottom-0 -z-10 h-40 bg-gradient-to-t from-navy-deep/80 to-transparent"
       />
-      <div className="mx-auto max-w-7xl px-4 pt-20 pb-16 sm:px-6 sm:pt-28 sm:pb-24 lg:px-8">
+      <div className="mx-auto max-w-7xl px-4 pt-16 pb-16 sm:px-6 sm:pt-24 sm:pb-20 lg:px-8">
         <p className="text-base font-semibold text-sky">{brand.tagline}</p>
-        <h1 className="mt-4 max-w-3xl text-4xl leading-[1.05] font-extrabold sm:text-6xl lg:text-7xl">
-          Find unused luggage space on your route.
+        <h1 className="mt-4 max-w-4xl text-4xl leading-[1.05] font-extrabold sm:text-6xl">
+          Find luggage space on your route, or post a parcel request.
         </h1>
-        <p className="mt-6 max-w-xl text-lg leading-8 text-white/80">
-          {brand.name} is a global marketplace for spare baggage allowance. Travellers list the
-          kilograms they won’t use, with their route, date and price per kg. You search, compare and
-          contact them directly.
+        <p className="mt-6 max-w-2xl text-lg leading-8 text-white/80">
+          {brand.name} connects travellers who have spare baggage allowance with people who need
+          something carried. Search travellers’ spare kilograms, or describe what you need sent and
+          let travellers on your route find you.
         </p>
-        <div className="mt-10 max-w-5xl">
-          <HeroSearch />
-        </div>
+        <JourneyPanel />
         <p className="mt-4 text-sm text-white/60">
           Travelling soon?{" "}
           <MemberLink
@@ -103,10 +108,197 @@ function Hero() {
             className="font-medium text-white underline-offset-4 hover:underline"
           >
             List your spare luggage space
-          </MemberLink>
+          </MemberLink>{" "}
+          or{" "}
+          <Link
+            href="/parcels"
+            className="font-medium text-white underline-offset-4 hover:underline"
+          >
+            find parcels to carry
+          </Link>
         </p>
       </div>
     </section>
+  );
+}
+
+/**
+ * The two journeys as tabs. Plain radio buttons and CSS, so it works before
+ * (and without) JavaScript; the luggage space search is shown first.
+ */
+function JourneyPanel() {
+  const tab =
+    "flex cursor-pointer items-center justify-center gap-2 rounded-full px-3 py-2.5 whitespace-nowrap text-sm font-semibold transition-[background-color,color,box-shadow] duration-200 has-focus-visible:ring-2 has-focus-visible:ring-sky/80 sm:px-5";
+  return (
+    <div className="group/journey mt-10 max-w-5xl">
+      <fieldset>
+        <legend className="sr-only">What would you like to do?</legend>
+        <div className="grid grid-cols-2 gap-1 rounded-full border border-white/15 bg-white/10 p-1 backdrop-blur-sm sm:inline-grid">
+          <label
+            className={cn(
+              tab,
+              "text-white/80 hover:text-white has-checked:bg-white has-checked:text-navy has-checked:shadow-[0_8px_22px_-10px_rgba(56,163,224,0.8)]",
+            )}
+          >
+            <input
+              type="radio"
+              name="journey"
+              id="journey-space"
+              defaultChecked
+              className="sr-only"
+            />
+            <LuggageIcon className="size-4" aria-hidden="true" />
+            <span className="sm:hidden">Find space</span>
+            <span className="hidden sm:inline">Find luggage space</span>
+          </label>
+          <label
+            className={cn(
+              tab,
+              "text-white/80 hover:text-white has-checked:bg-amber-300 has-checked:text-navy has-checked:shadow-[0_8px_22px_-10px_rgba(252,211,77,0.8)]",
+            )}
+          >
+            <input type="radio" name="journey" id="journey-request" className="sr-only" />
+            <PackagePlusIcon className="size-4" aria-hidden="true" />
+            <span className="sm:hidden">Post a request</span>
+            <span className="hidden sm:inline">Post a parcel request</span>
+          </label>
+        </div>
+      </fieldset>
+
+      <div className="journey-panel mt-3 group-has-[#journey-request:checked]/journey:hidden">
+        <HeroSearch />
+      </div>
+
+      <div className="journey-panel mt-3 hidden rounded-2xl bg-white p-5 text-foreground shadow-2xl shadow-navy-deep/40 group-has-[#journey-request:checked]/journey:block sm:p-6">
+        <div className="grid items-center gap-6 md:grid-cols-[1fr_auto]">
+          <div>
+            <p className="font-display flex items-center gap-2 text-xl font-semibold text-navy">
+              <span className="inline-flex size-9 items-center justify-center rounded-xl bg-amber-100 text-amber-700">
+                <PackageIcon className="size-4.5" aria-hidden="true" />
+              </span>
+              Need something carried?
+            </p>
+            <p className="mt-2 max-w-xl text-sm leading-6 text-muted-foreground">
+              Say what it is, where it’s going and when you need it there. Travellers flying that
+              way can contact you.
+            </p>
+            <ul className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-sm font-medium text-navy">
+              {[
+                "Free to post",
+                "Your contact details stay private",
+                "You agree everything directly",
+              ].map((t) => (
+                <li key={t} className="flex items-center gap-1.5">
+                  <CheckIcon className="size-4 text-emerald-600" aria-hidden="true" /> {t}
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div className="flex flex-col gap-2 sm:flex-row md:flex-col">
+            <Link
+              href="/dashboard/parcels/new"
+              className={cn(buttonVariants({ size: "lg" }), "h-12 gap-2 rounded-xl px-6 text-base")}
+            >
+              <PackagePlusIcon aria-hidden="true" /> Post a parcel request
+            </Link>
+            <Link
+              href="/parcels"
+              className={cn(
+                buttonVariants({ variant: "outline", size: "lg" }),
+                "h-12 gap-2 rounded-xl px-6",
+              )}
+            >
+              <PackageSearchIcon aria-hidden="true" /> Browse requests
+            </Link>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** The two sides of the marketplace, each with its two actions. */
+function TwoWays() {
+  const ways = [
+    {
+      id: "send",
+      eyebrow: "Sending something",
+      title: "Get it carried by a traveller",
+      body: "Find a traveller already flying your route with spare kilograms, or post a free request and let them come to you.",
+      icon: PackageIcon,
+      accent: "from-amber-400 to-navy",
+      chip: "bg-amber-50 text-amber-700 ring-amber-100",
+      primary: { href: "/explore", label: "Find luggage space" },
+      secondary: { href: "/dashboard/parcels/new", label: "Post a parcel request" },
+    },
+    {
+      id: "travel",
+      eyebrow: "Travelling",
+      title: "Make use of your spare baggage allowance",
+      body: "List the kilograms you won’t use on your trip, or browse parcel requests from people who need something taken your way.",
+      icon: PlaneIcon,
+      accent: "from-sky to-navy",
+      chip: "bg-sky-mist text-sky-ink ring-sky/15",
+      primary: { href: "/dashboard/listings/new", label: "List your space" },
+      secondary: { href: "/parcels", label: "Find parcels to carry" },
+    },
+  ] as const;
+  return (
+    <Section tone="muted" id="two-ways">
+      <SectionHeading
+        eyebrow="Two ways to use it"
+        title="Whether you’re sending or travelling"
+        description="Every arrangement is made directly between the people involved. You choose who to contact and what to agree."
+        align="center"
+      />
+      <div className="mt-12 grid gap-6 lg:grid-cols-2">
+        {ways.map((w) => (
+          <div key={w.id} className="route-reveal">
+            <article
+              aria-labelledby={`way-${w.id}`}
+              className="relative flex h-full flex-col overflow-hidden rounded-3xl border bg-card p-6 shadow-sm transition hover:-translate-y-0.5 hover:shadow-lg motion-reduce:transition-none motion-reduce:hover:translate-y-0 sm:p-8"
+            >
+              <span
+                aria-hidden="true"
+                className={cn("absolute inset-x-0 top-0 h-1.5 bg-linear-to-r", w.accent)}
+              />
+              <span
+                className={cn(
+                  "inline-flex size-12 items-center justify-center rounded-2xl ring-1",
+                  w.chip,
+                )}
+              >
+                <w.icon className="size-5" aria-hidden="true" />
+              </span>
+              <p className="mt-5 text-xs font-semibold tracking-[0.16em] text-muted-foreground uppercase">
+                {w.eyebrow}
+              </p>
+              <h3 id={`way-${w.id}`} className="font-display mt-1 text-2xl font-semibold text-navy">
+                {w.title}
+              </h3>
+              <p className="mt-3 leading-7 text-muted-foreground">{w.body}</p>
+              <div className="mt-auto flex flex-col gap-3 pt-7 sm:flex-row">
+                <Link
+                  href={w.primary.href}
+                  className={cn(buttonVariants({ size: "lg" }), "h-11 gap-2 rounded-xl px-5")}
+                >
+                  {w.primary.label} <ArrowRightIcon data-icon="inline-end" />
+                </Link>
+                <Link
+                  href={w.secondary.href}
+                  className={cn(
+                    buttonVariants({ variant: "outline", size: "lg" }),
+                    "h-11 rounded-xl px-5",
+                  )}
+                >
+                  {w.secondary.label}
+                </Link>
+              </div>
+            </article>
+          </div>
+        ))}
+      </div>
+    </Section>
   );
 }
 
@@ -141,9 +333,81 @@ function RecentListings() {
   );
 }
 
+function RecentParcelRequests() {
+  return (
+    <Section tone="muted" id="recent-requests">
+      <div className="flex flex-col justify-between gap-6 sm:flex-row sm:items-end">
+        <SectionHeading
+          eyebrow="Parcel requests"
+          title="Things people need carried"
+          description="Each request shows what it is, its approximate weight, the route and the date it’s needed by."
+        />
+        <Link
+          href="/parcels"
+          className={cn(buttonVariants({ variant: "outline", size: "lg" }), "h-11 px-5")}
+        >
+          Browse all requests <ArrowRightIcon data-icon="inline-end" />
+        </Link>
+      </div>
+      <Suspense
+        fallback={
+          <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3" aria-hidden="true">
+            {[0, 1, 2].map((i) => (
+              <div key={i} className="h-56 animate-pulse rounded-2xl bg-white" />
+            ))}
+          </div>
+        }
+      >
+        <RecentParcelCards />
+      </Suspense>
+    </Section>
+  );
+}
+
+/** Only real, live requests (plus labelled samples outside production). */
+async function RecentParcelCards() {
+  await connection();
+  const requests = await getRecentParcelRequests(getDb(), {
+    includeDemo: env.APP_ENV !== "production",
+  });
+  const now = new Date();
+  const saveState = await getSaveStates(requests, "/#recent-requests");
+
+  if (requests.length === 0) {
+    return (
+      <div className="mt-10 flex flex-col items-center rounded-3xl border border-dashed border-amber-200 bg-white px-6 py-14 text-center">
+        <div className="mb-5 inline-flex size-14 items-center justify-center rounded-2xl bg-amber-50 text-amber-700 shadow-sm">
+          <PackageIcon className="size-6" aria-hidden="true" />
+        </div>
+        <h3 className="text-xl font-semibold text-navy">No parcel requests yet</h3>
+        <p className="mt-2 max-w-md text-muted-foreground">
+          Need something taken to another country? Post a free request and travellers on your route
+          can get in touch.
+        </p>
+        <Link
+          href="/dashboard/parcels/new"
+          className={cn(buttonVariants({ size: "lg" }), "mt-6 h-11 px-5")}
+        >
+          Post a parcel request
+        </Link>
+      </div>
+    );
+  }
+
+  return (
+    <ul className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+      {requests.map((r) => (
+        <li key={r.id} className="route-reveal">
+          <ParcelCard request={r} now={now} save={saveState(r.id)} />
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 function PopularRoutes() {
   return (
-    <Section tone="muted" className="[--ticket-notch:var(--muted)]">
+    <Section className="[--ticket-notch:var(--background)]">
       <div className="flex flex-col justify-between gap-6 sm:flex-row sm:items-end">
         <SectionHeading
           eyebrow="Popular routes"

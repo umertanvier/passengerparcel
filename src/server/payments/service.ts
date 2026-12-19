@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { asSpace } from "@/lib/listing-kind";
 import { aliasedTable, and, desc, eq, inArray, isNull, lt, lte, sql } from "drizzle-orm";
 import type { Database } from "@/db/create-db";
 import {
@@ -62,8 +63,11 @@ async function loadOwnListing(db: Database, userId: string, listingId: string) {
     .innerJoin(currency, eq(currency.code, listing.currencyCode))
     .innerJoin(originCity, eq(originCity.id, listing.originCityId))
     .innerJoin(destinationCity, eq(destinationCity.id, listing.destinationCityId))
-    .where(and(eq(listing.id, listingId), eq(listing.publisherId, userId)));
-  return row ?? null;
+    // Luggage space only: a parcel request is never charged.
+    .where(
+      and(eq(listing.id, listingId), eq(listing.publisherId, userId), eq(listing.kind, "space")),
+    );
+  return row ? { ...row, listing: asSpace(row.listing) } : null;
 }
 
 export type CheckoutPreview = {
@@ -361,16 +365,12 @@ export async function applyPaymentOutcome(
   });
 }
 
-type Tx = Parameters<Parameters<Database["transaction"]>[0]>[0];
+export type Tx = Parameters<Parameters<Database["transaction"]>[0]>[0];
 
-/**
- * Puts a listing live, or holds it for review if a risk rule matches
- * (PLAN.md decision 9). Returns the matching flags (empty: published).
- */
-async function publishOrHold(
+/** The risk rules a listing matches now (empty: none). Both kinds of listing. */
+export async function listingRiskFlags(
   tx: Tx,
   l: typeof listing.$inferSelect,
-  reason: string,
   now: Date,
 ): Promise<string[]> {
   const rules = await tx
@@ -381,14 +381,27 @@ async function publishOrHold(
     .select({ createdAt: user.createdAt })
     .from(user)
     .where(eq(user.id, l.publisherId));
-  const flags = evaluateRisk(rules, {
-    text: [l.description, l.routeNotes, l.airlineName].filter(Boolean).join(" | "),
+  return evaluateRisk(rules, {
+    text: [l.itemName, l.description, l.routeNotes, l.airlineName].filter(Boolean).join(" | "),
     originCountry: l.originCountry,
     destinationCountry: l.destinationCountry,
     accountCreatedAt: publisher?.createdAt ?? now,
     capacityKg: l.capacityKg,
     now,
   });
+}
+
+/**
+ * Puts a listing live, or holds it for review if a risk rule matches
+ * (PLAN.md decision 9). Returns the matching flags (empty: published).
+ */
+export async function publishOrHold(
+  tx: Tx,
+  l: typeof listing.$inferSelect,
+  reason: string,
+  now: Date,
+): Promise<string[]> {
+  const flags = await listingRiskFlags(tx, l, now);
   const to = flags.length ? ("pending_moderation" as const) : ("published" as const);
   await tx
     .update(listing)

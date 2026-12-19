@@ -23,8 +23,72 @@ import {
   makeSlug,
 } from "../src/lib/listing-rules";
 import { createCipher, deriveDevKey } from "../src/server/listings/crypto";
+import { PARCEL_DECLARATION_VERSION } from "../src/lib/validation/parcel-request";
 
 const DEMO_USER_ID = "demo-sample-publisher";
+
+/** Sample parcel requests: [from city, country, to city, country, days ahead, kg, item, contents, budget?, currency] */
+const REQUEST_SAMPLES: [
+  string,
+  string,
+  string,
+  string,
+  number,
+  number,
+  string,
+  string,
+  string | null,
+  string,
+][] = [
+  [
+    "London",
+    "GB",
+    "Lagos",
+    "NG",
+    14,
+    3,
+    "Children’s clothing",
+    "Six children’s T-shirts, two pairs of jeans and a winter jacket, all new with tags.",
+    "40",
+    "GBP",
+  ],
+  [
+    "Toronto",
+    "CA",
+    "Karachi",
+    "PK",
+    20,
+    1.5,
+    "Wedding cards",
+    "About 120 printed wedding invitation cards with envelopes, unsealed in a clear box.",
+    null,
+    "CAD",
+  ],
+  [
+    "Manchester",
+    "GB",
+    "Accra",
+    "GH",
+    25,
+    5,
+    "Books for a school",
+    "Twelve paperback children’s books and two dictionaries for a primary school library.",
+    "30",
+    "GBP",
+  ],
+  [
+    "Houston",
+    "US",
+    "Lagos",
+    "NG",
+    30,
+    2,
+    "Phone accessories",
+    "Two phone chargers, three cables and a power bank under 100 Wh, in original packaging that can be opened.",
+    "35",
+    "USD",
+  ],
+];
 
 /** [from city, country, to city, country, days ahead, kg, price, currency, airline?] */
 const SAMPLES: [string, string, string, string, number, number, string, string, string?][] = [
@@ -146,7 +210,81 @@ async function main() {
       created++;
     }
 
-    console.log(`✓ Created ${created} sample listings (labelled "Sample listing").`);
+    // Parcel requests, also marked as samples.
+    let requests = 0;
+    for (const [
+      fromName,
+      fromCc,
+      toName,
+      toCc,
+      days,
+      kg,
+      item,
+      contents,
+      budget,
+      cur,
+    ] of REQUEST_SAMPLES) {
+      const pick = async (name: string, cc: string) => {
+        const [row] = await db
+          .select({ id: city.id, name: city.name, enabled: country.listingsEnabled })
+          .from(city)
+          .innerJoin(country, eq(country.code, city.countryCode))
+          .where(
+            and(eq(city.countryCode, cc), sql`lower(${city.asciiName}) = ${name.toLowerCase()}`),
+          )
+          .orderBy(desc(city.population))
+          .limit(1);
+        return row;
+      };
+      const [from, to] = [await pick(fromName, fromCc), await pick(toName, toCc)];
+      if (!from || !to || !from.enabled || !to.enabled) {
+        skipped.push(`request ${fromName} → ${toName}`);
+        continue;
+      }
+      const neededByDate = addDays(today, days);
+      const [row] = await db
+        .insert(listing)
+        .values({
+          kind: "request",
+          slug: `parcel-${makeSlug(from.name, to.name, neededByDate, `sample-${randomBytes(2).toString("hex")}`)}`,
+          publisherId: DEMO_USER_ID,
+          originCountry: fromCc,
+          originCityId: from.id,
+          destinationCountry: toCc,
+          destinationCityId: to.id,
+          itemName: item,
+          description: `SAMPLE REQUEST for testing PassengerParcel. ${contents}`,
+          capacityKg: kg,
+          neededByDate,
+          budgetMinor: budget === null ? null : Math.round(Number(budget) * 100),
+          currencyCode: cur,
+          contentsDeclaredAt: new Date(),
+          contentsDeclarationVersion: PARCEL_DECLARATION_VERSION,
+          status: "published",
+          termsAcceptedAt: new Date(),
+          termsVersion: LISTING_TERMS_VERSION,
+          publishedAt: new Date(Date.now() - requests * 5 * 3600_000),
+          expiresAt: computeExpiresAt(neededByDate),
+          isDemo: true,
+        })
+        .returning({ id: listing.id });
+      await db.insert(listingContact).values({
+        listingId: row.id,
+        method: "messaging",
+        valueEncrypted: null,
+        consentedAt: new Date(),
+        consentVersion: CONTACT_CONSENT_VERSION,
+      });
+      await db.insert(listingEvent).values({
+        listingId: row.id,
+        actorType: "system",
+        toStatus: "published",
+        reason: "sample data (seed:demo)",
+      });
+      requests++;
+    }
+
+    console.log(`✓ Created ${created} sample listings and ${requests} sample parcel requests.`);
     if (skipped.length) console.log(`  Skipped: ${skipped.join("; ")}`);
   } finally {
     await conn.close();

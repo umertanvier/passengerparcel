@@ -34,7 +34,7 @@ export function MainNavLinks({ pathname }: { pathname: string | null }) {
                 href={item.href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "flex h-9 items-center rounded-full px-4 text-[13.5px] font-medium whitespace-nowrap transition-[color,background-color,box-shadow] duration-200 ease-out outline-none focus-visible:ring-2 focus-visible:ring-sky/80 focus-visible:ring-offset-2 focus-visible:ring-offset-navy-deep",
+                  "flex h-9 items-center rounded-full px-3 text-[13.5px] font-medium whitespace-nowrap transition-[color,background-color,box-shadow] duration-200 ease-out outline-none focus-visible:ring-2 focus-visible:ring-sky/80 focus-visible:ring-offset-2 focus-visible:ring-offset-navy-deep xl:px-4",
                   active
                     ? "bg-white text-navy shadow-[0_6px_18px_-8px_rgba(56,163,224,0.75)]"
                     : "text-white/72 hover:bg-white/[0.08] hover:text-white",

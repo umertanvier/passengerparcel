@@ -92,6 +92,9 @@ const labelDate = new Intl.DateTimeFormat("en-GB", {
   timeZone: "UTC",
 });
 
+/** A trip's departure date, or a parcel request's needed-by date, as YYYY-MM-DD. */
+const listingDate = sql<string>`coalesce(${listing.departureDate}, ${listing.neededByDate})::text`;
+
 function routeLabel(r: { origin: string; destination: string; departureDate: string }) {
   return `${r.origin} → ${r.destination}, ${labelDate.format(new Date(`${r.departureDate}T00:00:00Z`))}`;
 }
@@ -156,7 +159,7 @@ export async function createReport(
       status: listing.status,
       isDemo: listing.isDemo,
       slug: listing.slug,
-      departureDate: listing.departureDate,
+      departureDate: listingDate,
       origin: originCity.name,
       destination: destinationCity.name,
       publisherName: user.name,
@@ -353,9 +356,12 @@ export async function listModerationQueue(db: Database) {
       destination: destinationCity.name,
       originCountry: listing.originCountry,
       destinationCountry: listing.destinationCountry,
-      departureDate: listing.departureDate,
+      departureDate: listingDate,
+      kind: listing.kind,
+      itemName: listing.itemName,
       capacityKg: listing.capacityKg,
       pricePerKgMinor: listing.pricePerKgMinor,
+      budgetMinor: listing.budgetMinor,
       currencyCode: listing.currencyCode,
       minorUnits: sql<number>`coalesce((select c.minor_units from ${currency} c where c.code = "listing"."currency_code"), 2)`,
       airlineName: listing.airlineName,
@@ -376,7 +382,7 @@ export async function listModerationQueue(db: Database) {
     .innerJoin(destinationCity, eq(destinationCity.id, listing.destinationCityId))
     .innerJoin(user, eq(user.id, listing.publisherId))
     .where(eq(listing.status, "pending_moderation"))
-    .orderBy(listing.departureDate);
+    .orderBy(listingDate);
   return rows;
 }
 
@@ -396,7 +402,7 @@ async function lockListing(tx: Tx, listingId: string) {
       slug: listing.slug,
       status: listing.status,
       publishedAt: listing.publishedAt,
-      departureDate: listing.departureDate,
+      departureDate: listingDate,
       origin: originCity.name,
       destination: destinationCity.name,
       publisherEmail: user.email,
@@ -728,10 +734,11 @@ export async function searchListingsForStaff(
     .select({
       id: listing.id,
       slug: listing.slug,
+      kind: listing.kind,
       status: listing.status,
       origin: originCity.name,
       destination: destinationCity.name,
-      departureDate: listing.departureDate,
+      departureDate: listingDate,
       capacityKg: listing.capacityKg,
       isDemo: listing.isDemo,
       riskFlags: listing.riskFlags,
@@ -751,6 +758,7 @@ export async function searchListingsForStaff(
         like
           ? or(
               ilike(listing.slug, like),
+              ilike(listing.itemName, like),
               ilike(user.email, like),
               ilike(originCity.name, like),
               ilike(destinationCity.name, like),

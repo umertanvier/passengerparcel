@@ -408,6 +408,7 @@ export async function sendPendingAlerts(
     .innerJoin(currency, eq(currency.code, listing.currencyCode))
     .where(
       and(
+        eq(listing.kind, "space"),
         isNull(alertMatch.emailedAt),
         isNull(alertMatch.skippedReason),
         eq(savedSearch.alertsPaused, false),
@@ -454,9 +455,10 @@ export async function sendPendingAlerts(
       searchName: first.searchName,
       criteria: describeFilters(first.filters, first.flexDays),
       digest: first.frequency === "daily",
+      // Only luggage space matches reach here (see the query above), so trip fields are set.
       listings: matches.slice(0, MAX_LISTINGS_PER_EMAIL).map((m) => ({
         title: `${m.originCity} → ${m.destinationCity}`,
-        detail: `${shortDate(m.departureDate)} · ${m.capacityKg} kg · ${formatMoney(m.pricePerKgMinor, m.currencyCode, m.minorUnits)} per kg`,
+        detail: `${shortDate(m.departureDate ?? "")} · ${m.capacityKg} kg · ${formatMoney(m.pricePerKgMinor ?? 0, m.currencyCode, m.minorUnits)} per kg`,
         url: `${deps.siteUrl}/listings/${m.slug}`,
       })),
       moreCount: Math.max(0, matches.length - MAX_LISTINGS_PER_EMAIL),

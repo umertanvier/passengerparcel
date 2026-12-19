@@ -17,6 +17,7 @@ import { createAuth } from "../src/server/auth/create-auth";
 import { createCipher, deriveDevKey } from "../src/server/listings/crypto";
 import { LAUNCH_TRIAL } from "../src/lib/launch-offer";
 import { createListing } from "../src/server/listings/service";
+import { createParcelRequest } from "../src/server/parcels/service";
 import { TRIAL_KEY, writeSetting } from "../src/server/payments/pricing-settings";
 
 /** Test accounts (random passwords), read by the tests. Git-ignored with the rest of .data/. */
@@ -123,7 +124,55 @@ async function main() {
         .set({ status: "published", publishedAt: new Date() })
         .where(eq(listing.id, res.data.id));
     }
-    console.log("✓ E2E database ready (4 accounts, 3 live listings)");
+    // Live parcel requests by the member, for the parcel request tests.
+    const requestSeeds = [
+      {
+        from: ["GB", "London"],
+        to: ["NG", "Lagos"],
+        day: 18,
+        kg: 3,
+        item: "Children’s clothing",
+        budget: "40",
+        messaging: true,
+      },
+      {
+        from: ["GB", "Manchester"],
+        to: ["GH", "Accra"],
+        day: 26,
+        kg: 6,
+        item: "Books for a school",
+        budget: "",
+        messaging: false,
+      },
+    ];
+    for (const r of requestSeeds) {
+      const res = await createParcelRequest({ db: conn.db, cipher }, ids.member, {
+        originCountry: r.from[0],
+        originCityId: await cityId(r.from[0], r.from[1]),
+        destinationCountry: r.to[0],
+        destinationCityId: await cityId(r.to[0], r.to[1]),
+        itemName: r.item,
+        contents: `End-to-end test request: ${r.item.toLowerCase()}, packed open for inspection.`,
+        weightKg: r.kg,
+        neededByDate: iso(r.day),
+        budget: r.budget,
+        currencyCode: "GBP",
+        contacts: {
+          email: { enabled: true, value: ACCOUNTS.member.email, consent: true },
+          messaging: { enabled: r.messaging, value: "", consent: r.messaging },
+        },
+        declareContents: true,
+        notProhibited: true,
+        allowInspection: true,
+        unsealed: true,
+        ownership: true,
+        acceptTerms: true,
+      });
+      if (!res.ok || res.data.heldForReview) {
+        throw new Error(`Seed parcel request failed: ${JSON.stringify(res)}`);
+      }
+    }
+    console.log("✓ E2E database ready (4 accounts, 3 live listings, 2 parcel requests)");
   } finally {
     await conn.close();
   }

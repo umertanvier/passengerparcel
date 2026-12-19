@@ -52,9 +52,14 @@ async function Conversation({ params }: Pick<PageProps<"/dashboard/messages/[id]
           <div>
             <h1 className="text-2xl font-bold text-navy sm:text-3xl">{c.otherName}</h1>
             <p className="mt-1 text-sm text-muted-foreground">
-              {c.side === "publisher" ? "About your listing" : "Your enquiry"}:{" "}
+              {c.side === "publisher"
+                ? c.listing?.isRequest
+                  ? "About your parcel request"
+                  : "About your listing"
+                : "Your enquiry"}
+              :{" "}
               {c.listing?.live ? (
-                <Link href={`/listings/${c.listing.slug}`} className="text-sky-ink hover:underline">
+                <Link href={c.listing.path} className="text-sky-ink hover:underline">
                   {c.listingLabel}
                 </Link>
               ) : (

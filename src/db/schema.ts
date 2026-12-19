@@ -3,6 +3,7 @@ import {
   bigint,
   boolean,
   char,
+  check,
   customType,
   date,
   index,
@@ -129,11 +130,18 @@ export const listingStatus = pgEnum("listing_status", [
   "payment_failed",
 ]);
 
+/**
+ * "space": a traveller offering spare luggage space (the original listing).
+ * "request": someone who needs a parcel carried. Requests are always free.
+ */
+export const listingKind = pgEnum("listing_kind", ["space", "request"]);
+
 export const listing = pgTable(
   "listing",
   {
     id: uuid("id").primaryKey().defaultRandom(),
     slug: text("slug").notNull().unique(),
+    kind: listingKind("kind").notNull().default("space"),
     publisherId: text("publisher_id")
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
@@ -151,20 +159,31 @@ export const listing = pgTable(
       .notNull()
       .references(() => city.id),
 
-    /** Calendar date of departure, in the origin's local time. */
-    departureDate: date("departure_date").notNull(),
+    /** Calendar date of departure, in the origin's local time. Luggage space only. */
+    departureDate: date("departure_date"),
     /** Optional local departure time, "HH:MM". */
     departureTime: text("departure_time"),
     arrivalDate: date("arrival_date"),
-    /** Last calendar date the traveller accepts enquiries (≤ departure date). */
-    enquiryDeadline: date("enquiry_deadline").notNull(),
+    /** Last calendar date the traveller accepts enquiries (≤ departure date). Luggage space only. */
+    enquiryDeadline: date("enquiry_deadline"),
 
+    /** Space offered, or for a parcel request its approximate weight. */
     capacityKg: numeric("capacity_kg", { precision: 6, scale: 1, mode: "number" }).notNull(),
-    /** Asking price per kg in minor units of `currencyCode` (e.g. cents). */
-    pricePerKgMinor: bigint("price_per_kg_minor", { mode: "number" }).notNull(),
+    /** Asking price per kg in minor units of `currencyCode` (e.g. cents). Luggage space only. */
+    pricePerKgMinor: bigint("price_per_kg_minor", { mode: "number" }),
     currencyCode: char("currency_code", { length: 3 })
       .notNull()
       .references(() => currency.code),
+
+    /** Parcel request: a short name for what's being sent, e.g. "Clothing". */
+    itemName: text("item_name"),
+    /** Parcel request: the date the sender needs it there by. */
+    neededByDate: date("needed_by_date"),
+    /** Parcel request: optional budget for the whole parcel, in minor units of `currencyCode`. */
+    budgetMinor: bigint("budget_minor", { mode: "number" }),
+    /** Parcel request: when the sender accepted the contents declarations, and which wording. */
+    contentsDeclaredAt: timestamp("contents_declared_at", { withTimezone: true }),
+    contentsDeclarationVersion: text("contents_declaration_version"),
 
     airlineName: text("airline_name"),
     description: text("description"),
@@ -200,6 +219,20 @@ export const listing = pgTable(
     index("listing_publisher_idx").on(t.publisherId),
     index("listing_status_departure_idx").on(t.status, t.departureDate),
     index("listing_route_idx").on(t.originCountry, t.destinationCountry),
+    index("listing_kind_status_idx").on(t.kind, t.status, t.expiresAt),
+    // Each kind always has its own fields; luggage space keeps everything it had.
+    check(
+      "listing_kind_fields_check",
+      sql`(${t.kind} = 'space'
+        AND ${t.departureDate} IS NOT NULL AND ${t.enquiryDeadline} IS NOT NULL
+        AND ${t.pricePerKgMinor} IS NOT NULL
+        AND ${t.itemName} IS NULL AND ${t.neededByDate} IS NULL AND ${t.budgetMinor} IS NULL)
+      OR (${t.kind} = 'request'
+        AND ${t.itemName} IS NOT NULL AND ${t.neededByDate} IS NOT NULL
+        AND ${t.description} IS NOT NULL
+        AND ${t.contentsDeclaredAt} IS NOT NULL AND ${t.contentsDeclarationVersion} IS NOT NULL
+        AND ${t.departureDate} IS NULL AND ${t.pricePerKgMinor} IS NULL)`,
+    ),
   ],
 );
 

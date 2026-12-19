@@ -152,6 +152,9 @@ export async function startConversation(
       expiresAt: listing.expiresAt,
       isDemo: listing.isDemo,
       departureDate: listing.departureDate,
+      kind: listing.kind,
+      itemName: listing.itemName,
+      neededByDate: listing.neededByDate,
       origin: originCity.name,
       destination: destinationCity.name,
       banned: user.banned,
@@ -209,7 +212,11 @@ export async function startConversation(
     return fail("You’ve sent a lot of messages in the last hour. Please wait a while.");
   }
 
-  const label = `${l.origin} → ${l.destination}, ${labelDate.format(new Date(`${l.departureDate}T00:00:00Z`))}`;
+  const day = (d: string) => labelDate.format(new Date(`${d}T00:00:00Z`));
+  const label =
+    l.kind === "request"
+      ? `Parcel request: ${l.itemName}, ${l.origin} → ${l.destination}, by ${day(l.neededByDate ?? "")}`
+      : `${l.origin} → ${l.destination}, ${day(l.departureDate ?? "")}`;
   const conversationId = await db.transaction(async (tx) => {
     const [c] = await tx
       .insert(conversation)
@@ -462,7 +469,12 @@ export async function getConversation(
     : [];
   const [l] = c.listingId
     ? await db
-        .select({ slug: listing.slug, status: listing.status, expiresAt: listing.expiresAt })
+        .select({
+          slug: listing.slug,
+          kind: listing.kind,
+          status: listing.status,
+          expiresAt: listing.expiresAt,
+        })
         .from(listing)
         .where(eq(listing.id, c.listingId))
     : [];
@@ -497,7 +509,14 @@ export async function getConversation(
     otherId,
     otherName: other ? publicName(other.name) : "Deleted account",
     listingLabel: c.listingLabel,
-    listing: l ? { slug: l.slug, live: l.status === "published" && l.expiresAt > now } : null,
+    listing: l
+      ? {
+          slug: l.slug,
+          path: `${l.kind === "request" ? "/parcels" : "/listings"}/${l.slug}`,
+          isRequest: l.kind === "request",
+          live: l.status === "published" && l.expiresAt > now,
+        }
+      : null,
     blockedByMe: Boolean(blockedByMe),
     cannotReply: await replyBlocker(db, userId, otherId, now),
     messages: messages.map((m) => ({

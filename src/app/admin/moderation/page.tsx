@@ -81,14 +81,32 @@ async function Moderation({
                         {l.origin} → {l.destination}
                       </p>
                       <p className="text-sm text-muted-foreground">
-                        {l.originCountry} → {l.destinationCountry} · departs{" "}
-                        {dateOnly.format(new Date(l.departureDate))} · {l.capacityKg} kg ·{" "}
-                        {formatMoney(l.pricePerKgMinor, l.currencyCode, l.minorUnits)} per kg
-                        {l.airlineName ? ` · ${l.airlineName}` : ""}
+                        {l.kind === "request" ? (
+                          <>
+                            Parcel request: {l.itemName} · {l.originCountry} →{" "}
+                            {l.destinationCountry} · needed by{" "}
+                            {dateOnly.format(new Date(l.departureDate))} · about {l.capacityKg} kg
+                            {l.budgetMinor !== null
+                              ? ` · budget ${formatMoney(l.budgetMinor, l.currencyCode, l.minorUnits)}`
+                              : ""}
+                          </>
+                        ) : (
+                          <>
+                            {l.originCountry} → {l.destinationCountry} · departs{" "}
+                            {dateOnly.format(new Date(l.departureDate))} · {l.capacityKg} kg ·{" "}
+                            {formatMoney(l.pricePerKgMinor ?? 0, l.currencyCode, l.minorUnits)} per
+                            kg
+                            {l.airlineName ? ` · ${l.airlineName}` : ""}
+                          </>
+                        )}
                       </p>
                     </div>
                     <Pill tone={firstReview ? "info" : "warn"}>
-                      {firstReview ? "First review (paid)" : "Was live, now held"}
+                      {firstReview
+                        ? l.kind === "request"
+                          ? "First review (free request)"
+                          : "First review (paid)"
+                        : "Was live, now held"}
                     </Pill>
                   </div>
 

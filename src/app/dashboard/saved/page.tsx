@@ -4,6 +4,7 @@ import Link from "next/link";
 import { io } from "next/cache";
 import { CompassIcon, StarIcon } from "lucide-react";
 import { ListingCard } from "@/components/listings/listing-card";
+import { ParcelCard } from "@/components/parcels/parcel-card";
 import { PageSkeleton } from "@/components/dashboard/page-skeleton";
 import { buttonVariants } from "@/components/ui/button";
 import { getDb } from "@/db";
@@ -11,6 +12,7 @@ import { env } from "@/env";
 import { cn } from "@/lib/utils";
 import { requireUser } from "@/server/auth";
 import { getSavedListings, type SavedListingCard } from "@/server/listings/search";
+import { getSavedParcelRequests } from "@/server/parcels/search";
 
 export const metadata: Metadata = { title: "Saved listings" };
 
@@ -26,10 +28,11 @@ async function SavedListings() {
   const user = await requireUser("/dashboard/saved");
   await io(); // whether a trip has departed depends on today's date
   const now = new Date();
-  const saved = await getSavedListings(getDb(), user.id, {
-    now,
-    includeDemo: env.APP_ENV !== "production",
-  });
+  const options = { now, includeDemo: env.APP_ENV !== "production" };
+  const [saved, savedRequests] = await Promise.all([
+    getSavedListings(getDb(), user.id, options),
+    getSavedParcelRequests(getDb(), user.id, options),
+  ]);
   const available = saved.filter((l) => l.available);
   const ended = saved.filter((l) => !l.available);
 
@@ -83,6 +86,29 @@ async function SavedListings() {
             </section>
           )}
         </>
+      )}
+
+      {savedRequests.length > 0 && (
+        <section aria-labelledby="saved-requests" className="space-y-4 border-t pt-8">
+          <div>
+            <h2 id="saved-requests" className="font-display text-lg font-semibold text-navy">
+              Saved parcel requests
+            </h2>
+            <p className="text-sm text-muted-foreground">
+              Requests you’ve starred. Faded ones have ended or been paused by the sender.
+            </p>
+          </div>
+          <ul className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+            {savedRequests.map((r) => (
+              <li
+                key={r.id}
+                className={cn(!r.available && "opacity-60 grayscale-[40%] hover:opacity-90")}
+              >
+                <ParcelCard request={r} now={now} save={{ signedIn: true, saved: true }} />
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
     </div>
   );

@@ -20,11 +20,15 @@ export function ContactReveal({
   listingId,
   routeLabel,
   methods,
+  contactRole = "traveller",
 }: {
   listingId: string;
   routeLabel: string;
   methods: ContactMethod[];
+  /** Who posted it: a traveller with space, or a sender with a parcel request. */
+  contactRole?: "traveller" | "sender";
 }) {
+  const sender = contactRole === "sender";
   const [contacts, setContacts] = useState<RevealedContact[] | null>(null);
   const [error, setError] = useState<string>();
   const [token, setToken] = useState<string | null>(null);
@@ -81,8 +85,9 @@ export function ContactReveal({
           })}
         </ul>
         <p className="text-xs leading-5 text-muted-foreground">
-          Agree everything directly with the traveller. Never hand over an item you haven’t let them
-          inspect, and never pay in advance to someone you can’t verify.
+          {sender
+            ? "Agree everything directly with the sender. Inspect every item yourself before you agree, never accept anything sealed, and never pay in advance to someone you can’t verify."
+            : "Agree everything directly with the traveller. Never hand over an item you haven’t let them inspect, and never pay in advance to someone you can’t verify."}
         </p>
       </div>
     );
@@ -91,7 +96,7 @@ export function ContactReveal({
   return (
     <div className="space-y-3">
       <p className="text-sm text-muted-foreground">
-        The traveller can be contacted by{" "}
+        The {contactRole} can be contacted by{" "}
         {methods
           .map((m) => CONTACT_METHOD_LABELS[m])
           .join(", ")
@@ -119,7 +124,8 @@ export function ContactReveal({
       )}
       <p className="flex items-start gap-1.5 text-xs leading-5 text-muted-foreground">
         <ShieldCheckIcon className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
-        Contact details are shown on request to protect travellers from spam.
+        Contact details are shown on request to protect {sender ? "members" : "travellers"} from
+        spam.
       </p>
     </div>
   );

@@ -12,7 +12,7 @@ const optionalText = (max: number, label: string) =>
 
 const isoDate = (label: string) => z.string().refine(isIsoDate, `Choose a valid ${label}`);
 
-const contactEntry = z.object({
+export const contactEntry = z.object({
   enabled: z.boolean(),
   value: z.string().trim().max(254).optional().default(""),
   consent: z.boolean(),
@@ -68,13 +68,7 @@ export function listingSchema(now: Date) {
       airlineName: optionalText(L.maxAirlineLength, "Airline"),
       description: optionalText(L.maxDescriptionLength, "Description"),
       routeNotes: optionalText(L.maxRouteNotesLength, "Route notes"),
-      contacts: z.object({
-        email: contactEntry,
-        messaging: contactEntry,
-      }),
-      /** Optional. Only the owner sees it unless `showPhone` is on. */
-      phone: z.string().trim().max(40, "That number is too long").optional().default(""),
-      showPhone: z.boolean().optional().default(false),
+      ...contactFields,
       acceptTerms: z.literal(true, {
         error: "Confirm that your listing follows the rules",
       }),
@@ -99,28 +93,53 @@ export function listingSchema(now: Date) {
       if (v.enquiryDeadline < earliest)
         issue(["enquiryDeadline"], "The enquiry deadline can’t be in the past");
 
-      const methods = (["email", "messaging"] as const).filter((m) => v.contacts[m].enabled);
-      if (methods.length === 0 && !(v.phone && v.showPhone)) {
-        issue(
-          ["contacts"],
-          v.phone
-            ? "Choose at least one way for people to contact you. A hidden phone number doesn’t count"
-            : "Choose at least one way for people to contact you",
-        );
-      }
-      for (const method of methods) {
-        const entry = v.contacts[method];
-        if (!entry.consent) {
-          issue(["contacts", method, "consent"], "Confirm you agree to show this contact method");
-        }
-        if (method === "email" && !z.email().safeParse(entry.value).success) {
-          issue(["contacts", method, "value"], "Enter a valid email address");
-        }
-      }
-      if (v.phone && !normalisePhone(v.phone)) {
-        issue(["phone"], "Enter a valid number with country code, e.g. +44 7911 123456");
-      }
+      checkContacts(v, issue);
     });
+}
+
+/** Contact choices shared by luggage space listings and parcel requests. */
+export const contactFields = {
+  contacts: z.object({
+    email: contactEntry,
+    messaging: contactEntry,
+  }),
+  /** Optional. Only the owner sees it unless `showPhone` is on. */
+  phone: z.string().trim().max(40, "That number is too long").optional().default(""),
+  showPhone: z.boolean().optional().default(false),
+};
+
+type ContactValues = {
+  contacts: Record<"email" | "messaging", z.output<typeof contactEntry>>;
+  phone: string;
+  showPhone: boolean;
+};
+
+/** At least one way to be contacted, each with consent; a valid email and phone. */
+export function checkContacts(
+  v: ContactValues,
+  issue: (path: (string | number)[], message: string) => void,
+) {
+  const methods = (["email", "messaging"] as const).filter((m) => v.contacts[m].enabled);
+  if (methods.length === 0 && !(v.phone && v.showPhone)) {
+    issue(
+      ["contacts"],
+      v.phone
+        ? "Choose at least one way for people to contact you. A hidden phone number doesn’t count"
+        : "Choose at least one way for people to contact you",
+    );
+  }
+  for (const method of methods) {
+    const entry = v.contacts[method];
+    if (!entry.consent) {
+      issue(["contacts", method, "consent"], "Confirm you agree to show this contact method");
+    }
+    if (method === "email" && !z.email().safeParse(entry.value).success) {
+      issue(["contacts", method, "value"], "Enter a valid email address");
+    }
+  }
+  if (v.phone && !normalisePhone(v.phone)) {
+    issue(["phone"], "Enter a valid number with country code, e.g. +44 7911 123456");
+  }
 }
 
 export type ListingInput = z.input<ReturnType<typeof listingSchema>>;

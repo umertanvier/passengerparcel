@@ -76,3 +76,28 @@ test("search results stay out of search engines, but Explore itself stays in", a
     page.getByRole("heading", { name: "What a luggage space listing tells you" }),
   ).toBeVisible();
 });
+
+test("parcel requests are in the sitemap, with breadcrumbs for search results", async ({
+  page,
+  request,
+}) => {
+  const xml = await (await request.get("/sitemap.xml")).text();
+  const requests = [...xml.matchAll(/<loc>([^<]+\/parcels\/[^<]+)/g)].map(
+    (m) => new URL(m[1]).pathname,
+  );
+  expect(requests.length).toBeGreaterThan(0);
+
+  await page.goto(requests[0]);
+  const data = JSON.parse(
+    (await page.locator('script[type="application/ld+json"]').first().textContent()) ?? "{}",
+  );
+  expect(data["@type"]).toBe("BreadcrumbList");
+  expect(data.itemListElement.map((i: { name: string }) => i.name).slice(0, 2)).toEqual([
+    "Home",
+    "Parcel requests",
+  ]);
+  expect(new URL(data.itemListElement[2].item).pathname).toBe(requests[0]);
+
+  await page.goto("/");
+  await expect(page).toHaveTitle("Find luggage space or post a parcel request · PassengerParcel");
+});

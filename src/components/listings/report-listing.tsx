@@ -19,7 +19,16 @@ const field =
   "w-full rounded-xl border border-input bg-white px-3 py-2 text-sm shadow-xs outline-none focus-visible:border-sky focus-visible:ring-3 focus-visible:ring-sky/25 aria-invalid:border-destructive";
 
 /** "Report this listing": a small form that goes to the moderation team. */
-export function ReportListing({ listingId, signedIn }: { listingId: string; signedIn: boolean }) {
+export function ReportListing({
+  listingId,
+  signedIn,
+  noun = "listing",
+}: {
+  listingId: string;
+  signedIn: boolean;
+  /** What the page is: "listing" or "request". */
+  noun?: "listing" | "request";
+}) {
   const id = useId();
   const [open, setOpen] = useState(false);
   const [result, setResult] = useState<ReportResult | null>(null);
@@ -55,7 +64,7 @@ export function ReportListing({ listingId, signedIn }: { listingId: string; sign
         <CircleCheckIcon className="mt-0.5 size-5 shrink-0 text-emerald-600" aria-hidden="true" />
         <p>
           Thanks for telling us. Our team will review it.
-          {result.autoHeld && " The listing is hidden while we check."} If someone is in danger,
+          {result.autoHeld && ` The ${noun} is hidden while we check.`} If someone is in danger,
           contact the local police.
         </p>
       </div>
@@ -86,7 +95,7 @@ export function ReportListing({ listingId, signedIn }: { listingId: string; sign
           onClick={() => setOpen(true)}
           className="shrink-0 rounded-full transition-colors hover:border-red-200 hover:bg-red-50 hover:text-red-700"
         >
-          <FlagIcon className="size-4" aria-hidden="true" /> Report this listing
+          <FlagIcon className="size-4" aria-hidden="true" /> Report this {noun}
         </Button>
       </section>
     );
@@ -120,7 +129,7 @@ export function ReportListing({ listingId, signedIn }: { listingId: string; sign
         </span>
         <div>
           <h2 id={`${id}-title`} className="font-semibold text-navy">
-            Report this listing
+            Report this {noun}
           </h2>
           <p className="text-xs text-muted-foreground">
             The person you’re reporting isn’t told who reported them.
@@ -131,7 +140,7 @@ export function ReportListing({ listingId, signedIn }: { listingId: string; sign
         <legend className="mb-2 text-sm font-medium text-navy">What’s the problem with?</legend>
         <div className="grid gap-2 sm:grid-cols-2">
           {[
-            ["listing", "This listing"],
+            ["listing", `This ${noun}`],
             ["user", "The person who posted it"],
           ].map(([value, label]) => (
             <label
@@ -167,7 +176,7 @@ export function ReportListing({ listingId, signedIn }: { listingId: string; sign
           </option>
           {REASONS.map(([v, l]) => (
             <option key={v} value={v}>
-              {l}
+              {v === "fake_or_misleading" ? `Fake or misleading ${noun}` : l}
             </option>
           ))}
         </select>

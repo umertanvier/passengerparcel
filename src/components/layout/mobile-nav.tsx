@@ -15,6 +15,8 @@ import {
   LuggageIcon,
   MenuIcon,
   MessagesSquareIcon,
+  PackageIcon,
+  PackagePlusIcon,
   RouteIcon,
   ShieldCheckIcon,
   ShieldIcon,
@@ -35,6 +37,7 @@ type Icon = ComponentType<{ className?: string }>;
 const NAV_ICONS: Record<string, Icon> = {
   "/": HouseIcon,
   "/explore": CompassIcon,
+  "/parcels": PackageIcon,
   "/how-it-works": RouteIcon,
   "/help": LifeBuoyIcon,
   "/about": InfoIcon,
@@ -83,6 +86,7 @@ function MenuBody({ close }: { close: () => void }) {
   const account: { label: string; href: string; icon: Icon }[] = [
     { label: "Dashboard", href: "/dashboard", icon: LayoutDashboardIcon },
     { label: "My listings", href: "/dashboard/listings", icon: LuggageIcon },
+    { label: "My requests", href: "/dashboard/parcels", icon: PackageIcon },
     { label: "Messages", href: "/dashboard/messages", icon: MessagesSquareIcon },
     { label: "Saved", href: "/dashboard/saved", icon: StarIcon },
     { label: "Profile", href: "/dashboard/profile", icon: UserRoundIcon },
@@ -224,11 +228,22 @@ function MenuBody({ close }: { close: () => void }) {
             focusRing,
           )}
         >
-          Post a listing
+          List your space
           <ArrowRightIcon
             aria-hidden="true"
             className="size-4 transition-transform group-hover/cta:translate-x-0.5"
           />
+        </Link>
+        <Link
+          href="/dashboard/parcels/new"
+          onClick={close}
+          className={cn(
+            "inline-flex h-12 items-center justify-center gap-2 rounded-full border border-amber-300 bg-amber-50 text-[15px] font-semibold text-navy transition-colors hover:bg-amber-100",
+            focusRing,
+          )}
+        >
+          <PackagePlusIcon aria-hidden="true" className="size-4 text-amber-700" /> Post a parcel
+          request
         </Link>
         {user ? (
           <button

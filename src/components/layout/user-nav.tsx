@@ -9,6 +9,7 @@ import {
   LogOutIcon,
   LuggageIcon,
   MessagesSquareIcon,
+  PackageIcon,
   ShieldCheckIcon,
   ShieldIcon,
   StarIcon,
@@ -71,13 +72,13 @@ export function UserNav() {
       <div className="flex items-center gap-1.5">
         <Link
           href="/sign-in"
-          className="inline-flex h-10 items-center rounded-full px-4 text-sm font-medium text-white/80 transition-colors duration-200 outline-none hover:bg-white/[0.08] hover:text-white focus-visible:ring-2 focus-visible:ring-sky/80"
+          className="inline-flex h-10 items-center rounded-full px-3 text-sm font-medium whitespace-nowrap text-white/80 transition-colors duration-200 outline-none hover:bg-white/[0.08] hover:text-white focus-visible:ring-2 focus-visible:ring-sky/80 xl:px-4"
         >
           Sign in
         </Link>
         <Link
           href="/register"
-          className="group/cta inline-flex h-10 items-center gap-1.5 rounded-full bg-white pr-3.5 pl-4.5 text-sm font-semibold text-navy shadow-[0_8px_22px_-10px_rgba(56,163,224,0.8)] transition-[background-color,box-shadow] duration-200 outline-none hover:bg-sky-mist hover:shadow-[0_10px_26px_-10px_rgba(56,163,224,1)] focus-visible:ring-2 focus-visible:ring-sky/80 focus-visible:ring-offset-2 focus-visible:ring-offset-navy-deep"
+          className="group/cta inline-flex h-10 items-center gap-1.5 rounded-full bg-white pr-3.5 pl-4.5 text-sm font-semibold whitespace-nowrap text-navy shadow-[0_8px_22px_-10px_rgba(56,163,224,0.8)] transition-[background-color,box-shadow] duration-200 outline-none hover:bg-sky-mist hover:shadow-[0_10px_26px_-10px_rgba(56,163,224,1)] focus-visible:ring-2 focus-visible:ring-sky/80 focus-visible:ring-offset-2 focus-visible:ring-offset-navy-deep"
         >
           Post a listing
           <ArrowRightIcon
@@ -128,18 +129,21 @@ export function UserNav() {
           </DropdownMenuLabel>
         </DropdownMenuGroup>
         <DropdownMenuGroup>
-          <DropdownMenuLabel className={sectionClass}>Your trips</DropdownMenuLabel>
+          <DropdownMenuLabel className={sectionClass}>Your activity</DropdownMenuLabel>
           <DropdownMenuItem className={itemClass} render={<Link href="/dashboard" />}>
             <LayoutDashboardIcon /> Dashboard
           </DropdownMenuItem>
           <DropdownMenuItem className={itemClass} render={<Link href="/dashboard/listings" />}>
             <LuggageIcon /> My listings
           </DropdownMenuItem>
+          <DropdownMenuItem className={itemClass} render={<Link href="/dashboard/parcels" />}>
+            <PackageIcon /> My parcel requests
+          </DropdownMenuItem>
           <DropdownMenuItem className={itemClass} render={<Link href="/dashboard/messages" />}>
             <MessagesSquareIcon /> Messages
           </DropdownMenuItem>
           <DropdownMenuItem className={itemClass} render={<Link href="/dashboard/saved" />}>
-            <StarIcon /> Saved listings
+            <StarIcon /> Saved
           </DropdownMenuItem>
         </DropdownMenuGroup>
         <DropdownMenuSeparator className="mx-1 my-1.5" />

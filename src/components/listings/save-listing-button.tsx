@@ -21,8 +21,11 @@ export function SaveListingButton({
   state,
   variant = "card",
   className,
+  noun = "listing",
 }: {
   listingId: string;
+  /** What is being saved: "listing" or "request". */
+  noun?: "listing" | "request";
   state: SaveState;
   variant?: Variant;
   className?: string;
@@ -55,7 +58,7 @@ export function SaveListingButton({
     return (
       <Link
         href={state.signInHref}
-        aria-label="Sign in to save this listing"
+        aria-label={`Sign in to save this ${noun}`}
         className={cn(shell(variant, false), className)}
       >
         <Star variant={variant} saved={false} pop={false} />
@@ -87,7 +90,7 @@ export function SaveListingButton({
       type="button"
       onClick={toggle}
       aria-pressed={saved}
-      aria-label={saved ? "Saved. Remove from saved listings" : "Save this listing"}
+      aria-label={saved ? `Saved. Remove from saved ${noun}s` : `Save this ${noun}`}
       className={cn(shell(variant, saved), className)}
     >
       <Star variant={variant} saved={saved} pop={justSaved} />
