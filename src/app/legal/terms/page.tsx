@@ -1,6 +1,7 @@
 import Link from "next/link";
 import {
   BellRingIcon,
+  CalendarClockIcon,
   CopyXIcon,
   FileTextIcon,
   FlagIcon,
@@ -8,9 +9,11 @@ import {
   LandmarkIcon,
   LockKeyholeIcon,
   LuggageIcon,
+  PackageIcon,
   PackageSearchIcon,
   PencilLineIcon,
   ReceiptTextIcon,
+  ScaleIcon,
   ScanSearchIcon,
   SearchIcon,
   ShieldXIcon,
@@ -20,6 +23,7 @@ import {
   UserCheckIcon,
   UserXIcon,
   UsersIcon,
+  WalletIcon,
 } from "lucide-react";
 import { brand } from "@/config/brand.config";
 import { legalMetadata, LegalShell } from "@/components/legal/legal-page";
@@ -41,6 +45,7 @@ const SECTIONS = [
   { id: "the-service", title: "What the service is" },
   { id: "your-account", title: "Your account" },
   { id: "listings", title: "Listings" },
+  { id: "parcel-requests", title: "Parcel requests" },
   { id: "prohibited-items", title: "Prohibited items and compliance" },
   { id: "fees", title: "Fees and refunds" },
   { id: "contact-details", title: "Contact details and messages" },
@@ -74,12 +79,17 @@ export default function TermsPage() {
               {
                 icon: LuggageIcon,
                 title: "Traveller",
-                body: "Someone who publishes a listing for spare luggage capacity on a journey they are taking.",
+                body: "Someone who publishes a listing for spare luggage capacity on a journey they are taking, or who offers to carry a parcel request.",
+              },
+              {
+                icon: PackageIcon,
+                title: "Sender",
+                body: "Someone who posts a parcel request for an item they want carried by a traveller.",
               },
               {
                 icon: SearchIcon,
                 title: "Enquirer",
-                body: "Someone who searches listings or contacts a traveller.",
+                body: "Someone who searches listings or parcel requests, or contacts another user about one.",
               },
               {
                 icon: HandshakeIcon,
@@ -90,14 +100,19 @@ export default function TermsPage() {
           />
         </Panel>
         <p>
-          They apply whenever you visit {brand.name}, create an account, publish a listing or
-          contact another user. If you do not agree to them, please do not use the service.
+          In these terms, “listing” means both a luggage space listing and a parcel request, unless
+          we say otherwise.
+        </p>
+        <p>
+          They apply whenever you visit {brand.name}, create an account, publish a listing or parcel
+          request, or contact another user. If you do not agree to them, please do not use the
+          service.
         </p>
       </TermsSection>
 
       <TermsSection
         {...section("the-service")}
-        lead="We provide listing and discovery technology only. Travellers publish available luggage space. Other people find it and contact them."
+        lead="We provide listing and discovery technology only. Travellers publish available luggage space, and senders publish parcel requests for items they need carried. Other users find them and get in touch directly."
       >
         <Panel
           statement={`${brand.name} connects people through technology. We do not transport, receive or deliver luggage or goods.`}
@@ -107,8 +122,8 @@ export default function TermsPage() {
             yes={{
               title: "What we do",
               items: [
-                "Publish travellers’ listings",
-                "Help people search by route, date, space and price",
+                "Publish travellers’ listings and senders’ parcel requests",
+                "Help people search by route, date, space, weight and price",
                 "Show the contact methods a traveller has chosen",
                 "Provide website messaging, alerts and reporting tools",
               ],
@@ -129,6 +144,11 @@ export default function TermsPage() {
           {brand.name} does not create a transport, shipping or delivery contract with us.
         </p>
         <p>
+          A parcel request is an invitation for travellers to get in touch. It is not an order
+          placed with us, and we do not accept, assign or carry out any request. No traveller is
+          obliged to respond to a request or to carry anything.
+        </p>
+        <p>
           We do not promise that a listing will receive enquiries, that a traveller will reply, or
           that an arrangement will be agreed or completed. The service may sometimes be interrupted,
           changed or unavailable.
@@ -137,7 +157,7 @@ export default function TermsPage() {
 
       <TermsSection
         {...section("your-account")}
-        lead="You need an account to publish a listing. You are responsible for keeping it accurate and secure."
+        lead="You need an account to publish a listing or a parcel request. You are responsible for keeping it accurate and secure."
       >
         <Panel statement="You are responsible for activity on your account.">
           <PanelPoints
@@ -206,6 +226,76 @@ export default function TermsPage() {
       </TermsSection>
 
       <TermsSection
+        {...section("parcel-requests")}
+        lead="A parcel request must describe a real item that you, the sender, want carried, and describe all of it accurately."
+      >
+        <p>
+          When you post or change a parcel request, you confirm each of the following, and we keep a
+          record of when you did so and which version of these statements you accepted:
+        </p>
+        <TermsList>
+          <li>
+            you have described everything that will be in the parcel, accurately and completely;
+          </li>
+          <li>
+            nothing in it is a prohibited item, and you have checked that any restricted goods are
+            allowed by both countries and by the airline;
+          </li>
+          <li>
+            the traveller may open and inspect everything before agreeing, and may refuse to carry
+            any of it, at any time up to and including the handover;
+          </li>
+          <li>
+            you will hand it over unsealed, packed in front of the traveller or open for inspection,
+            and never as a sealed, wrapped or uninspectable package;
+          </li>
+          <li>
+            you own the items or have permission to send them, and you will tell the traveller about
+            anything that must be declared at customs.
+          </li>
+        </TermsList>
+        <Panel statement="A traveller decides for themselves what they carry.">
+          <PanelPoints
+            points={[
+              {
+                icon: ScaleIcon,
+                title: "Weight",
+                body: `The weight you give is an estimate. 32 kg is ${brand.name}’s own limit for one request, not an airline allowance. What a traveller can carry depends on their airline and ticket.`,
+              },
+              {
+                icon: WalletIcon,
+                title: "Budget",
+                body: "A budget is an indication of what you are willing to pay. It is not a price set or guaranteed by us, and any payment is agreed directly between you and the traveller.",
+              },
+              {
+                icon: ReceiptTextIcon,
+                title: "Free to post",
+                body: "Posting a parcel request is free. We take no fee or commission from senders or from the travellers who contact them.",
+              },
+              {
+                icon: CalendarClockIcon,
+                title: "Ends automatically",
+                body: "A request ends after the date you need the item by. You can pause, edit or remove it at any time. Changes are checked again and you confirm the statements above again.",
+              },
+            ]}
+          />
+          <PanelLinks
+            links={[
+              { href: "/legal/listing-rules#parcel-requests", label: "Rules for parcel requests" },
+              { href: "/legal/prohibited-items", label: "Read the Prohibited Items Policy" },
+            ]}
+          />
+        </Panel>
+        <p>
+          You remain responsible for your goods until a traveller accepts them, and for the accuracy
+          of everything you told them. A traveller who carries an item is responsible, at every
+          border, for what is in their baggage. That is why the traveller must always be able to
+          inspect it, and why giving false or incomplete information about contents is a serious
+          breach of these terms.
+        </p>
+      </TermsSection>
+
+      <TermsSection
         {...section("prohibited-items")}
         lead="You must follow all applicable laws, customs and import/export rules, and airline rules, in every country involved in a journey."
       >
@@ -257,7 +347,7 @@ export default function TermsPage() {
 
       <TermsSection
         {...section("fees")}
-        lead="Travellers pay a one-off platform fee to publish a listing. It is a percentage of the listing value, with a minimum and a maximum."
+        lead="Travellers pay a one-off platform fee to publish a luggage space listing. It is a percentage of the listing value, with a minimum and a maximum. Posting a parcel request is free."
       >
         <Panel statement="The listing value is the available space multiplied by the price per kilogram.">
           <PanelPoints
@@ -284,8 +374,8 @@ export default function TermsPage() {
         <p>
           The fee is for publishing the listing until its departure date. It is not a payment for
           carrying anything, and it is based on what the traveller offers, not on what users later
-          agree. We do not charge people to search or contact travellers, and we take no commission
-          on arrangements between users.
+          agree. We do not charge people to search, to post a parcel request, or to contact
+          travellers or senders, and we take no commission on arrangements between users.
         </p>
         <p>
           The Payment and Fees Policy and the Refund and Cancellation Policy form part of these
@@ -295,15 +385,15 @@ export default function TermsPage() {
 
       <TermsSection
         {...section("contact-details")}
-        lead="You choose which contact methods are shown on your listing, and nothing is shown unless you agree to it."
+        lead="You choose which contact methods are shown on your listing or parcel request, and nothing is shown unless you agree to it."
       >
-        <Panel statement="Use another person’s contact details only for enquiries about their listing.">
+        <Panel statement="Use another person’s contact details only for enquiries about their listing or request.">
           <PanelSplit
             yes={{
               title: "Do",
               items: [
                 "Add only contact details that you are entitled to use",
-                "Keep to enquiries about the listing",
+                "Keep to enquiries about the listing or request",
               ],
             }}
             no={{
@@ -343,7 +433,7 @@ export default function TermsPage() {
               {
                 icon: PackageSearchIcon,
                 title: "Goods",
-                body: "Inspecting goods and declaring them accurately.",
+                body: "Senders describing goods fully and handing them over unsealed; travellers inspecting them and declaring them accurately.",
               },
               {
                 icon: ReceiptTextIcon,
@@ -371,7 +461,7 @@ export default function TermsPage() {
 
       <TermsSection
         {...section("moderation")}
-        lead="We may review, refuse, pause or remove listings, and restrict or suspend accounts that break these terms or our policies."
+        lead="We may review, refuse, pause or remove listings and parcel requests, and restrict or suspend accounts that break these terms or our policies."
       >
         <Panel statement="A listing being live does not mean we have verified it.">
           <PanelPoints
@@ -379,7 +469,7 @@ export default function TermsPage() {
               {
                 icon: ScanSearchIcon,
                 title: "Checks before publishing",
-                body: "Some listings are checked before they go live. We use both automated checks and human review.",
+                body: "Some listings and parcel requests are checked before they go live, and a live one may be checked again after it is changed. We use both automated checks and human review.",
               },
               {
                 icon: FlagIcon,
@@ -426,7 +516,7 @@ export default function TermsPage() {
               {
                 icon: FileTextIcon,
                 title: "Users’ content",
-                body: "Whether a user’s listing or message is accurate, complete or lawful.",
+                body: "Whether a user’s listing, parcel request, declaration or message is accurate, complete or lawful.",
               },
               {
                 icon: LuggageIcon,

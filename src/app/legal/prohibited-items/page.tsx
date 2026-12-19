@@ -27,7 +27,7 @@ export default function ProhibitedItemsPage() {
         {
           id: "never",
           title: "Never allowed",
-          lead: "Listings, messages and arrangements must not involve any of the following.",
+          lead: "Listings, parcel requests, messages and arrangements must not involve any of the following.",
           body: (
             <Panel statement="If it is illegal, dangerous or unknown, it does not travel.">
               <PanelPoints
@@ -109,14 +109,46 @@ export default function ProhibitedItemsPage() {
           ),
         },
         {
+          id: "senders",
+          title: "If you are sending something",
+          lead: "Senders must make sure a traveller never carries anything they don’t know about.",
+          body: (
+            <>
+              <TermsList>
+                <li>
+                  Describe every item in your request. If the contents change, edit the request
+                  before you hand anything over.
+                </li>
+                <li>
+                  Hand the parcel over unsealed, so the traveller can open and check everything.
+                  Never hide one item inside another.
+                </li>
+                <li>
+                  Never split prohibited or restricted goods across several requests or travellers.
+                </li>
+                <li>
+                  Accept the traveller’s decision if they refuse any item, at any point, without
+                  needing a reason.
+                </li>
+              </TermsList>
+              <p>
+                Putting false or incomplete contents in a request is a serious breach. We may remove
+                the request, suspend the account and, where appropriate, report it to the
+                authorities.
+              </p>
+            </>
+          ),
+        },
+        {
           id: "how-we-enforce",
           title: "How we enforce this",
           lead: "We use automated checks and human review. We cannot see or inspect any goods.",
           body: (
             <>
               <p>
-                Listings can be held before they go live, and removed after a report. We may suspend
-                the people involved and report suspected crime to the authorities.
+                Listings and parcel requests can be held before they go live, checked again after
+                they are changed, and removed after a report. We may suspend the people involved and
+                report suspected crime to the authorities.
               </p>
               <Panel statement="Seen something that should not be here?">
                 <PanelLinks

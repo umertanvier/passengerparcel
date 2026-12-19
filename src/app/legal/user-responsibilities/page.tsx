@@ -83,7 +83,7 @@ export default function UserResponsibilitiesPage() {
         {
           id: "enquirers",
           title: "If you want something carried",
-          lead: "The goods are yours, so you must know exactly what they are and be allowed to send them.",
+          lead: "The goods are yours, so you must know exactly what they are and be allowed to send them. If you post a parcel request, everything in it must match what you hand over.",
           body: (
             <Panel statement="Show the traveller everything, and hide nothing.">
               <PanelSplit

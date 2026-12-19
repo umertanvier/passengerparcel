@@ -105,9 +105,9 @@ export const legalDescriptions: Record<LegalSlug, string> = {
   "acceptable-use":
     "The rules for behaving well on PassengerParcel: how to treat people, what the service is for, what you may post, and what happens if you break them.",
   "listing-rules":
-    "What a luggage space listing must include: a real route and date, space from 0.5 to 100 kg and a price per kilogram, plus what can change once it’s live.",
+    "What a luggage space listing and a parcel request must include, from a real route and date to a full list of contents, and what can change once they’re live.",
   "prohibited-items":
-    "What must never be listed or carried in shared luggage space, from drugs and weapons to sealed packages, and the goods that need extra care at customs.",
+    "What must never be listed, requested or carried in shared luggage space, from drugs and weapons to sealed packages, and what senders must do.",
   fees: "How the fee for publishing a luggage space listing is worked out, what it covers, how the free launch period works, and why searching is always free.",
   refunds:
     "When a PassengerParcel listing fee is refunded in full, when it isn’t, how refunds reach you, and how to cancel a listing or an arrangement.",
@@ -126,14 +126,17 @@ export const legalDescriptions: Record<LegalSlug, string> = {
 /** Documents whose wording changed after the first publication. */
 const UPDATED: Partial<Record<LegalSlug, LegalDate>> = {
   // Optional Google Analytics, and how we ask for consent.
-  privacy: { iso: "2026-12-14", label: "14 December 2026" },
   cookies: { iso: "2026-12-14", label: "14 December 2026" },
-  // British pounds added as a listing and fee currency.
-  terms: { iso: "2026-12-15", label: "15 December 2026" },
-  "listing-rules": { iso: "2026-12-15", label: "15 December 2026" },
   // Free launch period with no end date; notice on the Fees page before any fee applies.
   fees: { iso: "2026-12-19", label: "19 December 2026" },
   refunds: { iso: "2026-12-19", label: "19 December 2026" },
+  // Parcel requests added.
+  terms: { iso: "2026-12-19", label: "19 December 2026" },
+  "listing-rules": { iso: "2026-12-19", label: "19 December 2026" },
+  "acceptable-use": { iso: "2026-12-19", label: "19 December 2026" },
+  "prohibited-items": { iso: "2026-12-19", label: "19 December 2026" },
+  privacy: { iso: "2026-12-19", label: "19 December 2026" },
+  "user-responsibilities": { iso: "2026-12-19", label: "19 December 2026" },
 };
 
 export function legalDoc(slug: LegalSlug) {

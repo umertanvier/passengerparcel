@@ -17,7 +17,7 @@ export default function AcceptableUsePage() {
         {
           id: "conduct",
           title: "How to treat people",
-          lead: "Be truthful and respectful in listings, messages, reports and support requests.",
+          lead: "Be truthful and respectful in listings, parcel requests, messages, reports and support requests.",
           body: (
             <Panel statement="These will get your content removed, and may cost you your account.">
               <PanelPoints
@@ -35,12 +35,12 @@ export default function AcceptableUsePage() {
                   {
                     icon: EyeOffIcon,
                     title: "Pretending",
-                    body: "Giving a false identity or journey, or posing as our staff.",
+                    body: "Giving a false identity, journey or description of goods, or posing as our staff.",
                   },
                   {
                     icon: RepeatIcon,
                     title: "Spam",
-                    body: "Duplicate listings, bulk messages or unrelated advertising.",
+                    body: "Duplicate listings or requests, bulk messages or unrelated advertising.",
                   },
                 ]}
               />
@@ -50,12 +50,19 @@ export default function AcceptableUsePage() {
         {
           id: "purpose",
           title: "What the service is for",
-          lead: "Individual travellers can offer spare luggage space on their own journeys, and other people can contact them about it.",
+          lead: "Individual travellers can offer spare luggage space on their own journeys, and individuals can post requests for their own items to be carried by a traveller already making the journey. Other people can contact them about it.",
           body: (
             <>
               <p>You must not use {brand.name} to:</p>
               <TermsList>
                 <li>advertise a courier, freight or commercial transport service;</li>
+                <li>
+                  run a courier, freight or commercial shipping operation, or gather other people’s
+                  goods into one request;
+                </li>
+                <li>
+                  ask a traveller to carry something without telling them everything it contains;
+                </li>
                 <li>
                   avoid airline baggage fees, customs duties, inspections, import restrictions or
                   security procedures;
@@ -110,11 +117,11 @@ export default function AcceptableUsePage() {
                   steps={[
                     {
                       title: "Content",
-                      body: "We hold back, hide or remove a listing or message.",
+                      body: "We hold back, hide or remove a listing, request or message.",
                     },
                     {
                       title: "Account",
-                      body: "We suspend the account for a time, or without an end date. Its listings are hidden.",
+                      body: "We suspend the account for a time, or without an end date. Its listings and requests are hidden.",
                     },
                     {
                       title: "Authorities",

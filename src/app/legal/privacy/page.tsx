@@ -78,6 +78,12 @@ export default function PrivacyPage() {
                 see it unless you choose to display it.
               </li>
               <li>
+                <strong>Parcel requests.</strong> The item, a description of its contents,
+                approximate weight, route, the date it is needed by, an optional budget and the
+                contact methods you choose. We also record when you confirmed each safety statement,
+                and which version of them you accepted.
+              </li>
+              <li>
                 <strong>Messages.</strong> What you send and receive through website messaging.
               </li>
               <li>
@@ -125,8 +131,9 @@ export default function PrivacyPage() {
               </li>
               <li>
                 <strong>To keep people safe and improve the service:</strong> preventing fraud and
-                abuse, enforcing our rules, fixing errors and understanding which routes people
-                search for.
+                abuse, enforcing our rules, keeping a record of senders’ safety statements in case
+                of a report or a request from an authority, fixing errors and understanding which
+                routes people search for.
               </li>
               <li>
                 <strong>To meet legal duties:</strong> such as keeping financial records and
@@ -145,7 +152,11 @@ export default function PrivacyPage() {
                 <PanelSplit
                   yes={{
                     title: "Anyone can see",
-                    items: ["Your display name", "Your live listings", "The month you joined"],
+                    items: [
+                      "Your display name",
+                      "Your live listings and parcel requests",
+                      "The month you joined",
+                    ],
                   }}
                   no={{
                     title: "Never public",
