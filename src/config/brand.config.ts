@@ -25,6 +25,14 @@ export const brand = {
   },
 } as const;
 
+/**
+ * The brand's own social accounts. Linked from the footer and listed as
+ * `sameAs` in the homepage's Organization structured data.
+ */
+export const socialLinks = [
+  { label: "TikTok", handle: "@passengerparcel", href: "https://www.tiktok.com/@passengerparcel" },
+] as const;
+
 export type NavItem = { label: string; href: string };
 
 /** Primary navigation (spec §10). */

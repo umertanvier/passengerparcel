@@ -21,7 +21,7 @@ import {
   ShieldCheckIcon,
   XIcon,
 } from "lucide-react";
-import { brand } from "@/config/brand.config";
+import { brand, socialLinks } from "@/config/brand.config";
 import { env } from "@/env";
 import { getDb } from "@/db";
 import { ListingCard } from "@/components/listings/listing-card";
@@ -52,9 +52,27 @@ export const metadata: Metadata = pageMetadata({
  * Homepage, following the section order in spec §11.2. "Popular routes"
  * (§11.2.3) only shows routes with written guidance or real live listings.
  */
+const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
+
+/** Tells search engines who runs the site and which social accounts are its own. */
+const organization = {
+  "@context": "https://schema.org",
+  "@type": "Organization",
+  name: brand.name,
+  url: new URL("/", siteUrl).toString(),
+  description: brand.description,
+  sameAs: socialLinks.map((s) => s.href),
+};
+
 export default function HomePage() {
   return (
     <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(organization).replace(/</g, "\\u003c"),
+        }}
+      />
       <Hero />
       <TwoWays />
       <RecentListings />

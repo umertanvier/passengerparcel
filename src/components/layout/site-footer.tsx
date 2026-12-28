@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { brand, footerNav } from "@/config/brand.config";
+import { brand, footerNav, socialLinks } from "@/config/brand.config";
 import { CookieSettingsButton } from "@/components/analytics/cookie-consent";
 import { Logo } from "./logo";
 
@@ -14,6 +14,22 @@ export function SiteFooter() {
             {brand.name} is a listing and discovery service. It is not an airline, courier, freight
             forwarder or travel agent, and it does not handle, carry or deliver any goods.
           </p>
+          <ul className="flex gap-3" aria-label={`${brand.name} on social media`}>
+            {socialLinks.map((s) => (
+              <li key={s.href}>
+                <a
+                  href={s.href}
+                  target="_blank"
+                  rel="noopener me"
+                  aria-label={`${brand.name} on ${s.label} (opens in a new tab)`}
+                  className="inline-flex items-center gap-2 rounded-full border border-white/15 px-3 py-1.5 text-xs font-medium text-white/80 transition-colors hover:border-white/40 hover:text-white"
+                >
+                  <TikTokIcon className="size-4" />
+                  {s.handle}
+                </a>
+              </li>
+            ))}
+          </ul>
         </div>
         {footerNav.map((group) => (
           <nav key={group.title} aria-label={group.title}>
@@ -56,5 +72,14 @@ export function SiteFooter() {
         </div>
       </div>
     </footer>
+  );
+}
+
+/** TikTok's note mark. lucide-react has no brand icons. */
+function TikTokIcon({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className={className}>
+      <path d="M16.6 2h-3.3v13.4a2.9 2.9 0 1 1-2.9-2.9c.3 0 .6 0 .9.1V9.2a6.3 6.3 0 1 0 5.3 6.2V8.6a8 8 0 0 0 4.7 1.5V6.8A4.7 4.7 0 0 1 16.6 2Z" />
+    </svg>
   );
 }
